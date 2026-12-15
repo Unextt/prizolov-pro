@@ -5,6 +5,8 @@ import html.parser
 import re
 import urllib.parse
 import subprocess
+import urllib.error
+import socket
 import xml.etree.ElementTree as ET
 from monitor import permission, download, TextOnly, stamp
 
@@ -220,6 +222,23 @@ def official_path(url):
 def still_active(row, day):
     return row.get("end","") >= day and (row.get("regEnd") or row.get("buyEnd") or row.get("end","")) >= day
 
+def error_code(exc):
+    if isinstance(exc, urllib.error.HTTPError):
+        return "http-"+str(exc.code)
+    if isinstance(exc, ET.ParseError):
+        return "invalid-xml"
+    if isinstance(exc, (TimeoutError, socket.timeout)):
+        return "timeout"
+    if isinstance(exc, urllib.error.URLError):
+        return "timeout" if isinstance(exc.reason, TimeoutError) else "network"
+    if isinstance(exc, ValueError):
+        if "robots" in str(exc).lower():
+            return "robots"
+        if "directory empty" in str(exc):
+            return "no-links"
+        return "invalid-response"
+    return "fetch-error"
+
 def discover(catalog, previous):
     day = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
     known = {official_path(x.get(k,"")) for x in catalog["items"] for k in ("source","site","registration","rules")}
@@ -256,9 +275,9 @@ def discover(catalog, previous):
                 except (OSError,ValueError,LookupError):
                     found.extend(x for x in old.get("items",[]) if x.get("site")==link and still_active(x,day.isoformat()))
             sources[key] = {"status":"ok","count":len(found),"checkedAt":stamp(),"cursor":(offset+len(batch))%max(1,len(eligible)),"candidates":len(eligible),"scanned":len(batch)}
-        except (OSError,ValueError,LookupError,ET.ParseError):
+        except (OSError,ValueError,LookupError,ET.ParseError) as exc:
             found = [x for x in old.get("items",[]) if x.get("store")==store and still_active(x,day.isoformat())]
-            sources[key] = {"status":"unavailable","count":len(found),"checkedAt":stamp(),"cursor":old.get("sources",{}).get(key,{}).get("cursor",0)}
+            sources[key] = {"status":"unavailable","reason":error_code(exc),"count":len(found),"checkedAt":stamp(),"cursor":old.get("sources",{}).get(key,{}).get("cursor",0)}
         rows.extend(x for x in found if official_path(x["site"]) not in known)
     items = list({x["id"]:x for x in rows if still_active(x,day.isoformat())}.values())
     # Keep previously public result URLs on the watch list for 90 days after the
