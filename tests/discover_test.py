@@ -2,9 +2,20 @@ import datetime as dt
 import pathlib
 import sys
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
 from discover import candidates, dates, card, registration_dates, official_path, purchase_dates, rules_pdf_link
 class Discovery(unittest.TestCase):
+    def test_outage_retains_active_and_tracks_ended(self):
+        from discover import discover
+        day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
+        active={"id":"auto-live","store":"Пятёрочка","site":"https://actions.5ka.ru/live","end":str(day+dt.timedelta(days=2)),"results":"https://actions.5ka.ru/live"}
+        ended={"id":"auto-ended","store":"Пятёрочка","site":"https://actions.5ka.ru/ended","end":str(day-dt.timedelta(days=2)),"results":"https://actions.5ka.ru/ended"}
+        with patch("discover.fetch_html",side_effect=OSError("offline")):
+            result=discover({"items":[]},{"discovery":{"items":[active,ended]}})
+        self.assertEqual([x["id"] for x in result["items"]],["auto-live"])
+        self.assertEqual({x["id"] for x in result["tracked"]},{"auto-live","auto-ended"})
+        self.assertTrue(all(x["status"]=="unavailable" for x in result["sources"].values()))
     def test_links(self):
         raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
         self.assertEqual(list(candidates(raw,"https://actions.5ka.ru/",r"/[a-z]+","5ka")),[("https://actions.5ka.ru/new","New")])

@@ -51,6 +51,14 @@ with sync_playwright() as pw:
             act('add');fits();act('advancedAdd');fits()
             p.locator('dialog summary').first.click();fits();act('close')
         print('Layouts OK')
+        nav(1);act('unseen')
+        before=p.locator('.card').count()
+        p.locator('.card [data-a=detail]').first.click();act('close')
+        nav(1);act('unseen');assert p.locator('.card').count()==before-1
+        p.reload();nav(1);act('unseen');assert p.locator('.card').count()==before-1
+        act('markAllViewed');assert p.locator('.card').count()==0
+        nav(2);assert p.locator('.card').count()==0
+        print('Unread persistence and no personal participation OK')
         nav(1);p.locator('[data-a=join]').first.click()
         p.locator('[data-a=quickReceipt]').first.click();p.wait_for_selector('button[data-a=quickReceipt]:has-text("1")')
         nav(2);p.locator('[data-a=detail]').first.click();assert p.locator('[data-a=editReceipt]').count()==1;act('close')
@@ -105,6 +113,7 @@ with sync_playwright() as pw:
         nav(1);act('sources');p.wait_for_selector('dialog:has-text("ПрофПризолов")');act('close')
         act('soon');p.wait_for_selector('.card:has-text("Добрый")');act('clear')
         nav(1);act('onlyAuto');p.wait_for_selector('.card:has-text("Тест автопоиска")');assert p.locator('.card').count()==1
+        nav(1);act('unseen');assert p.locator('.card').count()==1;assert 'Тест автопоиска' in p.inner_text('main')
         nav(2);assert p.locator('.card').count()==2
         p.locator('[data-a=detail]').last.click()
         p.wait_for_selector('dialog .warn');p.wait_for_selector('dialog:has-text("Изменился документ правил")');act('monitorAck');p.wait_for_selector('dialog [data-a=monitorAck]',state='detached');act('close')
