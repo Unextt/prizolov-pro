@@ -254,8 +254,12 @@ function home() {
 }
 function sourceHealth() {
   const sources = feed.monitor?.discovery?.sources || {}
-  const names = {'5ka':'Пятёрочка',fix:'Fix Price',magnit:'Магнит',lenta:'Лента',perekrestok:'Перекрёсток'}
-  return Object.entries(sources).map(([k,s])=>'<div class="line"><strong>'+esc(names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small><small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>').join('') || empty('Автопоиск ещё не проверялся')
+  const names = {'5ka':'Пятёрочка',fix:'Fix Price',magnit:'Магнит',lenta:'Лента',perekrestok:'Перекрёсток','dixy-map':'Дикси'}
+  const reasons = {robots:'Ограничение robots.txt',timeout:'Сайт не ответил вовремя',network:'Сетевая ошибка','no-links':'Подходящие ссылки не найдены','invalid-xml':'Ошибка карты сайта','invalid-response':'Не удалось разобрать ответ','fetch-error':'Ошибка загрузки'}
+  return Object.entries(sources).map(([k,s])=>{
+    const reason = reasons[s.reason] || (/^http-[0-9]{3}$/.test(s.reason||'') ? s.reason.toUpperCase() : '')
+    return '<div class="line"><strong>'+esc(names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small>'+ (reason?'<small>'+esc(reason)+'</small>':'')+(Number.isInteger(s.scanned)&&Number.isInteger(s.candidates)?'<small>Проверено '+esc(String(s.scanned))+' из '+esc(String(s.candidates))+' кандидатов за обход</small>':'')+'<small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>'
+  }).join('') || empty('Автопоиск ещё не проверялся')
 }
 function feedInfo() {
   const stale = feed.catalog && gap(today(), feed.catalog.updated) > 7
