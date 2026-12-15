@@ -216,10 +216,51 @@
       "regEnd": "2027-01-05",
       "regStart": "2026-12-01",
       "summary": "Купите один участвующий товар Mars Wrigley и зарегистрируйте чек. Специальный набор Skittles даёт два шанса.",
-      "awards": "Чемодан сладостей, 5 iPad, 10 наушников JBL и другие призы.",
-      "stages": [],
+      "awards": "Чемодан с запасом Skittles, 5 iPad, 10 наушников ANKER, футболки и промокоды (по действующим правилам).",
+      "stages": [
+        {
+          "id": "s0",
+          "name": "Неделя 1 (итоги не позднее)",
+          "draw": "",
+          "result": "2026-12-16"
+        },
+        {
+          "id": "s1",
+          "name": "Неделя 2 (итоги не позднее)",
+          "draw": "",
+          "result": "2026-12-23"
+        },
+        {
+          "id": "s2",
+          "name": "Неделя 3 (итоги не позднее)",
+          "draw": "",
+          "result": "2026-12-30"
+        },
+        {
+          "id": "s3",
+          "name": "Неделя 4 (итоги не позднее)",
+          "draw": "",
+          "result": "2027-01-06"
+        },
+        {
+          "id": "s4",
+          "name": "Неделя 5 (итоги не позднее)",
+          "draw": "",
+          "result": "2027-01-13"
+        },
+        {
+          "id": "s5",
+          "name": "Главный розыгрыш (итоги не позднее)",
+          "draw": "",
+          "result": "2027-01-15"
+        }
+      ],
       "product": "Продукция Mars Wrigley из перечня акции",
-      "rules": "https://fix-price.com/doc/pravila-provedeniya-akcii-promo-skittles-v-fix-price"
+      "rules": "https://fix-price.com/doc/pravila-provedeniya-akcii-promo-skittles-v-fix-price",
+      "end": "2027-01-31",
+      "point": "Правила: 1.10, 2.1, 7.2. На странице анонса состав призов отличается; приоритет у полных правил.",
+      "results": "https://skittles-fixprice.ru/",
+      "limit": "После уведомления подтвердить получение в течение 3 календарных дней."
     },
     {
       "id": "pobeda-gifts-26",
@@ -265,8 +306,45 @@
       "regStart": "2026-12-01",
       "summary": "Купите участвующий напиток в Fix Price и зарегистрируйте чек на сайте акции.",
       "awards": "Промокоды Fix Price и другие призы.",
-      "stages": [],
-      "rules": "https://fix-price.com/doc/pravila-provedeniya-i-uchastiya-v-stimuliruushchem-meropriyatii-ispolnyaite-mechty-vmeste-s-dobryi"
+      "stages": [
+        {
+          "id": "s0",
+          "name": "Неделя 1",
+          "draw": "2026-12-11",
+          "result": ""
+        },
+        {
+          "id": "s1",
+          "name": "Неделя 2",
+          "draw": "2026-12-18",
+          "result": ""
+        },
+        {
+          "id": "s2",
+          "name": "Неделя 3",
+          "draw": "2026-12-25",
+          "result": ""
+        },
+        {
+          "id": "s3",
+          "name": "Неделя 4",
+          "draw": "2026-12-30",
+          "result": ""
+        },
+        {
+          "id": "s4",
+          "name": "Неделя 5 и главный розыгрыш",
+          "draw": "2027-01-12",
+          "result": ""
+        }
+      ],
+      "rules": "https://fix-price.com/doc/pravila-provedeniya-i-uchastiya-v-stimuliruushchem-meropriyatii-ispolnyaite-mechty-vmeste-s-dobryi",
+      "end": "2027-02-28",
+      "product": "Добрый и BURN по перечню пункта 2.1",
+      "loyalty": "При регистрации требуется номер карты лояльности",
+      "limit": "Для отдельных призов документы в течение 5 календарных дней после публикации.",
+      "point": "Пункты 1.2.3–1.2.5, 2.1, 2.3.1, 4.11. В п. 1.2.2 опечатка в годе; срок регистрации и п. 2.1 — 31.12.2026.",
+      "results": "https://dobrycola-fixprice.ru/"
     },
     {
       "id": "santehlux-26",
