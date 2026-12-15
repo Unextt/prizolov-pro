@@ -100,6 +100,10 @@ export function canonical(s) {
 export const same = (a, b) =>
   a.id === b.id ||
   !!(a.source && b.source && canonical(a.source) === canonical(b.source))
+// Quick local entry: a submitted receipt is not assumed to be accepted.
+export function quickReceipt(a) {
+  return { id: uid(), date: today(a.zone), store: '', amount: '', extra: '', number: '', note: '', stage: '', state: receiptStates[1] }
+}
 export function duplicate(r, list) {
   return list.some(
     (x) =>

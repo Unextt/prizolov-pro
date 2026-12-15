@@ -153,6 +153,147 @@
           "name": "Неделя 4"
         }
       ]
+    },
+    {
+      "id": "miratorg-razmoroz-26",
+      "title": "Разморозь удачу",
+      "brand": "Мираторг",
+      "store": "",
+      "source": "https://razmoroz-udachu.ru/",
+      "site": "https://razmoroz-udachu.ru/",
+      "registration": "https://razmoroz-udachu.ru/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-10-15",
+      "regEnd": "2027-01-15",
+      "regStart": "2026-10-15",
+      "summary": "Купите пельмени Мираторг из списка акции и отправьте чек на промосайте.",
+      "awards": "1 млн ₽, сертификаты Ozon, бытовая техника.",
+      "stages": [
+        {
+          "id": "final",
+          "name": "Главный розыгрыш",
+          "draw": "2027-01-19",
+          "result": ""
+        }
+      ],
+      "product": "Акционные пельмени",
+      "end": "2027-02-15"
+    },
+    {
+      "id": "5ka-newyear-26",
+      "title": "Праздник как по волшебству",
+      "brand": "Агуша, J7, Чудо и другие",
+      "store": "Пятёрочка",
+      "source": "https://newyear-5ka.ru/",
+      "site": "https://newyear-5ka.ru/",
+      "registration": "https://newyear-5ka.ru/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-11-16",
+      "regEnd": "2026-12-31",
+      "regStart": "2026-11-16",
+      "summary": "Приобретите от двух единиц участвующей продукции в Пятёрочке или её доставке и загрузите чек.",
+      "awards": "Призы по условиям организатора.",
+      "stages": [],
+      "product": "Агуша, J7, Ламбер, Чудо, Фругурт, Neo, Домик в деревне, Мажитель",
+      "end": "2027-01-31"
+    },
+    {
+      "id": "skittles-fix-26",
+      "title": "Новогодняя радуга",
+      "brand": "Mars Wrigley",
+      "store": "Fix Price",
+      "source": "https://fix-price.com/specials/1308",
+      "site": "https://skittles-fixprice.ru/",
+      "registration": "https://skittles-fixprice.ru/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-12-01",
+      "regEnd": "2027-01-05",
+      "regStart": "2026-12-01",
+      "summary": "Купите один участвующий товар Mars Wrigley и зарегистрируйте чек. Специальный набор Skittles даёт два шанса.",
+      "awards": "Чемодан сладостей, 5 iPad, 10 наушников JBL и другие призы.",
+      "stages": [],
+      "product": "Продукция Mars Wrigley из перечня акции"
+    },
+    {
+      "id": "pobeda-gifts-26",
+      "title": "Везёт с Победой",
+      "brand": "Победа",
+      "store": "Победа",
+      "source": "https://xn--80aackcftp7aeffk.xn--p1ai/",
+      "site": "https://xn--80aackcftp7aeffk.xn--p1ai/",
+      "registration": "https://xn--80aackcftp7aeffk.xn--p1ai/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-11-11",
+      "regEnd": "2026-12-20",
+      "regStart": "2026-11-11",
+      "summary": "Покупка от 1000 ₽ одним чеком, без табака и алкоголя; зарегистрируйте чек.",
+      "awards": "Подарки и призы по правилам акции.",
+      "stages": [
+        {
+          "id": "final",
+          "name": "Финал",
+          "draw": "2026-12-23",
+          "result": ""
+        }
+      ],
+      "min": "1000",
+      "limit": "Не более 50 чеков",
+      "end": "2027-02-10"
+    },
+    {
+      "id": "dobry-fix-26",
+      "title": "Исполняйте мечты вместе с Добрый!",
+      "brand": "Добрый, BURN",
+      "store": "Fix Price",
+      "source": "https://fix-price.com/specials/1309",
+      "site": "https://dobrycola-fixprice.ru/",
+      "registration": "https://dobrycola-fixprice.ru/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-12-01",
+      "regEnd": "2026-12-31",
+      "regStart": "2026-12-01",
+      "summary": "Купите участвующий напиток в Fix Price и зарегистрируйте чек на сайте акции.",
+      "awards": "Промокоды Fix Price и другие призы.",
+      "stages": [],
+      "rules": "https://fix-price.com/doc/pravila-provedeniya-i-uchastiya-v-stimuliruushchem-meropriyatii-ispolnyaite-mechty-vmeste-s-dobryi"
+    },
+    {
+      "id": "santehlux-26",
+      "title": "Новогодний розыгрыш",
+      "brand": "Сантехлюкс",
+      "store": "Сантехлюкс",
+      "source": "https://stl-nn.com/registratsiya-cheka/",
+      "site": "https://stl-nn.com/registratsiya-cheka/",
+      "registration": "https://stl-nn.com/registratsiya-cheka/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-12-07",
+      "regEnd": "2027-01-13",
+      "regStart": "2026-12-07",
+      "summary": "Купите участвующие товары на сумму от 15 000 ₽ одним чеком, подпишитесь на ВК и отправьте фото чека.",
+      "awards": "Сантехника, техника и другие подарки.",
+      "stages": [
+        {
+          "id": "results",
+          "name": "Итоги",
+          "draw": "",
+          "result": "2027-01-15"
+        }
+      ],
+      "min": "15000",
+      "region": "Магазины по правилам акции",
+      "end": "2027-01-30"
     }
   ]
 }
