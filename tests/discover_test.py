@@ -17,6 +17,21 @@ class Discovery(unittest.TestCase):
         self.assertEqual([x["id"] for x in result["items"]],["auto-live"])
         self.assertEqual({x["id"] for x in result["tracked"]},{"auto-live","auto-ended","auto-closed"})
         self.assertTrue(all(x["status"]=="unavailable" for x in result["sources"].values()))
+    def test_rotating_batches(self):
+        from discover import discover
+        day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
+        start=day.strftime("%d.%m.%Y")
+        end=(day+dt.timedelta(days=20)).strftime("%d.%m.%Y")
+        root="https://actions.5ka.ru/"
+        listing="".join('<a href="/promo%d">%s — %s</a>'%(i,start,end) for i in range(25))
+        def fetch(url):
+            return listing if url==root else "<p>Розыгрыш призов</p>"
+        with patch("discover.DIRECTORIES",[("5ka","Пятёрочка",root,r"/promo[0-9]+")]),patch("discover.fetch_html",side_effect=fetch):
+            first=discover({"items":[]},{})
+            second=discover({"items":[]},{"discovery":first})
+        self.assertEqual(len(first["items"]),16)
+        self.assertEqual(len(second["items"]),25)
+        self.assertEqual(second["sources"]["5ka"]["candidates"],25)
     def test_links(self):
         raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
         self.assertEqual(list(candidates(raw,"https://actions.5ka.ru/",r"/[a-z]+","5ka")),[("https://actions.5ka.ru/new","New")])

@@ -179,7 +179,16 @@ def discover(catalog, previous):
             links = list(candidates(fetch_html(url),url,pattern,key))
             if not links:
                 raise ValueError("directory empty or changed")
-            for link,label in [(link,label) for link,label in links if official_path(link) not in known][:16]:
+            eligible = [(link,label) for link,label in links if official_path(link) not in known]
+            # Rotate bounded batches across refreshes, instead of always reading the first 16.
+            previous_cursor = old.get("sources",{}).get(key,{}).get("cursor",0)
+            cursor = previous_cursor if isinstance(previous_cursor,int) and previous_cursor>=0 else 0
+            offset = cursor % max(1,len(eligible))
+            batch = (eligible[offset:] + eligible[:offset])[:16]
+            attempted = {link for link,_ in batch}
+            available = {link for link,_ in eligible}
+            found.extend(x for x in old.get("items",[]) if x.get("store")==store and x.get("site") in available-attempted and still_active(x,day.isoformat()))
+            for link,label in batch:
                 try:
                     html = fetch_html(link)
                     pdf = rules_pdf_link(html,link)
@@ -194,10 +203,10 @@ def discover(catalog, previous):
                         found.append(row)
                 except (OSError,ValueError,LookupError):
                     found.extend(x for x in old.get("items",[]) if x.get("site")==link and still_active(x,day.isoformat()))
-            sources[key] = {"status":"ok","count":len(found),"checkedAt":stamp()}
+            sources[key] = {"status":"ok","count":len(found),"checkedAt":stamp(),"cursor":(offset+len(batch))%max(1,len(eligible)),"candidates":len(eligible),"scanned":len(batch)}
         except (OSError,ValueError,LookupError):
             found = [x for x in old.get("items",[]) if x.get("store")==store and still_active(x,day.isoformat())]
-            sources[key] = {"status":"unavailable","count":len(found),"checkedAt":stamp()}
+            sources[key] = {"status":"unavailable","count":len(found),"checkedAt":stamp(),"cursor":old.get("sources",{}).get(key,{}).get("cursor",0)}
         rows.extend(x for x in found if official_path(x["site"]) not in known)
     items = list({x["id"]:x for x in rows if still_active(x,day.isoformat())}.values())
     # Keep previously public result URLs on the watch list for 90 days after the
