@@ -241,15 +241,20 @@ const fNames = {
   status: 'Стадия',
   category: 'Призы',
 }
+const participationEnd = a => a.regEnd || a.buyEnd || ''
+const remaining = a => participationEnd(a) ? gap(participationEnd(a), today(a.zone)) : Infinity
 function results() {
   const list = (tab === 2 ? data.items : all()).filter((a) => {
     const d = a.regEnd ? gap(a.regEnd, today(a.zone)) : null
-    if (tab === 1 && !filters.end && (d !== null && d < 0 || !a.regEnd && a.end && a.end < today(a.zone))) return false
+    if (tab === 1 && !filters.end && (remaining(a) < 0 || !participationEnd(a) && a.end && a.end < today(a.zone))) return false
     if (filters.new && (a.status || (d !== null && d < 0))) return false
     if (filters.pending && !a.prizes?.some((p) => p.state !== 'Получен'))
       return false
     if (filters.fav && !a.fav) return false
     if (filters.auto && !a.id.startsWith('auto-')) return false
+    if (filters.soon && !(remaining(a) >= 0 && remaining(a) <= 7)) return false
+    if (filters.cash && a.category !== 'Деньги') return false
+    if (filters.unjoined && a.status && !states.slice(0,2).includes(a.status)) return false
     if (
       filters.q &&
       ![a.title, a.brand, a.store, a.product, a.awards]
@@ -279,6 +284,7 @@ function results() {
       return false
     return true
   })
+  if (tab === 1 && filters.soon) list.sort((a,b) => remaining(a)-remaining(b))
   return list.length
     ? cards(list)
     : empty(
@@ -291,7 +297,8 @@ function browse() {
   const filtered = Object.keys(filters).some((k) => k !== 'q' && filters[k])
   return `<h1>${tabs[tab]}${tab === 1 ? ' · ' + catalog().filter(a => (!a.regEnd || a.regEnd >= today(a.zone)) && (a.regEnd || !a.end || a.end >= today(a.zone))).length : ''}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
  <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.auto ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
- <section id="results">${results()}</section>${tab === 1 ? head('Поиск на PROACTIONS') + '<div class="actions">' + link('https://proactions.ru/tags/registratsiya-chekov/', 'Акции с чеками') + link('https://proactions.ru/results/', 'Итоги') + '</div><p class="muted">Не нашли акцию? Добавьте ссылку через +. Итоги сверяйте у организатора.</p>' + feedInfo() : ''}`
+ ${tab === 1 ? '<div class="actions">' + btn('soon','До 7 дней',filters.soon?'chip active':'chip') + btn('cash','Денежные призы',filters.cash?'chip active':'chip') + btn('unjoined','Не участвую',filters.unjoined?'chip active':'chip') + btn('sources','Источники','chip') + '</div>' : ''}
+ <section id="results">${results()}</section>${tab === 1 ? head('Другие источники', btn('sources','Открыть','text')) + '<p class="muted">PROACTIONS, ПрофПризолов и PromoBills · внешние каталоги, не синхронизируются автоматически.</p>' + feedInfo() : ''}`
 }
 function calendar() {
   const range = ['Сегодня', 'Ближайшие 7 дней', 'Все']
@@ -789,6 +796,18 @@ async function action(act, id, el) {
       return go(tab, {kind:'Чек'})
     case 'onlyAuto':
       return go(tab, {auto:true})
+    case 'soon':
+      return go(tab, {soon:true})
+    case 'cash':
+      return go(tab, {cash:true})
+    case 'unjoined':
+      return go(tab, {unjoined:true})
+    case 'sources':
+      return modal('Источники акций', '<p>Откройте каталог, найдите интересную акцию и скопируйте публичную ссылку. Личные данные и чеки сюда не передаются.</p>' +
+        head('PROACTIONS') + link('https://proactions.ru/tags/registratsiya-chekov/','Акции с чеками') + link('https://proactions.ru/results/','Итоги') +
+        head('ПрофПризолов') + link('https://profprizolov.ru/','Каталог') +
+        head('PromoBills') + link('https://promobills.ru/','Каталог') +
+        '<p class="muted">Автоматический импорт из этих агрегаторов пока не подключён.</p>' + btn('add','Добавить по ссылке','primary wide'))
     case 'filters':
       return openFilters()
     case 'detail':
