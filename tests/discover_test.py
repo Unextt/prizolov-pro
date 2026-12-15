@@ -3,7 +3,7 @@ import pathlib
 import sys
 import unittest
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
-from discover import candidates, dates, card
+from discover import candidates, dates, card, registration_dates
 class Discovery(unittest.TestCase):
     def test_links(self):
         raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
@@ -11,6 +11,11 @@ class Discovery(unittest.TestCase):
     def test_dates(self):
         self.assertEqual(dates("1 декабря 2026 — 10 января 2027"),(dt.date(2026,12,1),dt.date(2027,1,10)))
         self.assertIsNone(dates("1 декабря — 10 января"))
+        self.assertEqual(dates("19 октября по 27 декабря 2026 года"),(dt.date(2026,10,19),dt.date(2026,12,27)))
+        self.assertEqual(dates("1—31 декабря 2026"),(dt.date(2026,12,1),dt.date(2026,12,31)))
+        self.assertEqual(dates("09.12.2026 г. по 12.01.2027 г."),(dt.date(2026,12,9),dt.date(2027,1,12)))
+        self.assertIsNone(dates("1 декабря по 10 января 2027"))
+        self.assertEqual(registration_dates("Период регистрации чеков - с 09.12.2026 г. по 12.01.2027 г."),(dt.date(2026,12,9),dt.date(2027,1,12)))
         self.assertIsNone(dates("31 февраля 2026 — 1 марта 2026"))
     def test_card(self):
         row=card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш призов</p>",dt.date(2026,12,16))

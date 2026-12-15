@@ -11,6 +11,7 @@ MONTH = "|".join(MONTHS)
 DIRECTORIES = [
     ("5ka", "Пятёрочка", "https://actions.5ka.ru/", r"/[a-zA-Z0-9_-]+/?"),
     ("fix", "Fix Price", "https://fix-price.com/rules", r"/doc/[a-zA-Z0-9_-]+/?"),
+    ("magnit", "Магнит", "https://magnit.ru/promo-catalog", r"/(?:promo-product|anons|popular)/[a-zA-Z0-9_-]+/?"),
 ]
 class Links(html.parser.HTMLParser):
     def __init__(self):
@@ -32,14 +33,38 @@ class Links(html.parser.HTMLParser):
             self.anchor = None
 
 def dates(text):
-    m = re.search(r"(\d{1,2})\s+("+MONTH+r")\s+(20\d{2})(?:\s*г(?:ода|\.)?)?\s*(?:по|[—–-])\s*(\d{1,2})\s+("+MONTH+r")\s+(20\d{2})", text, re.I)
-    if not m:
-        return None
-    try:
-        a,b = (dt.date(int(m[i+2]), MONTHS[m[i+1].lower()], int(m[i])) for i in (1,4))
-    except ValueError:
-        return None
-    return (a,b) if a <= b and (b-a).days <= 180 else None
+    """Accept only explicit four-digit years; share a year/month when unambiguous."""
+    text = " ".join(text.split())
+    sep = r"\s*(?:по|[—–-])\s*"
+    tail = r"(?:\s*(?:года|г\.?))?"
+    full = r"(\d{1,2})\s+("+MONTH+r")\s+(20\d{2})"+tail
+    short = r"(\d{1,2})\s+("+MONTH+r")"
+    numeric = r"(\d{1,2})[.](\d{1,2})[.](20\d{2})"+tail
+    def month(x): return MONTHS[x.lower()] if not x.isdigit() else int(x)
+    def date(d,m,y): return dt.date(int(y),month(m),int(d))
+    for pattern, mode in [(full+sep+full,0), (numeric+sep+numeric,0),
+                          (short+sep+full,1), (r"(\d{1,2})"+sep+full,2)]:
+        m = re.search(pattern,text,re.I)
+        if not m:
+            continue
+        try:
+            g = m.groups()
+            if mode == 0:
+                a,b = date(*g[:3]), date(*g[3:])
+            elif mode == 1:
+                a,b = date(g[0],g[1],g[4]), date(g[2],g[3],g[4])
+            else:
+                a,b = date(g[0],g[2],g[3]), date(g[1],g[2],g[3])
+        except ValueError:
+            continue
+        if a <= b and (b-a).days <= 180:
+            return a,b
+    return None
+
+def registration_dates(text):
+    # Do not confuse overall campaign period or a winner/claim date with registration.
+    m = re.search(r"(?:период|сроки?)\s+(?:приобретения[^:.;]{0,80}\s+и\s+)?регистрации\s+чеков[^:.;]{0,80}[:—–-]?\s*(.{0,160})", text,re.I)
+    return dates(m.group(1)) if m else None
 
 def candidates(raw, url, path_pattern, key):
     parser = Links()
@@ -49,7 +74,7 @@ def candidates(raw, url, path_pattern, key):
         p = urllib.parse.urlsplit(urllib.parse.urljoin(url,href))
         if p.scheme != "https" or p.netloc != urllib.parse.urlsplit(url).netloc or not re.fullmatch(path_pattern,p.path):
             continue
-        if key == "fix" and not re.search(r"розыгрыш|приз|чек|выигр", label, re.I):
+        if key in ("fix","magnit") and not re.search(r"розыгрыш|приз|чек|выигр", label, re.I):
             continue
         clean = urllib.parse.urlunsplit(("https",p.netloc,p.path.rstrip("/"),"",""))
         if clean not in seen:
@@ -71,16 +96,20 @@ def card(key, store, url, label, html, day):
     body = " ".join(parser.parts)
     if not re.search(r"розыгрыш|выигр|победител",body,re.I):
         return None
-    period = dates(label) or dates(body)
+    reg = registration_dates(body)
+    period = dates(label) or reg or dates(body)
     if not period or not period[0] <= day <= period[1]:
         return None
     slug = urllib.parse.urlsplit(url).path.rstrip("/").split("/")[-1]
     ident = "auto-" + hashlib.sha256(url.encode()).hexdigest()[:20]
-    return {"id":ident,"title":store+" · "+slug.replace("-"," ")[:95],"store":store,"region":"Россия",
+    row = {"id":ident,"title":store+" · "+slug.replace("-"," ")[:95],"store":store,"region":"Россия",
             "kind":"Найдена автоматически","zone":"Europe/Moscow","site":url,"source":url,
             "registration":url,"checked":day.isoformat(),"start":period[0].isoformat(),"end":period[1].isoformat(),
             "summary":"Акция найдена на сайте организатора. Указан обнаруженный период; сроки регистрации, покупки и итогов требуют сверки.",
             "point":"Автоматическое обнаружение; не проверено редактором.","stages":[]}
+    if reg and reg[0] <= day <= reg[1] and reg[0] >= period[0] and reg[1] <= period[1]:
+        row.update(regStart=reg[0].isoformat(), regEnd=reg[1].isoformat(), kind="Чек", summary="Найден срок регистрации чеков. Условия покупки и призы уточните на официальном сайте.")
+    return row
 
 def discover(catalog, previous):
     day = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
@@ -93,9 +122,7 @@ def discover(catalog, previous):
             links = list(candidates(fetch_html(url),url,pattern,key))
             if not links:
                 raise ValueError("directory empty or changed")
-            for link,label in links[:12]:
-                if link in known:
-                    continue
+            for link,label in [(link,label) for link,label in links if link not in known][:16]:
                 try:
                     row = card(key,store,link,label,fetch_html(link),day)
                     if row:

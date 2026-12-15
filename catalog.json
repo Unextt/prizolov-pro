@@ -534,6 +534,147 @@
       "buyEnd": "2027-01-10",
       "end": "2027-01-10",
       "results": "https://actions.5ka.ru/vkusneevmeste"
+    },
+    {
+      "id": "greenfield-club-26",
+      "title": "Greenfield Club",
+      "brand": "Greenfield",
+      "store": "Любой магазин",
+      "site": "https://greenfield-club.ru/",
+      "source": "https://greenfield-club.ru/",
+      "registration": "https://greenfield-club.ru/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-02-05",
+      "regEnd": "2026-12-20",
+      "summary": "Купите чай Greenfield, отправьте чек, обменяйте накопленные листочки на билеты розыгрыша.",
+      "awards": "Еженедельные и главный приз, накопительные подарки.",
+      "stages": [
+        {
+          "id": "final",
+          "name": "Главный розыгрыш",
+          "draw": "2026-12-22",
+          "result": ""
+        }
+      ],
+      "end": "2026-12-31",
+      "buyEnd": "2026-12-20",
+      "results": "https://greenfield-club.ru/",
+      "rules": "https://api.greenfield-club.ru/api/main/rules",
+      "limit": "Билет на еженедельный розыгрыш — 500 листочков, на главный — 5000."
+    },
+    {
+      "id": "gastro-magnit-26",
+      "title": "ГастроТур",
+      "brand": "Premiere of Taste",
+      "store": "Магнит",
+      "site": "https://xn----7sbi9bjcdidk.xn--p1ai/",
+      "source": "https://xn----7sbi9bjcdidk.xn--p1ai/",
+      "registration": "https://xn----7sbi9bjcdidk.xn--p1ai/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-12-09",
+      "regEnd": "2027-01-12",
+      "summary": "В одном чеке купите нарезку серии «Мировые шедевры» и ещё один товар Premiere of Taste. Загрузите чек.",
+      "awards": "500 000 ₽ на путешествие, сертификаты и чемоданы.",
+      "stages": [
+        {
+          "id": "s0",
+          "name": "Неделя 1 (не позднее)",
+          "draw": "2026-12-19",
+          "result": ""
+        },
+        {
+          "id": "s1",
+          "name": "Неделя 2 (не позднее)",
+          "draw": "2026-12-26",
+          "result": ""
+        },
+        {
+          "id": "s2",
+          "name": "Неделя 3 (не позднее)",
+          "draw": "2027-01-02",
+          "result": ""
+        },
+        {
+          "id": "s3",
+          "name": "Неделя 4 (не позднее)",
+          "draw": "2027-01-09",
+          "result": ""
+        },
+        {
+          "id": "s4",
+          "name": "Финал",
+          "draw": "2027-01-16",
+          "result": ""
+        }
+      ],
+      "end": "2027-02-28",
+      "results": "https://xn----7sbi9bjcdidk.xn--p1ai/",
+      "limit": "Оригинал чека сохранить; на подписание документов победителю отводится 3 рабочих дня."
+    },
+    {
+      "id": "dove-gifts-26",
+      "title": "Время безупречных подарков",
+      "brand": "Dove, Axe, Rexona и другие",
+      "store": "Пятёрочка",
+      "site": "https://promo-nado.ru/podarki-5ka",
+      "source": "https://promo-nado.ru/podarki-5ka",
+      "registration": "https://promo-nado.ru/podarki-5ka",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-11-24",
+      "regEnd": "2027-01-19",
+      "summary": "Купите товары брендов-участников в Пятёрочке и зарегистрируйте чек.",
+      "awards": "Семейное путешествие и сертификаты на покупки.",
+      "stages": [],
+      "end": "2027-02-19",
+      "results": "https://promo-nado.ru/podarki-5ka",
+      "product": "Дав, Акс, Рексона, Клиар, Camay, Tiswell, Тресемме, Timotei, Чёрный жемчуг, Бархатные Ручки; точный список в правилах."
+    },
+    {
+      "id": "ferrero-newyear-26",
+      "title": "Традиция дарить праздник",
+      "brand": "Raffaello, Ferrero Rocher",
+      "store": "",
+      "site": "https://newyearmagic.ru/",
+      "source": "https://newyearmagic.ru/",
+      "registration": "https://newyearmagic.ru/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-11-01",
+      "regEnd": "2027-01-15",
+      "summary": "Купите участвующие конфеты на сумму от 199 ₽ и зарегистрируйте чек.",
+      "awards": "Кешбэк, чайные пары и ёлочные украшения ИФЗ.",
+      "stages": [],
+      "end": "2027-05-31",
+      "min": "199",
+      "point": "Сроки из публичного анонса PROACTIONS; перед участием сверить оригинал.",
+      "results": "https://newyearmagic.ru/"
+    },
+    {
+      "id": "malutka-magnit-26",
+      "title": "Малютка — детская мечта",
+      "brand": "Малютка",
+      "store": "Магнит",
+      "site": "https://magnit.ru/promo-product/2191470-vyigraite-500-000-na-detskuiu-mechtu-s-maliutkoi?shopCode=992301",
+      "source": "https://magnit.ru/promo-product/2191470-vyigraite-500-000-na-detskuiu-mechtu-s-maliutkoi?shopCode=992301",
+      "registration": "https://magnit.ru/promo-product/2191470-vyigraite-500-000-na-detskuiu-mechtu-s-maliutkoi?shopCode=992301",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-10-19",
+      "regEnd": "2026-12-27",
+      "summary": "Купите участвующий продукт, загрузите чек в чат-боте акции ВК и оставьте отзыв.",
+      "awards": "Главный приз 500 000 ₽.",
+      "stages": [],
+      "end": "2027-02-26",
+      "product": "Малютка 3, 4, Комфорт Pro; перечень в правилах",
+      "region": "Уточнить магазины и регион в правилах."
     }
   ]
 }
