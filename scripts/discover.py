@@ -134,6 +134,17 @@ def purchase_dates(text):
     m = re.search(r"(?:период|сроки?)\s+(?:совершения\s+покуп(?:ок|ки)|приобретения\s+(?:продукции|товаров?))\s*[:—–-]?\s*(.{0,160})", text,re.I)
     return dates(clean_times(m.group(1))) if m else None
 
+def result_deadline(text):
+    # Only explicit publication deadlines; never infer from draw or delivery dates.
+    pattern = r"(?:публикация|размещение)\s+(?:списка\s+победителей|результатов\s+(?:акции|розыгрыша))\s*[:—–-]?\s*(?:осуществляется\s+)?(?:не\s+позднее|до)\s+(\d{1,2})(?:\s+("+MONTH+r")\s+|[.](\d{1,2})[.])(20\d{2})"
+    found=set()
+    for m in re.finditer(pattern,text,re.I):
+        try:
+            found.add(dt.date(int(m[4]),MONTHS[m[2].lower()] if m[2] else int(m[3]),int(m[1])))
+        except ValueError:
+            continue
+    return next(iter(found)) if len(found)==1 else None
+
 def candidates(raw, url, path_pattern, key):
     parser = Links()
     parser.feed(raw)
@@ -214,6 +225,10 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
         row["results"] = url
     if reg and reg[0] <= day <= reg[1] and reg[0] >= period[0] and reg[1] <= period[1]:
         row.update(regStart=reg[0].isoformat(), regEnd=reg[1].isoformat(), kind="Чек", summary="Найден срок регистрации чеков. Условия покупки и призы уточните на официальном сайте.")
+    deadline = result_deadline(rules_text) or result_deadline(body)
+    if deadline and period[0] <= deadline <= period[1]+dt.timedelta(days=180):
+        row["stages"] = [{"id":"auto-result","name":"Проверка публикации итогов","draw":"","result":deadline.isoformat()}]
+        row["results"] = url
     return row
 
 def official_path(url):

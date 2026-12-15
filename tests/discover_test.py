@@ -55,6 +55,14 @@ class Discovery(unittest.TestCase):
         self.assertEqual(registration_dates(phrase),expected)
         self.assertEqual(registration_dates("Период для регистрации чеков: с 1 сентября 2026 г. по 30 ноября 2026 г."),expected)
         self.assertIsNone(card("test","Разные сети","https://example.com/promo","", "<p>Розыгрыш. Общий срок проведения акции: 24 августа 2026 г. по 30 декабря 2026 г. "+phrase+"</p>",dt.date(2026,12,16)))
+    def test_result_deadline(self):
+        from discover import result_deadline
+        self.assertEqual(result_deadline("Публикация списка победителей: не позднее 15 января 2027 г."),dt.date(2027,1,15))
+        self.assertEqual(result_deadline("Размещение результатов акции до 15.01.2027"),dt.date(2027,1,15))
+        self.assertIsNone(result_deadline("Вручение призов до 15.01.2027"))
+        self.assertIsNone(result_deadline("Публикация списка победителей до 15.01.2027. Публикация списка победителей до 20.01.2027."))
+        row=card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш призов</p>",dt.date(2026,12,16),"Публикация списка победителей до 15.01.2027")
+        self.assertEqual(row["stages"][0]["result"],"2027-01-15")
     def test_pdf_link_and_dates(self):
         html = '<a href="https://evil.example/rules.pdf">Правила</a><a href="/rules.pdf">Правила акции</a>'
         self.assertEqual(rules_pdf_link(html,"https://actions.5ka.ru/new"),"https://actions.5ka.ru/rules.pdf")
