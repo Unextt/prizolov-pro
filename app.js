@@ -61,7 +61,7 @@ const officialPath = url => { try { const u = new URL(url); return u.hostname.to
 const catalog = () => {
   const verified = feed.catalog?.items || []
   const seen = new Set(verified.flatMap(a => [a.source,a.site,a.registration,a.rules]).filter(Boolean).map(officialPath))
-  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && a.end >= today(a.zone) && (!a.regEnd || a.regEnd >= today(a.zone)) && a.site && !seen.has(officialPath(a.site)))
+  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && a.end >= today(a.zone) && (!(a.regEnd || a.buyEnd) || (a.regEnd || a.buyEnd) >= today(a.zone)) && a.site && !seen.has(officialPath(a.site)))
   return [...verified, ...found]
 }
 const personal = (id) => data.items.find((x) => x.id === id)
@@ -252,6 +252,11 @@ function home() {
  <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${attention()}</section>
  <section>${news.length ? head('Новые акции', btn('nav', 'Все акции ' + icon('right', 15), 'text', 1)) + cards(news.slice(0, 3)) : local.length ? head('Мои акции', btn('nav', 'Все', 'text', 2)) + cards(local.slice(0, 3)) : empty(fetching ? 'Загружаем каталог…' : 'Каталог недоступен. Добавьте акцию вручную.')}${feedInfo()}</section></div>`
 }
+function sourceHealth() {
+  const sources = feed.monitor?.discovery?.sources || {}
+  const names = {'5ka':'Пятёрочка',fix:'Fix Price',magnit:'Магнит',lenta:'Лента',perekrestok:'Перекрёсток'}
+  return Object.entries(sources).map(([k,s])=>'<div class="line"><strong>'+esc(names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small><small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>').join('') || empty('Автопоиск ещё не проверялся')
+}
 function feedInfo() {
   const stale = feed.catalog && gap(today(), feed.catalog.updated) > 7
   return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.monitor?.discovery ? '<p>Автопоиск: ' + Object.values(feed.monitor.discovery.sources).filter(s=>s.status==='ok').length + ' из ' + Object.keys(feed.monitor.discovery.sources).length + ' источников доступны · найдено ' + feed.monitor.discovery.items.length + '. Неизвестные сроки сверяйте у организатора.</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
@@ -321,7 +326,7 @@ function browse() {
   return `<h1>${tabs[tab]}${tab === 1 ? ' · ' + catalog().filter(a => remaining(a) >= 0 && (participationEnd(a) || !a.end || a.end >= today(a.zone))).length : ''}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
  <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('unseen','Непросмотренные',filters.new?'chip active':'chip') + btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.auto ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
  ${tab === 1 ? '<div class="actions">' + btn('soon','До 7 дней',filters.soon?'chip active':'chip') + btn('cash','Денежные призы',filters.cash?'chip active':'chip') + btn('unjoined','Не участвую',filters.unjoined?'chip active':'chip') + btn('sources','Источники','chip') + '</div>' : ''}
- ${tab === 1 && filters.new ? btn('markAllViewed','Отметить все просмотренными','text') : ''}<section id="results">${results()}</section>${tab === 1 ? head('Другие источники', btn('sources','Открыть','text')) + '<p class="muted">PROACTIONS, ПрофПризолов и PromoBills · внешние каталоги, не синхронизируются автоматически.</p>' + feedInfo() : ''}`
+ ${tab === 1 && filters.new ? btn('markAllViewed','Отметить все просмотренными','text') : ''}<section id="results">${results()}</section>${tab === 1 ? head('Другие источники', btn('sources','Открыть','text')) + '<p class="muted">PROACTIONS, ПрофПризолов и PromoBills · внешние каталоги, не синхронизируются автоматически.</p>' + feedInfo() + btn('sourceHealth','Состояние автопоиска','text') : ''}`
 }
 function calendar() {
   const range = ['Сегодня', 'Ближайшие 7 дней', 'Все']
@@ -842,6 +847,8 @@ async function action(act, id, el) {
       return go(tab, {cash:true})
     case 'unjoined':
       return go(tab, {unjoined:true})
+    case 'sourceHealth':
+      return modal('Состояние автопоиска',sourceHealth())
     case 'sources':
       return modal('Источники акций', '<p>Откройте каталог, найдите интересную акцию и скопируйте публичную ссылку. Личные данные и чеки сюда не передаются.</p>' +
         head('PROACTIONS') + link('https://proactions.ru/tags/registratsiya-chekov/','Акции с чеками') + link('https://proactions.ru/results/','Итоги') +

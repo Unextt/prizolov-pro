@@ -11,10 +11,11 @@ class Discovery(unittest.TestCase):
         day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
         active={"id":"auto-live","store":"Пятёрочка","site":"https://actions.5ka.ru/live","end":str(day+dt.timedelta(days=2)),"results":"https://actions.5ka.ru/live"}
         ended={"id":"auto-ended","store":"Пятёрочка","site":"https://actions.5ka.ru/ended","end":str(day-dt.timedelta(days=2)),"results":"https://actions.5ka.ru/ended"}
+        closed=dict(active,id="auto-closed",site="https://actions.5ka.ru/closed",regEnd=str(day-dt.timedelta(days=1)))
         with patch("discover.fetch_html",side_effect=OSError("offline")):
-            result=discover({"items":[]},{"discovery":{"items":[active,ended]}})
+            result=discover({"items":[]},{"discovery":{"items":[active,ended,closed]}})
         self.assertEqual([x["id"] for x in result["items"]],["auto-live"])
-        self.assertEqual({x["id"] for x in result["tracked"]},{"auto-live","auto-ended"})
+        self.assertEqual({x["id"] for x in result["tracked"]},{"auto-live","auto-ended","auto-closed"})
         self.assertTrue(all(x["status"]=="unavailable" for x in result["sources"].values()))
     def test_links(self):
         raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
@@ -36,6 +37,7 @@ class Discovery(unittest.TestCase):
         self.assertEqual(row["regEnd"],"2027-01-10")
         self.assertEqual(row["rules"],"https://actions.5ka.ru/rules.pdf")
         self.assertEqual(row["kind"],"Чек")
+        self.assertTrue(card("5ka","Пятёрочка","https://actions.5ka.ru/pdf","", "<p>Правила</p>",dt.date(2026,12,16),"Розыгрыш. Период регистрации чеков: 01.12.2026 — 10.01.2027."))
     def test_official_duplicate(self):
         self.assertEqual(official_path('https://magnit.ru/promo-product/item/?shopCode=123'),official_path('https://magnit.ru/promo-product/item'))
     def test_card(self):

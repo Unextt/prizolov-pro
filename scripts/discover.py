@@ -133,7 +133,7 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
     parser = TextOnly()
     parser.feed(html)
     body = " ".join(parser.parts)
-    if not re.search(r"розыгрыш|выигр|победител",body,re.I):
+    if not re.search(r"розыгрыш|выигр|победител",body+' '+rules_text,re.I):
         return None
     reg = registration_dates(rules_text) or registration_dates(body)
     purchase = purchase_dates(rules_text) or purchase_dates(body)
@@ -141,7 +141,7 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
         return None
     if reg and not reg[0] <= day <= reg[1]:
         return None
-    period = dates(label) or reg or purchase or dates(body)
+    period = dates(label) or reg or purchase or dates(body) or dates(rules_text)
     if not period or not period[0] <= day <= period[1]:
         return None
     slug = urllib.parse.urlsplit(url).path.rstrip("/").split("/")[-1]
@@ -164,6 +164,9 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
 def official_path(url):
     p = urllib.parse.urlsplit(url)
     return (p.hostname or "").lower() + p.path.rstrip("/")
+
+def still_active(row, day):
+    return row.get("end","") >= day and (row.get("regEnd") or row.get("buyEnd") or row.get("end","")) >= day
 
 def discover(catalog, previous):
     day = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
@@ -190,13 +193,13 @@ def discover(catalog, previous):
                     if row:
                         found.append(row)
                 except (OSError,ValueError,LookupError):
-                    found.extend(x for x in old.get("items",[]) if x.get("site")==link and x.get("end","")>=day.isoformat())
+                    found.extend(x for x in old.get("items",[]) if x.get("site")==link and still_active(x,day.isoformat()))
             sources[key] = {"status":"ok","count":len(found),"checkedAt":stamp()}
         except (OSError,ValueError,LookupError):
-            found = [x for x in old.get("items",[]) if x.get("store")==store and x.get("end","")>=day.isoformat()]
+            found = [x for x in old.get("items",[]) if x.get("store")==store and still_active(x,day.isoformat())]
             sources[key] = {"status":"unavailable","count":len(found),"checkedAt":stamp()}
         rows.extend(x for x in found if official_path(x["site"]) not in known)
-    items = list({x["id"]:x for x in rows}.values())
+    items = list({x["id"]:x for x in rows if still_active(x,day.isoformat())}.values())
     # Keep previously public result URLs on the watch list for 90 days after the
     # last observed campaign period, without showing them as new opportunities.
     cutoff = (day - dt.timedelta(days=90)).isoformat()
