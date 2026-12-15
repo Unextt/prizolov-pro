@@ -152,10 +152,10 @@ function card(a) {
     ['korkunov-26', ['candy', 'lilac']],
   ])
   const [img, tone] = pictures.get(a.id) || ['ticket', 'mint']
-  const text = a.brand || a.store || a.kind || 'Моя акция'
+  const text = [...new Set([a.brand, a.store].filter(Boolean))].join(' · ') || a.kind || 'Моя акция'
   return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
  <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
- ${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
+ ${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
 }
 const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
 function eventRow(e, choose = false) {
@@ -230,7 +230,7 @@ function home() {
 }
 function feedInfo() {
   const stale = feed.catalog && gap(today(), feed.catalog.updated) > 7
-  return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.monitor?.discovery ? '<p>Автопоиск: ' + Object.values(feed.monitor.discovery.sources).filter(s=>s.status==='ok').length + ' из 2 источников доступны · найдено ' + feed.monitor.discovery.items.length + '. Неизвестные сроки сверяйте у организатора.</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
+  return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.monitor?.discovery ? '<p>Автопоиск: ' + Object.values(feed.monitor.discovery.sources).filter(s=>s.status==='ok').length + ' из ' + Object.keys(feed.monitor.discovery.sources).length + ' источников доступны · найдено ' + feed.monitor.discovery.items.length + '. Неизвестные сроки сверяйте у организатора.</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
 }
 const fNames = {
   store: 'Сеть',
@@ -248,6 +248,7 @@ function results() {
     if (filters.pending && !a.prizes?.some((p) => p.state !== 'Получен'))
       return false
     if (filters.fav && !a.fav) return false
+    if (filters.auto && !a.id.startsWith('auto-')) return false
     if (
       filters.q &&
       ![a.title, a.brand, a.store, a.product, a.awards]
@@ -287,8 +288,8 @@ function results() {
 }
 function browse() {
   const filtered = Object.keys(filters).some((k) => k !== 'q' && filters[k])
-  return `<h1>${tabs[tab]}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
- <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.kind === 'Найдена автоматически' ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
+  return `<h1>${tabs[tab]}${tab === 1 ? ' · ' + catalog().filter(a => (!a.regEnd || a.regEnd >= today(a.zone)) && (a.regEnd || !a.end || a.end >= today(a.zone))).length : ''}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
+ <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.auto ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
  <section id="results">${results()}</section>${tab === 1 ? head('Поиск на PROACTIONS') + '<div class="actions">' + link('https://proactions.ru/tags/registratsiya-chekov/', 'Акции с чеками') + link('https://proactions.ru/results/', 'Итоги') + '</div><p class="muted">Не нашли акцию? Добавьте ссылку через +. Итоги сверяйте у организатора.</p>' + feedInfo() : ''}`
 }
 function calendar() {
@@ -373,7 +374,7 @@ function details(id) {
     a.title,
     `<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
  ${delta}${monitorInfo}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
- <div class="summary"><b>${due(a)}</b><small>Вся акция до · ${fmt(a.end)}</small><small>${esc(a.zone)} · Проверено · ${fmt(a.checked)}</small></div>
+ <div class="summary"><b>${due(a)}</b><small>Вся акция до · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
  <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${!mine ? btn('quickReceipt', '+1 чек', 'soft', id) : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
  <div class="actions">${Object.entries(links)
@@ -786,7 +787,7 @@ async function action(act, id, el) {
     case 'onlyReceipts':
       return go(tab, {kind:'Чек'})
     case 'onlyAuto':
-      return go(tab, {kind:'Найдена автоматически'})
+      return go(tab, {auto:true})
     case 'filters':
       return openFilters()
     case 'detail':

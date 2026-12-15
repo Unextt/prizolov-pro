@@ -168,9 +168,10 @@ def main():
     args = parser.parse_args()
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
     previous = json.loads(args.output.read_text(encoding="utf-8")) if args.output.exists() else {}
-    data = run(catalog, previous)
     from discover import discover
-    data["discovery"] = discover(catalog, previous)
+    discovery = discover(catalog, previous)
+    data = run({**catalog, "items": catalog["items"] + discovery["items"]}, previous)
+    data["discovery"] = discovery
     args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 if __name__ == "__main__":

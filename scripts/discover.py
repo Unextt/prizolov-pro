@@ -63,7 +63,7 @@ def dates(text):
 
 def registration_dates(text):
     # Do not confuse overall campaign period or a winner/claim date with registration.
-    m = re.search(r"(?:период|сроки?)\s+(?:приобретения[^:.;]{0,80}\s+и\s+)?регистрации\s+чеков[^:.;]{0,80}[:—–-]?\s*(.{0,160})", text,re.I)
+    m = re.search(r"(?:период|сроки?)\s+(?:приобретения[^:.;]{0,80}\s+и\s+)?регистрации\s+чеков(?:\s+для\s+участия\s+в\s+(?:акции|розыгрышах?))?\s*[:—–-]?\s*(.{0,160})", text,re.I)
     return dates(m.group(1)) if m else None
 
 def candidates(raw, url, path_pattern, key):
@@ -107,6 +107,8 @@ def card(key, store, url, label, html, day):
             "registration":url,"checked":day.isoformat(),"start":period[0].isoformat(),"end":period[1].isoformat(),
             "summary":"Акция найдена на сайте организатора. Указан обнаруженный период; сроки регистрации, покупки и итогов требуют сверки.",
             "point":"Автоматическое обнаружение; не проверено редактором.","stages":[]}
+    if re.search(r"список\s+победителей|результаты\s+розыгрыш|публикация\s+результат",body,re.I):
+        row["results"] = url
     if reg and reg[0] <= day <= reg[1] and reg[0] >= period[0] and reg[1] <= period[1]:
         row.update(regStart=reg[0].isoformat(), regEnd=reg[1].isoformat(), kind="Чек", summary="Найден срок регистрации чеков. Условия покупки и призы уточните на официальном сайте.")
     return row
