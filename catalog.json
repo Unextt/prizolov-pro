@@ -880,6 +880,78 @@
       "end": "2027-02-28",
       "category": "Баллы и техника",
       "results": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932"
+    },
+    {
+      "region": "Россия",
+      "zone": "Europe/Moscow",
+      "checked": "2026-12-16",
+      "stages": [
+        {
+          "id": "s0",
+          "name": "Главный приз",
+          "draw": "2027-01-13",
+          "result": "2027-01-15"
+        }
+      ],
+      "id": "sochno-magnit-26",
+      "title": "Сочный Новый год",
+      "brand": "Сочномолочные",
+      "store": "Магнит",
+      "kind": "Чек",
+      "site": "https://sochnomolochno.ru/2027/",
+      "source": "https://sm.cheqly.ru/media/documents/rules.pdf",
+      "rules": "https://sm.cheqly.ru/media/documents/rules.pdf",
+      "registration": "https://sochnomolochno.ru/2027/",
+      "results": "https://sochnomolochno.ru/2027/",
+      "start": "2026-12-09",
+      "buyStart": "2026-12-09",
+      "regStart": "2026-12-09",
+      "buyEnd": "2027-01-12",
+      "regEnd": "2027-01-12",
+      "end": "2027-02-28",
+      "category": "Деньги",
+      "awards": "500 000 ₽ после удержания налога",
+      "summary": "Купите одну акционную позицию и загрузите чек. Срок розыгрыша по правилам — не позднее 13 января; на главной указано 12 января.",
+      "product": "Сосиски 380 г или колбаса 400 г из перечня"
+    },
+    {
+      "region": "Россия",
+      "zone": "Europe/Moscow",
+      "checked": "2026-12-16",
+      "stages": [],
+      "id": "dobry-magnit-slopes-26",
+      "title": "Покоряйте склоны в Новом году",
+      "brand": "Добрый",
+      "store": "Магнит",
+      "kind": "Карта лояльности",
+      "site": "https://dobrycola-promo.ru/",
+      "source": "https://storage.yandexcloud.net/pictures-marketing/allProgramBanners/multon_slopes/rules.pdf",
+      "rules": "https://storage.yandexcloud.net/pictures-marketing/allProgramBanners/multon_slopes/rules.pdf",
+      "start": "2026-11-11",
+      "buyStart": "2026-11-11",
+      "buyEnd": "2027-01-19",
+      "end": "2027-03-19",
+      "category": "Техника",
+      "awards": "Электронные устройства и другие подарки",
+      "summary": "Покупки напитков с картой Магнит Плюс и задания в приложении Магнит. Сроки отдельных розыгрышей уточняйте там."
+    },
+    {
+      "region": "Россия",
+      "zone": "Europe/Moscow",
+      "checked": "2026-12-16",
+      "stages": [],
+      "id": "dobry-code-26",
+      "title": "Добро пожаловать в Лосьвилль",
+      "brand": "Добрый",
+      "store": "Любой магазин",
+      "kind": "Код с упаковки",
+      "site": "https://dobrycola-promo.ru/",
+      "source": "https://dobrycola-promo.ru/",
+      "registration": "https://dobrycola-promo.ru/",
+      "start": "2026-11-01",
+      "regEnd": "2027-01-17",
+      "category": "Подарки",
+      "summary": "Регистрируйте коды с акционных упаковок, копите баллы и участвуйте в розыгрышах. Обмен подарков зависит от наличия."
     }
   ]
 }
