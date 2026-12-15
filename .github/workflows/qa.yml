@@ -1,0 +1,20 @@
+name: Lightweight QA
+on:
+  push:
+    branches:
+      - main
+      - 'dev/**'
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          for f in app.js core.js storage.js view.js calendar.js sw.js; do node --check "$f"; done
+          node tests/core.mjs
