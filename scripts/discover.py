@@ -5,6 +5,7 @@ import html.parser
 import re
 import urllib.parse
 import subprocess
+import xml.etree.ElementTree as ET
 from monitor import permission, download, TextOnly, stamp
 
 MONTHS = dict(zip("января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(), range(1,13)))
@@ -16,6 +17,57 @@ DIRECTORIES = [
     ("lenta", "Лента", "https://lenta.com/action/", r"/(?:action/detail/\d+|landings/[a-zA-Z0-9_-]+)/?"),
     ("perekrestok", "Перекрёсток", "https://www.perekrestok.ru/promotions", r"/promotions/[a-zA-Z0-9_-]+/?"),
 ]
+SITEMAPS = [
+    ("dixy-map","Дикси","https://dixy.ru/sitemap.xml",r"/(?:promo|promotions|actions|akcii|aktsii)/[^/]+/?"),
+]
+def sitemap_candidates(url, pattern):
+    root_host = urllib.parse.urlsplit(url).hostname
+    def allowed_url(value):
+        p = urllib.parse.urlsplit(value)
+        return p.scheme=="https" and not p.username and not p.password and not p.query and p.port in (None,443) and (p.hostname==root_host or (p.hostname or "").endswith("."+root_host))
+    def read(value):
+        if not allowed_url(value):
+            raise ValueError("foreign sitemap")
+        allowed,delay=permission(value)
+        if not allowed:
+            raise ValueError("robots denied")
+        raw,_,_=download(value,delay)
+        if len(raw)>2000000 or b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+            raise ValueError("unsafe sitemap")
+        return ET.fromstring(raw)
+    root=read(url)
+    tag=root.tag.rsplit("}",1)[-1]
+    if tag not in ("sitemapindex","urlset"):
+        raise ValueError("not sitemap")
+    roots=[root]
+    if tag=="sitemapindex":
+        roots=[]
+        for loc in root.findall(".//{*}loc")[:4]:
+            if loc.text and allowed_url(loc.text.strip()):
+                try:
+                    roots.append(read(loc.text.strip()))
+                except (OSError,ValueError,LookupError,ET.ParseError):
+                    continue
+        if not roots:
+            raise ValueError("no readable child sitemap")
+    seen=set()
+    for doc in roots:
+        if doc.tag.rsplit("}",1)[-1]!="urlset":
+            continue
+        for loc in doc.findall(".//{*}loc"):
+            value=(loc.text or "").strip()
+            if not allowed_url(value):
+                continue
+            p=urllib.parse.urlsplit(value)
+            if not re.fullmatch(pattern,p.path) and not (p.hostname!=root_host and p.path in ("","/")):
+                continue
+            clean=urllib.parse.urlunsplit(("https",p.netloc,p.path.rstrip("/") or "/","",""))
+            if clean not in seen:
+                seen.add(clean)
+                yield clean,""
+            if len(seen)>=500:
+                return
+
 class Links(html.parser.HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -173,10 +225,10 @@ def discover(catalog, previous):
     known = {official_path(x.get(k,"")) for x in catalog["items"] for k in ("source","site","registration","rules")}
     old = previous.get("discovery",{})
     rows, sources = [], {}
-    for key,store,url,pattern in DIRECTORIES:
+    for key,store,url,pattern in DIRECTORIES + SITEMAPS:
         found = []
         try:
-            links = list(candidates(fetch_html(url),url,pattern,key))
+            links = list(sitemap_candidates(url,pattern)) if key.endswith('-map') else list(candidates(fetch_html(url),url,pattern,key))
             if not links:
                 raise ValueError("directory empty or changed")
             eligible = [(link,label) for link,label in links if official_path(link) not in known]
@@ -204,7 +256,7 @@ def discover(catalog, previous):
                 except (OSError,ValueError,LookupError):
                     found.extend(x for x in old.get("items",[]) if x.get("site")==link and still_active(x,day.isoformat()))
             sources[key] = {"status":"ok","count":len(found),"checkedAt":stamp(),"cursor":(offset+len(batch))%max(1,len(eligible)),"candidates":len(eligible),"scanned":len(batch)}
-        except (OSError,ValueError,LookupError):
+        except (OSError,ValueError,LookupError,ET.ParseError):
             found = [x for x in old.get("items",[]) if x.get("store")==store and still_active(x,day.isoformat())]
             sources[key] = {"status":"unavailable","count":len(found),"checkedAt":stamp(),"cursor":old.get("sources",{}).get(key,{}).get("cursor",0)}
         rows.extend(x for x in found if official_path(x["site"]) not in known)
