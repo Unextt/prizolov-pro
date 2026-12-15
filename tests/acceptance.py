@@ -108,11 +108,11 @@ with sync_playwright() as pw:
         nav(2);assert p.locator('.card').count()==2
         p.locator('[data-a=detail]').last.click()
         p.wait_for_selector('dialog .warn');p.wait_for_selector('dialog:has-text("Изменился документ правил")');act('monitorAck');p.wait_for_selector('dialog [data-a=monitorAck]',state='detached');act('close')
-        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.2.0-dev.9','0.2.0-dev.10'))
+        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.2.0-dev.10','0.2.0-dev.11'))
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
         p.goto('about:blank');p.wait_for_timeout(250);p.goto(url)
-        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.2.0-dev.10")))')
+        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.2.0-dev.11")))')
         nav(4);p.wait_for_selector('main:has-text("450")')
         assert not errors,errors
         print('Reconnect, invalid feed, new catalog, service worker upgrade, console OK')

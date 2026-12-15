@@ -156,7 +156,7 @@ function card(a) {
   const text = [...new Set([a.brand, a.store].filter(Boolean))].join(' · ') || a.kind || 'Моя акция'
   return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
  <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
- ${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
+ ${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
 }
 const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
 function eventRow(e, choose = false) {
@@ -194,10 +194,19 @@ function attention() {
           .join('')
     : ''
 }
+// Viewing a public campaign never creates a personal participation record.
+const viewedKey = 'prizolov.catalog.viewed.v1'
+let viewed = new Set()
+try { const ids = JSON.parse(localStorage.getItem(viewedKey) || '[]'); if (Array.isArray(ids)) viewed = new Set(ids.filter(x=>typeof x==='string').slice(-3000)) } catch {}
+const isUnseen = a => !a.status && !viewed.has(a.id)
+function markViewed(id) {
+  viewed.add(id)
+  try { localStorage.setItem(viewedKey, JSON.stringify([...viewed].slice(-3000))) } catch {}
+}
 function home() {
   const local = data.items,
     news = all().filter(
-      (a) => !a.status && (!a.regEnd || a.regEnd >= today(a.zone)),
+      (a) => isUnseen(a) && remaining(a) >= 0 && (!a.end || a.end >= today(a.zone)),
     )
   const pending = local
     .flatMap((a) => a.prizes)
@@ -247,7 +256,7 @@ function results() {
   const list = (tab === 2 ? data.items : all()).filter((a) => {
     const d = a.regEnd ? gap(a.regEnd, today(a.zone)) : null
     if (tab === 1 && !filters.end && (remaining(a) < 0 || !participationEnd(a) && a.end && a.end < today(a.zone))) return false
-    if (filters.new && (a.status || (d !== null && d < 0))) return false
+    if (filters.new && (!isUnseen(a) || remaining(a) < 0 || a.end && a.end < today(a.zone))) return false
     if (filters.pending && !a.prizes?.some((p) => p.state !== 'Получен'))
       return false
     if (filters.fav && !a.fav) return false
@@ -295,10 +304,10 @@ function results() {
 }
 function browse() {
   const filtered = Object.keys(filters).some((k) => k !== 'q' && filters[k])
-  return `<h1>${tabs[tab]}${tab === 1 ? ' · ' + catalog().filter(a => (!a.regEnd || a.regEnd >= today(a.zone)) && (a.regEnd || !a.end || a.end >= today(a.zone))).length : ''}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
- <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.auto ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
+  return `<h1>${tabs[tab]}${tab === 1 ? ' · ' + catalog().filter(a => remaining(a) >= 0 && (participationEnd(a) || !a.end || a.end >= today(a.zone))).length : ''}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
+ <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('unseen','Непросмотренные',filters.new?'chip active':'chip') + btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.auto ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
  ${tab === 1 ? '<div class="actions">' + btn('soon','До 7 дней',filters.soon?'chip active':'chip') + btn('cash','Денежные призы',filters.cash?'chip active':'chip') + btn('unjoined','Не участвую',filters.unjoined?'chip active':'chip') + btn('sources','Источники','chip') + '</div>' : ''}
- <section id="results">${results()}</section>${tab === 1 ? head('Другие источники', btn('sources','Открыть','text')) + '<p class="muted">PROACTIONS, ПрофПризолов и PromoBills · внешние каталоги, не синхронизируются автоматически.</p>' + feedInfo() : ''}`
+ ${tab === 1 && filters.new ? btn('markAllViewed','Отметить все просмотренными','text') : ''}<section id="results">${results()}</section>${tab === 1 ? head('Другие источники', btn('sources','Открыть','text')) + '<p class="muted">PROACTIONS, ПрофПризолов и PromoBills · внешние каталоги, не синхронизируются автоматически.</p>' + feedInfo() : ''}`
 }
 function calendar() {
   const range = ['Сегодня', 'Ближайшие 7 дней', 'Все']
@@ -796,6 +805,13 @@ async function action(act, id, el) {
       return go(tab, {kind:'Чек'})
     case 'onlyAuto':
       return go(tab, {auto:true})
+    case 'unseen':
+      return go(1, {new:true})
+    case 'markAllViewed':
+      catalog().forEach(a=>markViewed(a.id))
+      render()
+      notify('Каталог отмечен просмотренным')
+      return
     case 'soon':
       return go(tab, {soon:true})
     case 'cash':
@@ -811,6 +827,7 @@ async function action(act, id, el) {
     case 'filters':
       return openFilters()
     case 'detail':
+      markViewed(id)
       return details(id)
     case 'fav': {
       const exists = personal(id)
