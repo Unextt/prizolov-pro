@@ -80,8 +80,36 @@ export const signature = (a) =>
     a.zone,
     a.stages,
   ])
+async function refreshMonitor(old) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 6500)
+  try {
+    const response = await fetch('https://raw.githubusercontent.com/Unextt/prizolov-pro/monitor-data/monitor.json', {
+      signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error',
+    })
+    if (!response.ok) throw Error()
+    const raw = await response.text()
+    if (raw.length > 2000000) throw Error()
+    const m = JSON.parse(raw)
+    if (m.version !== 1 || typeof m.updated !== 'string' || (m.updated && !Number.isFinite(Date.parse(m.updated))) || !m.entries || typeof m.entries !== 'object' || Array.isArray(m.entries)) throw Error()
+    const entries = {}
+    for (const [k, e] of Object.entries(m.entries)) {
+      if (!/^[a-zA-Z0-9_-]{1,70}:(rules|results)$/.test(k) || !e || e.kind !== k.split(':')[1] ||
+          typeof e.url !== 'string' || !e.url.startsWith('https://') ||
+          !['ok','blocked','unavailable'].includes(e.status) ||
+          !/^(?:[a-f0-9]{64})?$/.test(e.digest) ||
+          !['checkedAt','changedAt','lastSuccess'].every(p => typeof e[p] === 'string' && (!e[p] || Number.isFinite(Date.parse(e[p]))))) continue
+      entries[k] = e
+    }
+    if (old?.updated && (!m.updated || Date.parse(m.updated) < Date.parse(old.updated))) return old
+    return {version: 1, updated: m.updated, entries}
+  } catch {
+    return old
+  } finally { clearTimeout(timer) }
+}
 export async function refresh(old) {
   const at = new Date().toISOString()
+  const monitored = refreshMonitor(old.monitor)
   let feed
   try {
     const c = new AbortController(),
@@ -112,6 +140,8 @@ export async function refresh(old) {
   } catch {
     feed = { ...old, log: [{ at, ok: false }, ...old.log].slice(0, 12) }
   }
+  const monitor = await monitored
+  if (monitor) feed.monitor = monitor
   await put('feed', feed)
   return feed
 }

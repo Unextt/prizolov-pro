@@ -1,0 +1,175 @@
+"""Public official-page change checks; store only hashes and timestamps."""
+import argparse
+import datetime as dt
+import hashlib
+import html.parser
+import ipaddress
+import json
+import pathlib
+import socket
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import urllib.robotparser
+
+AGENT = "PrizolovPRO/0.2"
+MAX_BYTES = 8_000_000
+TIMEOUT = 15
+ROBOTS = {}
+LAST = {}
+
+def stamp():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+def safe_url(url):
+    p = urllib.parse.urlsplit(url)
+    if p.scheme != "https" or not p.hostname or p.username or p.password or p.port not in (None, 443):
+        raise ValueError("not a public HTTPS URL")
+    addresses = socket.getaddrinfo(p.hostname, 443, type=socket.SOCK_STREAM)
+    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
+        raise ValueError("non-public address")
+    return p
+
+class SameHostRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old = urllib.parse.urlsplit(req.full_url)
+        new = safe_url(newurl)
+        if old.hostname != new.hostname:
+            raise ValueError("cross-host redirect")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+def download(url, delay=2):
+    host = safe_url(url).hostname
+    wait = delay - (time.monotonic() - LAST.get(host, -10000))
+    if wait > 0:
+        time.sleep(wait)
+    LAST[host] = time.monotonic()
+    op = urllib.request.build_opener(SameHostRedirect())
+    req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "text/html,application/pdf,text/plain;q=0.9,*/*;q=0.1"})
+    with op.open(req, timeout=TIMEOUT) as resp:
+        data = resp.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError("document too large")
+        return data, resp.headers.get_content_type(), resp.headers.get_content_charset()
+
+def permission(url):
+    p = safe_url(url)
+    origin = "https://" + p.netloc
+    if origin not in ROBOTS:
+        parser = urllib.robotparser.RobotFileParser()
+        try:
+            raw, _, _ = download(origin + "/robots.txt")
+            parser.parse(raw.decode("utf-8", errors="replace").splitlines())
+            ROBOTS[origin] = parser
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                ROBOTS[origin] = True
+            elif e.code in (401, 403):
+                ROBOTS[origin] = False
+            else:
+                raise
+    r = ROBOTS[origin]
+    if isinstance(r, bool):
+        return r, 2
+    delay = r.crawl_delay("PrizolovPRO") or r.crawl_delay("*") or 2
+    rate = r.request_rate("PrizolovPRO") or r.request_rate("*")
+    if rate and rate.requests:
+        delay = max(delay, rate.seconds / rate.requests)
+    return r.can_fetch("PrizolovPRO", url) and delay <= 30, max(2, delay)
+
+class TextOnly(html.parser.HTMLParser):
+    SKIP = {"script", "style", "noscript", "svg", "template"}
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.hidden = []
+        self.parts = []
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.hidden.append(tag)
+    def handle_endtag(self, tag):
+        if self.hidden and self.hidden[-1] == tag:
+            self.hidden.pop()
+    def handle_data(self, data):
+        if not self.hidden:
+            s = " ".join(data.split())
+            if s:
+                self.parts.append(s)
+
+def fingerprint(raw, mime, charset=None):
+    if raw.startswith(b"%PDF-") or mime == "application/pdf":
+        if not raw.startswith(b"%PDF-"):
+            raise ValueError("invalid PDF")
+        body = raw
+    elif mime in ("text/html", "application/xhtml+xml"):
+        parser = TextOnly()
+        parser.feed(raw.decode(charset or "utf-8", errors="replace"))
+        body = " ".join(parser.parts).encode("utf-8")
+        if len(body) < 80:
+            raise ValueError("empty or unsupported HTML")
+    elif mime == "text/plain":
+        body = " ".join(raw.decode(charset or "utf-8", errors="replace").split()).encode()
+        if len(body) < 80:
+            raise ValueError("empty text")
+    else:
+        raise ValueError("unsupported format")
+    return hashlib.sha256(body).hexdigest()
+
+def observation(prior, url, kind, when, status, digest=None):
+    old = prior if prior.get("url") == url else {}
+    row = {
+        "url": url, "kind": kind, "checkedAt": when, "status": status,
+        "digest": old.get("digest", ""), "changedAt": old.get("changedAt", ""),
+        "lastSuccess": old.get("lastSuccess", ""),
+    }
+    if status == "ok" and digest:
+        if row["digest"] and digest != row["digest"]:
+            row["changedAt"] = when
+        row["digest"] = digest
+        row["lastSuccess"] = when
+    return row
+
+def run(catalog, previous):
+    when = stamp()
+    out = {}
+    seen = previous.get("entries", {})
+    for item in catalog["items"]:
+        # Keep checking existing campaigns until the declared overall end.
+        # If overall end is unknown, allow a conservative 90-day post-registration window.
+        end = item.get("end")
+        if not end and item.get("regEnd"):
+            end = (dt.date.fromisoformat(item["regEnd"]) + dt.timedelta(days=90)).isoformat()
+        if end and end < dt.date.today().isoformat():
+            continue
+        for kind in ("rules", "results"):
+            url = item.get(kind)
+            if not url:
+                continue
+            key = item["id"] + ":" + kind
+            status, digest = "unavailable", None
+            try:
+                allowed, delay = permission(url)
+                if allowed:
+                    raw, mime, charset = download(url, delay)
+                    digest = fingerprint(raw, mime, charset)
+                    status = "ok"
+                else:
+                    status = "blocked"
+            except (OSError, ValueError, UnicodeError, LookupError) as err:
+                print(f"{key}: unavailable ({type(err).__name__})")
+            out[key] = observation(seen.get(key, {}), url, kind, when, status, digest)
+            print(f"{key}: {status}")
+    return {"version": 1, "updated": when, "entries": out}
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--catalog", required=True, type=pathlib.Path)
+    parser.add_argument("--output", required=True, type=pathlib.Path)
+    args = parser.parse_args()
+    catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    previous = json.loads(args.output.read_text(encoding="utf-8")) if args.output.exists() else {}
+    data = run(catalog, previous)
+    args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+if __name__ == "__main__":
+    main()

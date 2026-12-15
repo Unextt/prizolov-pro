@@ -67,6 +67,15 @@ const all = () => [
 const changed = (a) =>
   a.revision &&
   catalog().some((c) => c.id === a.id && a.revision !== signature(c))
+const monitorEntries = (a) => ['rules', 'results'].map(kind => {
+  const key = a.id + ':' + kind, entry = feed.monitor?.entries?.[key]
+  const current = catalog().find(c => c.id === a.id)
+  return entry && entry.url === (current || a)[kind] ? {...entry, key} : null
+}).filter(Boolean)
+const monitorAckKey = e => 'monitor_' + e.kind + '_' + e.changedAt + '_' + e.digest
+const monitorChanges = a => monitorEntries(a).filter(e => e.changedAt && e.digest && !a.actions?.some(x => x.key === monitorAckKey(e) && x.done))
+const monitoredChanged = a => a.status !== 'Архив' && monitorChanges(a).length > 0
+const monitoredTitle = e => e.kind === 'rules' ? 'Изменился документ правил' : 'Изменилась страница с итогами'
 const addButton = () => btn('add', icon('plus') + 'Добавить акцию', 'primary')
 const detailButton = (a, label) => btn('detail', label, 'text', a.id)
 const datesList = (a) =>
@@ -98,7 +107,7 @@ function render() {
   events = tasks(data)
   const alerts =
     events.filter((e) => e.attention).length +
-    data.items.filter((a) => changed(a) && a.status !== 'Архив').length
+    data.items.filter((a) => (changed(a) && a.status !== 'Архив') || monitoredChanged(a)).length
   $('header').innerHTML =
     btn(
       'home',
@@ -164,14 +173,14 @@ function eventRow(e, choose = false) {
 }
 function attention() {
   const list = events.filter((e) => e.attention)
-  const updates = data.items.filter((a) => changed(a) && a.status !== 'Архив')
+  const updates = data.items.filter((a) => (changed(a) && a.status !== 'Архив') || monitoredChanged(a))
   return updates.length + list.length
     ? head(
         'Требуют внимания',
         btn('alerts', 'Все ' + (list.length + updates.length), 'text'),
       ) +
         updates
-          .map((a) => detailButton(a, 'Изменения в каталоге · ' + esc(a.title)))
+          .map((a) => detailButton(a, (monitoredChanged(a) ? 'Изменился источник · ' : 'Изменения в каталоге · ') + esc(a.title)))
           .join('') +
         list
           .slice(0, 4)
@@ -303,7 +312,7 @@ function profile() {
   return `<h1>Профиль</h1><div class="dashboard"><section><div class="panel">${rows.map(([t, v]) => `<div class="row stat"><span>${t}</span><b>${v}</b></div>`).join('')}<small>Суммы только по заполненным полям. Без суммы — чеков ${s.unknown}, полученных призов ${s.missing}. Покупки и дополнительные траты считаются отдельно.</small></div>
  ${head('Напоминания')}<form id="settings" class="panel">${field('intervals', 'За сколько дней до конца регистрации', data.intervals.join(', '), 'text', '7, 3, 1')}<p class="muted">До 10 чисел через запятую. В день окончания напомним всегда. Напоминания видны в открытом приложении.</p><button class="soft">Сохранить</button></form></section>
  <section>${head('Данные на устройстве')}<div class="panel"><p>Копия JSON содержит личные сведения. Храните её в безопасном месте. Очистка данных браузера может удалить записи.</p><div class="actions">${btn('backup', 'Скачать JSON', 'primary')}${btn('restore', 'Импорт', 'soft')}</div><input hidden type="file" id="file" accept=".json,application/json">${btn('erase', 'Удалить мои данные', 'text danger')}</div>
- ${head('Каталог', btn('sync', icon('refresh', 17) + 'Обновить', 'text'))}<div class="panel">${feedInfo()}<p>Загружен успешно — ${feed.success ? dateLocal(feed.success) : 'ещё не загружен'}</p><small>Обновляется подборка приложения. Сайты организаторов проверяются вручную.</small>${block('Журнал загрузок', feed.log.map((l) => '<p>' + dateLocal(l.at) + ' · ' + (l.ok ? 'Акций — ' + l.count : 'Ошибка') + '</p>').join(''))}</div>
+ ${head('Каталог', btn('sync', icon('refresh', 17) + 'Обновить', 'text'))}<div class="panel">${feedInfo()}<p>Загружен успешно — ${feed.success ? dateLocal(feed.success) : 'ещё не загружен'}</p><small>Каталог обновляется из общей базы. ${feed.monitor?.updated ? 'Проверка официальных источников: ' + esc(dateLocal(feed.monitor.updated)) + '. Доступных проверок: ' + Object.values(feed.monitor.entries).filter(e => e.status === 'ok').length + '. Остальные требуют ручной сверки.' : 'Автоматических проверок источников пока нет.'}</small>${block('Журнал загрузок', feed.log.map((l) => '<p>' + dateLocal(l.at) + ' · ' + (l.ok ? 'Акций — ' + l.count : 'Ошибка') + '</p>').join(''))}</div>
  <p class="muted">Призолов PRO · 0.2-dev · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
 }
 let formType = '',
@@ -347,6 +356,7 @@ function details(id) {
       btn('compare', 'Сверить изменения', 'text', id) +
       '</div>'
     : ''
+  const monitorInfo = monitorEntries(a).map(e => `<div class="${mine && monitorChanges(a).some(c => c.key === e.key) ? 'warn' : 'info'}">${esc(e.kind === 'rules' ? 'Правила' : 'Страница итогов')} · ${e.status === 'ok' ? 'проверено' : e.status === 'blocked' ? 'автопроверка недоступна по robots.txt' : 'проверка недоступна'}${e.lastSuccess ? ' · ' + esc(dateLocal(e.lastSuccess)) : ''}${mine && monitorChanges(a).some(c => c.key === e.key) ? '<p>' + esc(monitoredTitle(e)) + ' — проверьте оригинал. Это не подтверждение публикации победителей.</p>' + link(e.url, 'Открыть источник') + btn('monitorAck', 'Проверено', 'soft', e.key) : ''}</div>`).join('')
   const extra = mine
     ? `${head('Чеки · ' + a.receipts.length, states.slice(0,4).includes(a.status) ? btn('quickReceipt', '+1 чек', 'primary', id) : '')}${btn('receipt', 'Чек с подробностями', 'text', id)}${entries(a.receipts, 'editReceipt')}
  ${head('Призы · ' + a.prizes.length, btn('prize', icon('plus', 17) + 'Выигрыш', 'text', id))}${entries(a.prizes, 'editPrize')}
@@ -356,7 +366,7 @@ function details(id) {
   modal(
     a.title,
     `<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
- ${delta}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
+ ${delta}${monitorInfo}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
  <div class="summary"><b>${due(a)}</b><small>Вся акция до · ${fmt(a.end)}</small><small>${esc(a.zone)} · Проверено · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
  <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${!mine ? btn('quickReceipt', '+1 чек', 'soft', id) : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
@@ -738,7 +748,7 @@ async function action(act, id, el) {
       return dialog.close()
     case 'alerts': {
       const alerts = events.filter((e) => e.attention),
-        updates = data.items.filter((a) => changed(a) && a.status !== 'Архив')
+        updates = data.items.filter((a) => (changed(a) && a.status !== 'Архив') || monitoredChanged(a))
       return modal(
         'Требуют внимания',
         updates
@@ -812,6 +822,12 @@ async function action(act, id, el) {
     case 'removeStage':
       el.closest('.stage').remove()
       return
+    case 'monitorAck': {
+      const split = id.lastIndexOf(':'), itemId = id.slice(0, split), a = personal(itemId)
+      const e = a && monitorChanges(a).find(x => x.key === id)
+      if (!e) return notify('Изменение уже отмечено или источник обновился')
+      return change(itemId, a => { a.actions.push({key: monitorAckKey(e), until: '', done: true, label: checks[4]}); log(a, 'Источник проверен вручную') })
+    }
     case 'rulesChanged':
       return change(id, (a) => {
         log(a, 'Обнаружено изменение правил · отметка вручную')
