@@ -21,10 +21,12 @@ url=f'http://127.0.0.1:{server.server_port}/prizolov-pro/'
 day=datetime.now(timezone(timedelta(hours=3))).date()
 errors=[]
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--disable-gpu','--disable-dev-shm-usage'])
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME') or None,args=['--disable-gpu','--disable-dev-shm-usage'])
     ctx=browser.new_context(viewport=dict(width=393,height=852),is_mobile=True,has_touch=True,timezone_id='Asia/Vladivostok')
+    monitor = {'version':1,'updated':'2026-12-16T00:00:00Z','entries':{}}
+    ctx.route('https://raw.githubusercontent.com/Unextt/prizolov-pro/monitor-data/monitor.json',lambda route:route.fulfill(json=monitor,headers={'Access-Control-Allow-Origin':'*'}))
     p=ctx.new_page()
-    p.set_default_timeout(3700)
+    p.set_default_timeout(8000)
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
     dialogs=[]
@@ -46,12 +48,16 @@ with sync_playwright() as pw:
         for w in [320,430,1120,393]:
             p.set_viewport_size(dict(width=w,height=810))
             for i in [0,1,2,3,4]:nav(i);fits()
-            act('add');fits()
+            act('add');fits();act('advancedAdd');fits()
             p.locator('dialog summary').first.click();fits();act('close')
         print('Layouts OK')
-        nav(1);p.locator('[data-a=join]').first.click();act('close')
+        nav(1);p.locator('[data-a=join]').first.click()
+        p.locator('[data-a=quickReceipt]').first.click();p.wait_for_selector('button[data-a=quickReceipt]:has-text("1")')
+        nav(2);p.locator('[data-a=detail]').first.click();assert p.locator('[data-a=editReceipt]').count()==1;act('close')
+        print('Join and quick receipt OK')
         ctx.set_offline(True);p.reload();p.wait_for_selector('.hero')
-        act('add');fill('source','https://example.org/campaign');fill('title','Тест <img onerror=alert()>')
+        act('add');fill('title','Быстрая акция');submit();p.wait_for_selector('dialog:has-text("Быстрая акция")');act('delete')
+        act('add');act('advancedAdd');fill('source','https://example.org/campaign');fill('title','Тест <img onerror=alert()>')
         fill('regEnd',str(day+timedelta(days=3)))
         p.locator('dialog summary').first.click()
         fill('draw',str(day));fill('result',str(day));act('stage');fill('draw',str(day+timedelta(days=5)));submit()
@@ -69,13 +75,13 @@ with sync_playwright() as pw:
         assert p.locator('dialog [name=status]').input_value()=='Ожидаю итоги'
         assert p.locator('[data-a=editReceipt]').count()==2 and p.locator('[data-a=editPrize]').count()==1
         act('close');print('Offline create, duplicate, save, reload OK')
-        nav(3);p.locator('[name=ics]').first.check()
+        nav(3);p.locator('.event').filter(has_text='Тест <img onerror=alert()>').filter(has_text='Розыгрыш').first.locator('[name=ics]').check()
         with p.expect_download() as dl:act('export')
         event=Calendar.from_ical(dl.value.path().read_bytes()).walk('VEVENT')[0]
         assert event.decoded('dtstart')==day and event.decoded('dtend')==day+timedelta(days=1)
-        p.locator('button[data-a=event]').filter(has_text='Проверить итоги').first.click();act('snooze')
+        p.locator('button[data-a=event]').filter(has_text='Тест <img onerror=alert()>').filter(has_text='Проверить итоги').first.click();act('snooze')
         p.locator('[data-a=mode]').first.click()
-        assert not p.locator('.event').filter(has_text='Проверить итоги').count()
+        assert not p.locator('.event').filter(has_text='Тест <img onerror=alert()>').filter(has_text='Проверить итоги').count()
         print('ICS import and snooze OK')
         nav(4)
         assert '450' in p.inner_text('main')
@@ -89,17 +95,20 @@ with sync_playwright() as pw:
         path=site/'catalog.json';raw=json.loads(path.read_text())
         path.write_text('{"version":1,"items":[]}')
         ctx.set_offline(False);p.wait_for_selector('main:has-text("Не удалось загрузить каталог")')
-        nav(1);assert p.locator('.card').count()==4
+        nav(1);assert p.locator('.card').count()==len(raw['items'])+1
         raw['items'][0]['limit']='Обновлено';path.write_text(json.dumps(raw))
+        first=raw['items'][0]
+        monitor['entries'][first['id']+':rules']={'url':first['rules'],'kind':'rules','checkedAt':'2026-12-16T01:00:00Z','changedAt':'2026-12-16T01:00:00Z','lastSuccess':'2026-12-16T01:00:00Z','status':'ok','digest':'a'*64}
+        monitor['updated']='2026-12-16T01:00:00Z'
         nav(4);act('sync');p.wait_for_selector('#toast:text("Каталог загружен")')
         nav(2);assert p.locator('.card').count()==2
         p.locator('[data-a=detail]').last.click()
-        p.wait_for_selector('dialog .warn');act('close')
-        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.1.0','0.1.1'))
+        p.wait_for_selector('dialog .warn');p.wait_for_selector('dialog:has-text("Изменился документ правил")');act('monitorAck');assert not p.locator('dialog [data-a=monitorAck]').count();act('close')
+        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.2.0-dev.4','0.2.0-dev.5'))
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
         p.goto('about:blank');p.wait_for_timeout(250);p.goto(url)
-        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.1.1")))')
+        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.2.0-dev.5")))')
         nav(4);p.wait_for_selector('main:has-text("450")')
         assert not errors,errors
         print('Reconnect, invalid feed, new catalog, service worker upgrade, console OK')

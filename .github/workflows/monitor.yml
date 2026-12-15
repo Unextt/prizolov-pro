@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          git fetch origin monitor-data
+          git fetch origin refs/heads/monitor-data:refs/remotes/origin/monitor-data
           git worktree add --detach /tmp/priz-monitor origin/monitor-data
           python3 scripts/monitor.py --catalog catalog.json --output /tmp/priz-monitor/monitor.json
           cd /tmp/priz-monitor

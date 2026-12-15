@@ -18,3 +18,16 @@ jobs:
       - run: |
           for f in app.js core.js storage.js view.js calendar.js sw.js; do node --check "$f"; done
           node tests/core.mjs
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright icalendar
+      - run: |
+          CHROME=$(command -v google-chrome || command -v chromium || true)
+          if [ -z "$CHROME" ]; then python -m playwright install chromium; fi
+          CHROME="$CHROME" python tests/acceptance.py
