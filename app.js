@@ -57,7 +57,12 @@ let data,
   working = false,
   fetching = false,
   ready = false
-const catalog = () => feed.catalog?.items || []
+const catalog = () => {
+  const verified = feed.catalog?.items || []
+  const seen = new Set(verified.flatMap(a => [a.source,a.site,a.registration,a.rules]).filter(Boolean).map(x => x.replace(/\/+$/, '')))
+  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && a.end >= today(a.zone) && a.site && !seen.has(a.site.replace(/\/+$/, '')))
+  return [...verified, ...found]
+}
 const personal = (id) => data.items.find((x) => x.id === id)
 const find = (id) => personal(id) || catalog().find((x) => x.id === id)
 const all = () => [
@@ -225,7 +230,7 @@ function home() {
 }
 function feedInfo() {
   const stale = feed.catalog && gap(today(), feed.catalog.updated) > 7
-  return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
+  return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.monitor?.discovery ? '<p>Автопоиск: ' + Object.values(feed.monitor.discovery.sources).filter(s=>s.status==='ok').length + ' из 2 источников доступны · найдено ' + feed.monitor.discovery.items.length + '. Неизвестные сроки сверяйте у организатора.</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
 }
 const fNames = {
   store: 'Сеть',
@@ -238,6 +243,7 @@ const fNames = {
 function results() {
   const list = (tab === 2 ? data.items : all()).filter((a) => {
     const d = a.regEnd ? gap(a.regEnd, today(a.zone)) : null
+    if (tab === 1 && !filters.end && (d !== null && d < 0 || !a.regEnd && a.end && a.end < today(a.zone))) return false
     if (filters.new && (a.status || (d !== null && d < 0))) return false
     if (filters.pending && !a.prizes?.some((p) => p.state !== 'Получен'))
       return false
@@ -282,7 +288,7 @@ function results() {
 function browse() {
   const filtered = Object.keys(filters).some((k) => k !== 'q' && filters[k])
   return `<h1>${tabs[tab]}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
- <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
+ <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.kind === 'Найдена автоматически' ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
  <section id="results">${results()}</section>${tab === 1 ? head('Поиск на PROACTIONS') + '<div class="actions">' + link('https://proactions.ru/tags/registratsiya-chekov/', 'Акции с чеками') + link('https://proactions.ru/results/', 'Итоги') + '</div><p class="muted">Не нашли акцию? Добавьте ссылку через +. Итоги сверяйте у организатора.</p>' + feedInfo() : ''}`
 }
 function calendar() {
@@ -777,6 +783,10 @@ async function action(act, id, el) {
       return go(tab)
     case 'favorites':
       return go(tab, { fav: true })
+    case 'onlyReceipts':
+      return go(tab, {kind:'Чек'})
+    case 'onlyAuto':
+      return go(tab, {kind:'Найдена автоматически'})
     case 'filters':
       return openFilters()
     case 'detail':
