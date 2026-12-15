@@ -100,10 +100,12 @@ with sync_playwright() as pw:
         first=raw['items'][0]
         monitor['entries'][first['id']+':rules']={'url':first['rules'],'kind':'rules','checkedAt':'2026-12-16T01:00:00Z','changedAt':'2026-12-16T01:00:00Z','lastSuccess':'2026-12-16T01:00:00Z','status':'ok','digest':'a'*64}
         monitor['updated']='2026-12-16T01:00:00Z'
+        monitor['discovery']={'updated':str(day),'sources':{'5ka':{'status':'ok'}},'items':[{'id':'auto-test','title':'Тест автопоиска','store':'Пятёрочка','kind':'Найдена автоматически','zone':'Europe/Moscow','site':'https://example.org/auto','source':'https://example.org/auto','checked':str(day),'start':str(day),'end':str(day+timedelta(days=7)),'stages':[]}] }
         nav(4);act('sync');p.wait_for_selector('#toast:text("Каталог загружен")')
+        nav(1);act('onlyAuto');p.wait_for_selector('.card:has-text("Тест автопоиска")');assert p.locator('.card').count()==1
         nav(2);assert p.locator('.card').count()==2
         p.locator('[data-a=detail]').last.click()
-        p.wait_for_selector('dialog .warn');p.wait_for_selector('dialog:has-text("Изменился документ правил")');act('monitorAck');assert not p.locator('dialog [data-a=monitorAck]').count();act('close')
+        p.wait_for_selector('dialog .warn');p.wait_for_selector('dialog:has-text("Изменился документ правил")');act('monitorAck');p.wait_for_selector('dialog [data-a=monitorAck]',state='detached');act('close')
         worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.2.0-dev.6','0.2.0-dev.7'))
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
