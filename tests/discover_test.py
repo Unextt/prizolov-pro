@@ -1,0 +1,21 @@
+import datetime as dt
+import pathlib
+import sys
+import unittest
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
+from discover import candidates, dates, card
+class Discovery(unittest.TestCase):
+    def test_links(self):
+        raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
+        self.assertEqual(list(candidates(raw,"https://actions.5ka.ru/",r"/[a-z]+","5ka")),[("https://actions.5ka.ru/new","New")])
+    def test_dates(self):
+        self.assertEqual(dates("1 декабря 2026 — 10 января 2027"),(dt.date(2026,12,1),dt.date(2027,1,10)))
+        self.assertIsNone(dates("1 декабря — 10 января"))
+        self.assertIsNone(dates("31 февраля 2026 — 1 марта 2026"))
+    def test_card(self):
+        row=card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш призов</p>",dt.date(2026,12,16))
+        self.assertTrue(row)
+        self.assertNotIn("regEnd",row)
+        self.assertIsNone(card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш</p>",dt.date(2027,2,1)))
+if __name__=="__main__":
+    unittest.main()
