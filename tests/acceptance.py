@@ -50,6 +50,7 @@ with sync_playwright() as pw:
             for i in [0,1,2,3,4]:nav(i);fits()
             act('add');fits();act('advancedAdd');fits()
             p.locator('dialog summary').first.click();fits();act('close')
+        nav(0);act('prizeCenter');p.wait_for_selector('dialog:has-text("Пора проверить")');fits();act('close')
         print('Layouts OK')
         nav(1);act('unseen')
         before=p.locator('.card').count()
@@ -82,7 +83,7 @@ with sync_playwright() as pw:
         nav(2);p.locator('[data-a=detail]').first.click()
         assert p.locator('dialog [name=status]').input_value()=='Ожидаю итоги'
         assert p.locator('[data-a=editReceipt]').count()==2 and p.locator('[data-a=editPrize]').count()==1
-        act('close');print('Offline create, duplicate, save, reload OK')
+        act('close');nav(0);act('prizeCenter');p.wait_for_selector('dialog:has-text("Тест <img onerror=alert()>")');assert p.locator('dialog [data-a=resultTomorrow]').count()>=1;act('close');print('Offline create, duplicate, save, reload OK')
         nav(3);p.locator('.event').filter(has_text='Тест <img onerror=alert()>').filter(has_text='Розыгрыш').first.locator('[name=ics]').check()
         with p.expect_download() as dl:act('export')
         event=Calendar.from_ical(dl.value.path().read_bytes()).walk('VEVENT')[0]
@@ -117,11 +118,11 @@ with sync_playwright() as pw:
         nav(2);assert p.locator('.card').count()==2
         p.locator('[data-a=detail]').last.click()
         p.wait_for_selector('dialog .warn');p.wait_for_selector('dialog:has-text("Изменился документ правил")');act('monitorAck');p.wait_for_selector('dialog [data-a=monitorAck]',state='detached');act('close')
-        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.2.0-dev.10','0.2.0-dev.11'))
+        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.3.0-dev.1','0.3.0-dev.2'))
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
         p.goto('about:blank');p.wait_for_timeout(250);p.goto(url)
-        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.2.0-dev.11")))')
+        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.3.0-dev.2")))')
         nav(4);p.wait_for_selector('main:has-text("450")')
         assert not errors,errors
         print('Reconnect, invalid feed, new catalog, service worker upgrade, console OK')

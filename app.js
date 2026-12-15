@@ -203,6 +203,20 @@ function markViewed(id) {
   viewed.add(id)
   try { localStorage.setItem(viewedKey, JSON.stringify([...viewed].slice(-3000))) } catch {}
 }
+function prizeCenter() {
+  const active = data.items.filter(a=>states.slice(2,4).includes(a.status))
+  const ids = new Set(active.map(a=>a.id))
+  const pending = events.filter(e=>ids.has(e.a.id) && e.kind==='result' && !e.done)
+  const due = pending.filter(e=>e.delta<=0), later = pending.filter(e=>e.delta>0)
+  const unknown = active.filter(a=>!a.stages.some(s=>s.result) && !events.some(e=>e.a.id===a.id && e.kind==='result' && !e.done))
+  const rows = list => list.map(e=>'<div class="panel">'+eventRow(e)+
+    '<div class="actions">'+link(e.a.results || e.a.site || e.a.source,'Открыть источник')+
+    (e.delta<=0 ? btn('resultTomorrow','Проверить завтра','soft',events.indexOf(e)) : '')+'</div></div>').join('')
+  return head('Пора проверить · '+due.length)+(rows(due)||empty('Нет срочных проверок'))+
+    head('Ожидаем · '+later.length)+(rows(later)||empty('Нет запланированных проверок'))+
+    head('Дата неизвестна · '+unknown.length)+unknown.map(a=>'<div class="panel">'+detailButton(a,esc(a.title))+link(a.results || a.site || a.source,'Уточнить у организатора')+'</div>').join('')+
+    '<p class="muted">Напоминание не означает публикацию победителей. Проверяйте оригинальный источник.</p>'
+}
 function home() {
   const local = data.items,
     news = all().filter(
@@ -235,7 +249,7 @@ function home() {
   const start = !local.length
   return `<div class="row intro"><h1>Обзор</h1>${btn('nav', icon('calendar', 17) + date[0].toUpperCase() + date.slice(1), 'date', 3)}</div>
  <div class="dashboard"><section><div class="hero"><img src="./gift.webp" alt=""><div><h2>${start ? 'Добавьте первую акцию' : 'Мои участия'}</h2><p>${start ? 'Храните чеки и даты розыгрышей под рукой.' : 'Чеков — ' + statistics(data).rs + '<br>Выигрышей — ' + statistics(data).ps}</p>${addButton()}</div></div>
- <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${attention()}</section>
+ <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${attention()}</section>
  <section>${news.length ? head('Новые акции', btn('nav', 'Все акции ' + icon('right', 15), 'text', 1)) + cards(news.slice(0, 3)) : local.length ? head('Мои акции', btn('nav', 'Все', 'text', 2)) + cards(local.slice(0, 3)) : empty(fetching ? 'Загружаем каталог…' : 'Каталог недоступен. Добавьте акцию вручную.')}${feedInfo()}</section></div>`
 }
 function feedInfo() {
@@ -337,7 +351,7 @@ function profile() {
  ${head('Напоминания')}<form id="settings" class="panel">${field('intervals', 'За сколько дней до конца регистрации', data.intervals.join(', '), 'text', '7, 3, 1')}<p class="muted">До 10 чисел через запятую. В день окончания напомним всегда. Напоминания видны в открытом приложении.</p><button class="soft">Сохранить</button></form></section>
  <section>${head('Данные на устройстве')}<div class="panel"><p>Копия JSON содержит личные сведения. Храните её в безопасном месте. Очистка данных браузера может удалить записи.</p><div class="actions">${btn('backup', 'Скачать JSON', 'primary')}${btn('restore', 'Импорт', 'soft')}</div><input hidden type="file" id="file" accept=".json,application/json">${btn('erase', 'Удалить мои данные', 'text danger')}</div>
  ${head('Каталог', btn('sync', icon('refresh', 17) + 'Обновить', 'text'))}<div class="panel">${feedInfo()}<p>Загружен успешно — ${feed.success ? dateLocal(feed.success) : 'ещё не загружен'}</p><small>Каталог обновляется из общей базы. ${feed.monitor?.updated ? 'Проверка официальных источников: ' + esc(dateLocal(feed.monitor.updated)) + '. Доступных проверок: ' + Object.values(feed.monitor.entries).filter(e => e.status === 'ok').length + '. Остальные требуют ручной сверки.' : 'Автоматических проверок источников пока нет.'}</small>${block('Журнал загрузок', feed.log.map((l) => '<p>' + dateLocal(l.at) + ' · ' + (l.ok ? 'Акций — ' + l.count : 'Ошибка') + '</p>').join(''))}</div>
- <p class="muted">Призолов PRO · 0.2-dev · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
+ <p class="muted">Призолов PRO · 0.3-dev · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
 }
 let formType = '',
   childId = '',
@@ -770,6 +784,16 @@ async function action(act, id, el) {
       return go(0)
     case 'close':
       return dialog.close()
+    case 'prizeCenter':
+      return modal('Проверка выигрышей',prizeCenter())
+    case 'resultTomorrow': {
+      const e=events[Number(id)]
+      if (!e || e.kind!=='result' || e.done || e.delta>0) return
+      await change(e.a.id,a=>writeAction(a,e,e.act?.label || checks[0],shift(today(a.zone),1),false),false)
+      modal('Проверка выигрышей',prizeCenter())
+      notify('Проверка перенесена на завтра')
+      return
+    }
     case 'alerts': {
       const alerts = events.filter((e) => e.attention),
         updates = data.items.filter((a) => (changed(a) && a.status !== 'Архив') || monitoredChanged(a))
