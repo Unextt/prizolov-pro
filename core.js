@@ -345,9 +345,13 @@ export function tasks(data, now = new Date()) {
           a.actions.some((ac) => ac.key.startsWith('draw' + s.id + '_'))
         )
           add('draw' + s.id, s.draw, 'Розыгрыш', 'draw', stage)
-        add('result' + s.id, s.result, 'Проверить итоги', 'result', stage)
+        if (s.result) add('result' + s.id, s.result, 'Проверить итоги', 'result', stage)
+        else if (s.draw && (s.draw >= a.since || a.receipts.some(r => r.stage === s.id) || a.actions.some(ac => ac.key.startsWith('draw' + s.id + '_'))))
+          add('result' + s.id, shift(s.draw, 1), 'Проверить итоги (напоминание)', 'result', stage)
       }
     }
+    if ([states[2], states[3]].includes(a.status) && a.regEnd && !a.stages.some(s => s.draw || s.result))
+      add('resultFallback', shift(a.regEnd, 1), 'Уточнить дату итогов (напоминание)', 'result')
     if (a.status === states[4] || a.prizes.some((p) => p.state !== 'Получен')) {
       add('docs', a.docs, dates.docs)
       add('claim', a.claim, dates.claim)

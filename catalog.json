@@ -218,7 +218,8 @@
       "summary": "Купите один участвующий товар Mars Wrigley и зарегистрируйте чек. Специальный набор Skittles даёт два шанса.",
       "awards": "Чемодан сладостей, 5 iPad, 10 наушников JBL и другие призы.",
       "stages": [],
-      "product": "Продукция Mars Wrigley из перечня акции"
+      "product": "Продукция Mars Wrigley из перечня акции",
+      "rules": "https://fix-price.com/doc/pravila-provedeniya-akcii-promo-skittles-v-fix-price"
     },
     {
       "id": "pobeda-gifts-26",
@@ -294,6 +295,66 @@
       "min": "15000",
       "region": "Магазины по правилам акции",
       "end": "2027-01-30"
+    },
+    {
+      "id": "dobry-5ka-26",
+      "title": "Путешествуйте в Новом году",
+      "brand": "Добрый",
+      "store": "Пятёрочка",
+      "source": "https://dobrycola-promo.ru/5ka/",
+      "site": "https://dobrycola-promo.ru/5ka/",
+      "registration": "https://dobrycola-promo.ru/5ka/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-11-09",
+      "regEnd": "2027-01-03",
+      "regStart": "2026-11-09",
+      "summary": "Купите участвующий напиток в Пятёрочке или через её доставку. Зарегистрируйте чек на сайте или в чат-боте.",
+      "awards": "Смарт-часы, рюкзаки, колонки, сертификаты и баллы Яндекс Плюс.",
+      "stages": [],
+      "end": "2027-03-10",
+      "rules": "https://dobrycola-promo.ru/5ka/rules.pdf",
+      "results": "https://dobrycola-promo.ru/5ka/"
+    },
+    {
+      "id": "dobry-monetka-26",
+      "title": "Ставьте рекорды в новом году",
+      "brand": "Добрый",
+      "store": "Монетка",
+      "source": "https://xmas.monetka.ru/",
+      "site": "https://xmas.monetka.ru/",
+      "registration": "https://xmas.monetka.ru/",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-11-16",
+      "regEnd": "2026-12-23",
+      "regStart": "2026-11-16",
+      "summary": "Купите участвующий сок или напиток в Монетке и загрузите чек на промосайте.",
+      "awards": "Часы Garmin, фитнес-браслеты и сертификаты.",
+      "stages": [],
+      "end": "2027-01-31",
+      "results": "https://xmas.monetka.ru/"
+    },
+    {
+      "id": "nuts-fix-26",
+      "title": "Встречайте Новый год с призами",
+      "brand": "Nuts, GOODMIX",
+      "store": "Fix Price",
+      "source": "https://fix-price.com/specials/1307",
+      "site": "https://fix-price.com/specials/1307",
+      "registration": "https://fix-price.com/specials/1307",
+      "zone": "Europe/Moscow",
+      "kind": "Чек",
+      "checked": "2026-12-16",
+      "start": "2026-11-25",
+      "regEnd": "2026-12-20",
+      "regStart": "2026-11-25",
+      "summary": "Купите от двух батончиков из списка акции и отправьте чек через чат-бот по ссылке на странице Fix Price.",
+      "awards": "100 000 ₽ и 180 промокодов Fix Price.",
+      "stages": [],
+      "product": "Участвующие батончики Nuts и GOODMIX"
     }
   ]
 }

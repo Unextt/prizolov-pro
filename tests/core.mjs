@@ -11,6 +11,7 @@ import {
   fresh,
   states,
   statistics,
+  quickReceipt,
 } from '../core.js'
 import { ics } from '../calendar.js'
 import feed from '../catalog.json' with { type: 'json' }
@@ -24,7 +25,13 @@ const a = record(catalog(feed).items[0]),
 d.items.push(a)
 a.since = '2026-12-16'
 assert.equal(backup(d).items.length, 1)
-assert.equal(tasks(d, clock).length, 7)
+assert.equal(tasks(d, clock).length, 13)
+assert.equal(tasks(d, clock).filter(e => e.title.includes('(напоминание)')).length, 6)
+a.receipts.push(quickReceipt(a), quickReceipt(a))
+assert.equal(backup(d).items[0].receipts.length, 2)
+assert.notEqual(a.receipts[0].id, a.receipts[1].id)
+assert.equal(a.receipts[0].state, 'На проверке')
+a.receipts = []
 assert.equal(tasks(d, clock).filter((e) => e.attention).length, 1)
 assert(!tasks(d, clock).some((e) => e.day === a.end))
 for (const days of [7, 6, 3, 2, 1, 0, -1]) {

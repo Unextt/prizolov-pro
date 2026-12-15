@@ -141,7 +141,7 @@ function card(a) {
   const text = a.brand || a.store || a.kind || 'Моя акция'
   return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
  <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
- ${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status && !states.slice(0, 2).includes(a.status) ? btn('quickReceipt', '+1 чек · ' + a.receipts.length, 'soft', a.id) : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
+ ${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
 }
 const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
 function eventRow(e, choose = false) {
@@ -348,7 +348,7 @@ function details(id) {
       '</div>'
     : ''
   const extra = mine
-    ? `${head('Чеки · ' + a.receipts.length, btn('quickReceipt', '+1 чек', 'primary', id))}${btn('receipt', 'Чек с подробностями', 'text', id)}${entries(a.receipts, 'editReceipt')}
+    ? `${head('Чеки · ' + a.receipts.length, states.slice(0,4).includes(a.status) ? btn('quickReceipt', '+1 чек', 'primary', id) : '')}${btn('receipt', 'Чек с подробностями', 'text', id)}${entries(a.receipts, 'editReceipt')}
  ${head('Призы · ' + a.prizes.length, btn('prize', icon('plus', 17) + 'Выигрыш', 'text', id))}${entries(a.prizes, 'editPrize')}
  ${acts.length ? block('События · ' + acts.length, acts.map((e) => eventRow(e)).join('')) : ''}
  ${btn('custom', icon('plus', 17) + 'Назначить проверку итогов', 'text', id)}${btn('rulesChanged', 'Отметить изменение правил', 'text', id)}`
@@ -433,7 +433,7 @@ function taskDialog(e) {
     `<strong>${esc([a.title, e.stage].filter(Boolean).join(' · '))}</strong><p>${fmt(e.day)} · ${esc(a.zone)}</p>
  ${badge(e.act?.label || (e.kind === 'result' && e.delta <= 0 ? 'Пора проверить' : 'Ручная проверка'), 'lilac')}
  <div class="actions">${link(a.results, 'Итоги')}${link(a.registration, 'Регистрация')}${link(a.rules, 'Правила')}${link(a.site || a.source, 'Открыть сайт')}</div>
- <p class="muted">Отмечайте публикацию только после сверки у организатора. Выигрыш запишите отдельно.</p>
+ <p class="muted">Если указано «напоминание», дата рассчитана приложением и не является объявленной датой публикации. Отмечайте публикацию только после сверки у организатора.</p>
  ${select('label', 'Результат проверки', e.act?.label || (e.kind === 'result' ? checks[0] : checks[4]), checks)}
  ${field('until', 'Повторить или перенести на', e.act?.until || shift(today(a.zone), 1), 'date')}
  <div class="actions">${btn('snooze', 'Повторить', 'soft')}${btn('finish', e.done ? 'Вернуть в работу' : 'Завершить', 'primary')}</div>
@@ -794,7 +794,7 @@ async function action(act, id, el) {
       notify('Участие сохранено · известные даты в календаре')
       return
     case 'quickReceipt': {
-      await change(id, a => { a.receipts.unshift(quickReceipt(a)); if (states.slice(0,2).includes(a.status)) status(a, states[2]); log(a, 'Добавлен зарегистрированный чек') }, dialog.open)
+      await change(id, a => { if (!states.slice(0,4).includes(a.status)) throw Error('Для этой акции используйте подробное добавление чека или измените статус'); a.receipts.unshift(quickReceipt(a)); if (states.slice(0,2).includes(a.status)) status(a, states[2]); log(a, 'Добавлен зарегистрированный чек') }, dialog.open)
       notify('Чек добавлен · ' + personal(id).receipts.length)
       return
     }
