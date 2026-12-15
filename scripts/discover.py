@@ -97,6 +97,8 @@ def card(key, store, url, label, html, day):
     if not re.search(r"розыгрыш|выигр|победител",body,re.I):
         return None
     reg = registration_dates(body)
+    if reg and not reg[0] <= day <= reg[1]:
+        return None
     period = dates(label) or reg or dates(body)
     if not period or not period[0] <= day <= period[1]:
         return None
@@ -113,9 +115,13 @@ def card(key, store, url, label, html, day):
         row.update(regStart=reg[0].isoformat(), regEnd=reg[1].isoformat(), kind="Чек", summary="Найден срок регистрации чеков. Условия покупки и призы уточните на официальном сайте.")
     return row
 
+def official_path(url):
+    p = urllib.parse.urlsplit(url)
+    return (p.hostname or "").lower() + p.path.rstrip("/")
+
 def discover(catalog, previous):
     day = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
-    known = {x.get(k,"").rstrip("/") for x in catalog["items"] for k in ("source","site","registration","rules")}
+    known = {official_path(x.get(k,"")) for x in catalog["items"] for k in ("source","site","registration","rules")}
     old = previous.get("discovery",{})
     rows, sources = [], {}
     for key,store,url,pattern in DIRECTORIES:
@@ -124,7 +130,7 @@ def discover(catalog, previous):
             links = list(candidates(fetch_html(url),url,pattern,key))
             if not links:
                 raise ValueError("directory empty or changed")
-            for link,label in [(link,label) for link,label in links if link not in known][:16]:
+            for link,label in [(link,label) for link,label in links if official_path(link) not in known][:16]:
                 try:
                     row = card(key,store,link,label,fetch_html(link),day)
                     if row:
@@ -135,5 +141,5 @@ def discover(catalog, previous):
         except (OSError,ValueError,LookupError):
             found = [x for x in old.get("items",[]) if x.get("store")==store and x.get("end","")>=day.isoformat()]
             sources[key] = {"status":"unavailable","count":len(found),"checkedAt":stamp()}
-        rows.extend(x for x in found if x["site"] not in known)
+        rows.extend(x for x in found if official_path(x["site"]) not in known)
     return {"updated":day.isoformat(),"items":list({x["id"]:x for x in rows}.values()),"sources":sources}

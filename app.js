@@ -57,10 +57,11 @@ let data,
   working = false,
   fetching = false,
   ready = false
+const officialPath = url => { try { const u = new URL(url); return u.hostname.toLowerCase() + u.pathname.replace(/\/+$/, '') } catch { return '' } }
 const catalog = () => {
   const verified = feed.catalog?.items || []
-  const seen = new Set(verified.flatMap(a => [a.source,a.site,a.registration,a.rules]).filter(Boolean).map(x => x.replace(/\/+$/, '')))
-  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && a.end >= today(a.zone) && a.site && !seen.has(a.site.replace(/\/+$/, '')))
+  const seen = new Set(verified.flatMap(a => [a.source,a.site,a.registration,a.rules]).filter(Boolean).map(officialPath))
+  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && a.end >= today(a.zone) && (!a.regEnd || a.regEnd >= today(a.zone)) && a.site && !seen.has(officialPath(a.site)))
   return [...verified, ...found]
 }
 const personal = (id) => data.items.find((x) => x.id === id)
