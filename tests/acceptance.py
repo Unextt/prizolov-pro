@@ -113,7 +113,7 @@ with sync_playwright() as pw:
         nav(4);act('sync');p.wait_for_selector('#toast:text("Каталог загружен")')
         nav(1);act('sources');p.wait_for_selector('dialog:has-text("ПрофПризолов")');act('close')
         act('soon');p.wait_for_selector('.card:has-text("Добрый")');act('clear')
-        nav(1);assert p.locator('[data-a=sourceHealth]').count()==0;nav(4);act('sourceHealth');p.wait_for_selector('dialog:has-text("Пятёрочка")');act('close')
+        nav(1);assert p.locator('[data-a=sourceHealth]').count()==0;nav(4);p.locator('summary').filter(has_text='Для разработчика').click();act('sourceHealth');p.wait_for_selector('dialog:has-text("Пятёрочка")');act('close')
         nav(1);act('onlyAuto');p.wait_for_selector('.card:has-text("Тест автопоиска")');assert p.locator('.card').count()==1
         nav(1);act('unseen');assert p.locator('.card').count()==1;assert 'Тест автопоиска' in p.inner_text('main')
         nav(2);assert p.locator('.card').count()==2
