@@ -771,6 +771,115 @@
       "min": "250",
       "category": "Деньги",
       "results": "https://whiskas-newyear.x5.ru/"
+    },
+    {
+      "id": "felix-lenta-26",
+      "title": "FELIX — миллион на мечту",
+      "brand": "Felix",
+      "store": "Лента",
+      "site": "https://lenta.com/landings/felix/",
+      "source": "https://lenta.com/landings/felix/",
+      "registration": "https://lenta.com/landings/felix/",
+      "zone": "Europe/Moscow",
+      "kind": "Карта лояльности",
+      "checked": "2026-12-16",
+      "start": "2026-11-12",
+      "buyStart": "2026-11-12",
+      "buyEnd": "2027-01-13",
+      "summary": "Зарегистрируйте карту №1 на сайте акции, покупайте корм Felix от 349 ₽ с этой картой. Один чек даёт один шанс.",
+      "awards": "1 000 000 ₽, сертификаты и бонусные баллы.",
+      "stages": [
+        {
+          "id": "final",
+          "name": "Главный розыгрыш",
+          "draw": "",
+          "result": "2027-02-01"
+        }
+      ],
+      "min": "349",
+      "regStart": "2026-11-12",
+      "regEnd": "2027-01-13",
+      "end": "2027-02-16",
+      "category": "Деньги",
+      "results": "https://lenta.com/landings/felix/"
+    },
+    {
+      "id": "toxis-lenta-26",
+      "title": "Встреча с Toxi$",
+      "brand": "SMAKKY, Лента Life, Вот! Так! Штукен!",
+      "store": "Гипер Лента",
+      "site": "https://lenta.com/landings/toxis/",
+      "source": "https://lenta.com/landings/toxis/",
+      "registration": "https://lenta.com/landings/toxis/",
+      "zone": "Europe/Moscow",
+      "kind": "Карта лояльности",
+      "checked": "2026-12-16",
+      "start": "2026-12-07",
+      "buyStart": "2026-12-07",
+      "buyEnd": "2027-01-17",
+      "summary": "Зарегистрируйте карту №1, купите от трёх участвующих товаров в Гипер Ленте. Чек даёт шанс в розыгрыше.",
+      "awards": "Закрытая встреча с Toxi$ в Москве.",
+      "stages": [
+        {
+          "id": "draw",
+          "name": "Определение победителей (до)",
+          "draw": "2027-01-22",
+          "result": ""
+        }
+      ],
+      "region": "Москва и Московская область",
+      "regStart": "2026-12-07",
+      "regEnd": "2027-01-17",
+      "end": "2027-01-31"
+    },
+    {
+      "id": "gaming-lenta-26",
+      "title": "Игровое комбо",
+      "brand": "Лента",
+      "store": "Гипер Лента",
+      "site": "https://lenta.com/action/detail/9158/",
+      "source": "https://lenta.com/action/detail/9158/",
+      "registration": "https://lenta.com/action/detail/9158/",
+      "zone": "Europe/Moscow",
+      "kind": "Промокод",
+      "checked": "2026-12-16",
+      "start": "2026-12-08",
+      "buyStart": "2026-12-08",
+      "buyEnd": "2026-12-17",
+      "summary": "Активируйте промокод ПРИСТАВКА и оформите доставку от 5500 ₽ или самовывоз от 6000 ₽.",
+      "awards": "PlayStation 5 Slim и игра.",
+      "stages": [
+        {
+          "id": "notice",
+          "name": "Уведомление победителей",
+          "draw": "",
+          "result": "2026-12-18"
+        }
+      ],
+      "min": "5500",
+      "limit": "Не более одного заказа в день; самовывоз от 6000 ₽."
+    },
+    {
+      "id": "x5-lovi-moment-26",
+      "title": "Лови момент",
+      "brand": "Х5 Клуб",
+      "store": "Перекрёсток",
+      "site": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932",
+      "source": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932",
+      "registration": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932",
+      "zone": "Europe/Moscow",
+      "kind": "Карта лояльности",
+      "checked": "2026-12-16",
+      "start": "2026-11-16",
+      "buyStart": "2026-11-16",
+      "buyEnd": "2026-12-31",
+      "summary": "Активируйте участие, покупайте на сумму от 1100 ₽ с картой Х5 Клуба. Шансы также начисляются за товары партнёров.",
+      "awards": "Баллы Х5 Клуба, техника, автомобиль.",
+      "stages": [],
+      "min": "1100",
+      "end": "2027-02-28",
+      "category": "Баллы и техника",
+      "results": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932"
     }
   ]
 }
