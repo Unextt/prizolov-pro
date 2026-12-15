@@ -9,6 +9,7 @@ on:
     paths:
       - 'scripts/**'
       - 'tests/monitor_test.py'
+      - 'tests/discover_test.py'
       - '.github/workflows/monitor.yml'
 permissions:
   contents: read
@@ -20,6 +21,24 @@ jobs:
       - run: |
           python3 tests/monitor_test.py
           python3 tests/discover_test.py
+  live-discovery:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          import json
+          from discover import discover
+          with open('catalog.json', encoding='utf-8') as f:
+              catalog = json.load(f)
+          result = discover(catalog, {})
+          print(json.dumps(result, ensure_ascii=False, indent=2))
+          if not any(s['status'] == 'ok' for s in result['sources'].values()):
+              raise SystemExit('No live directory could be parsed')
+          PY
   refresh:
     if: github.ref == 'refs/heads/main' && github.event_name != 'push'
     needs: verify
