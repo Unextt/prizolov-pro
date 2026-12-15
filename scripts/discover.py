@@ -13,6 +13,7 @@ from monitor import permission, download, TextOnly, stamp
 MONTHS = dict(zip("января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(), range(1,13)))
 MONTH = "|".join(MONTHS)
 DIRECTORIES = [
+    ("dobry", "Разные сети", "https://dobrycola-promo.ru/", r"/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)?/?"),
     ("5ka", "Пятёрочка", "https://actions.5ka.ru/", r"/[a-zA-Z0-9_-]+/?"),
     ("fix", "Fix Price", "https://fix-price.com/rules", r"/doc/[a-zA-Z0-9_-]+/?"),
     ("magnit", "Магнит", "https://magnit.ru/promo-catalog", r"/(?:promo-product|anons|popular)/[a-zA-Z0-9_-]+/?"),
@@ -141,7 +142,7 @@ def candidates(raw, url, path_pattern, key):
         p = urllib.parse.urlsplit(urllib.parse.urljoin(url,href))
         if p.scheme != "https" or p.netloc != urllib.parse.urlsplit(url).netloc or not re.fullmatch(path_pattern,p.path):
             continue
-        if key in ("fix","magnit","lenta","perekrestok") and not re.search(r"розыгрыш|приз|чек|выигр|подар", label, re.I):
+        if key in ("fix","lenta","perekrestok") and not re.search(r"розыгрыш|приз|чек|выигр|подар", label, re.I):
             continue
         clean = urllib.parse.urlunsplit(("https",p.netloc,p.path.rstrip("/"),"",""))
         if clean not in seen:
