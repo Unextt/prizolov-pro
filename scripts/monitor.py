@@ -139,6 +139,8 @@ def run(catalog, previous):
         end = item.get("end")
         if not end and item.get("regEnd"):
             end = (dt.date.fromisoformat(item["regEnd"]) + dt.timedelta(days=90)).isoformat()
+        if end and item["id"].startswith("auto-"):
+            end = (dt.date.fromisoformat(end) + dt.timedelta(days=90)).isoformat()
         if end and end < dt.date.today().isoformat():
             continue
         for kind in ("rules", "results"):
@@ -170,7 +172,8 @@ def main():
     previous = json.loads(args.output.read_text(encoding="utf-8")) if args.output.exists() else {}
     from discover import discover
     discovery = discover(catalog, previous)
-    data = run({**catalog, "items": catalog["items"] + discovery["items"]}, previous)
+    discovered = {x["id"]:x for x in discovery.get("tracked",[]) + discovery["items"]}
+    data = run({**catalog, "items": catalog["items"] + list(discovered.values())}, previous)
     data["discovery"] = discovery
     args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

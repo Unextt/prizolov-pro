@@ -3,7 +3,7 @@ import pathlib
 import sys
 import unittest
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
-from discover import candidates, dates, card, registration_dates, official_path
+from discover import candidates, dates, card, registration_dates, official_path, purchase_dates
 class Discovery(unittest.TestCase):
     def test_links(self):
         raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
@@ -25,5 +25,7 @@ class Discovery(unittest.TestCase):
         self.assertNotIn("regEnd",row)
         self.assertIsNone(card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш. Период регистрации чеков: 01.12.2026 — 10.12.2026.</p>",dt.date(2026,12,16)))
         self.assertIsNone(card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш</p>",dt.date(2027,2,1)))
+        self.assertEqual(purchase_dates("Период совершения покупки с 01 октября по 30 ноября 2026 г."),(dt.date(2026,10,1),dt.date(2026,11,30)))
+        self.assertIsNone(card("5ka","Пятёрочка","https://actions.5ka.ru/old","1 октября — 13 декабря","<p>Розыгрыш. Общий срок проведения акции с 01 октября по 30 декабря 2026 г. Период совершения покупки с 01 октября по 30 ноября 2026 г.</p>",dt.date(2026,12,16)))
 if __name__=="__main__":
     unittest.main()

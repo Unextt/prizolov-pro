@@ -66,6 +66,10 @@ def registration_dates(text):
     m = re.search(r"(?:период|сроки?)\s+(?:приобретения[^:.;]{0,80}\s+и\s+)?регистрации\s+чеков(?:\s+для\s+участия\s+в\s+(?:акции|розыгрышах?))?\s*[:—–-]?\s*(.{0,160})", text,re.I)
     return dates(m.group(1)) if m else None
 
+def purchase_dates(text):
+    m = re.search(r"(?:период|сроки?)\s+(?:совершения\s+покуп(?:ок|ки)|приобретения\s+(?:продукции|товаров?))\s*[:—–-]?\s*(.{0,160})", text,re.I)
+    return dates(m.group(1)) if m else None
+
 def candidates(raw, url, path_pattern, key):
     parser = Links()
     parser.feed(raw)
@@ -97,9 +101,12 @@ def card(key, store, url, label, html, day):
     if not re.search(r"розыгрыш|выигр|победител",body,re.I):
         return None
     reg = registration_dates(body)
+    purchase = purchase_dates(body)
+    if not reg and purchase and not purchase[0] <= day <= purchase[1]:
+        return None
     if reg and not reg[0] <= day <= reg[1]:
         return None
-    period = dates(label) or reg or dates(body)
+    period = dates(label) or reg or purchase or dates(body)
     if not period or not period[0] <= day <= period[1]:
         return None
     slug = urllib.parse.urlsplit(url).path.rstrip("/").split("/")[-1]
@@ -142,4 +149,12 @@ def discover(catalog, previous):
             found = [x for x in old.get("items",[]) if x.get("store")==store and x.get("end","")>=day.isoformat()]
             sources[key] = {"status":"unavailable","count":len(found),"checkedAt":stamp()}
         rows.extend(x for x in found if official_path(x["site"]) not in known)
-    return {"updated":day.isoformat(),"items":list({x["id"]:x for x in rows}.values()),"sources":sources}
+    items = list({x["id"]:x for x in rows}.values())
+    # Keep previously public result URLs on the watch list for 90 days after the
+    # last observed campaign period, without showing them as new opportunities.
+    cutoff = (day - dt.timedelta(days=90)).isoformat()
+    tracked = {x["id"]:x for x in old.get("tracked",[]) + old.get("items",[]) + items
+               if x.get("results") and x.get("end","") >= cutoff
+               and official_path(x.get("site","")) not in known}
+    return {"updated":day.isoformat(),"items":items,"sources":sources,
+            "tracked":list(tracked.values())[-100:]}
