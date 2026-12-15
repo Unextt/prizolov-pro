@@ -113,17 +113,17 @@ with sync_playwright() as pw:
         nav(4);act('sync');p.wait_for_selector('#toast:text("Каталог загружен")')
         nav(1);act('sources');p.wait_for_selector('dialog:has-text("ПрофПризолов")');act('close')
         act('soon');p.wait_for_selector('.card:has-text("Добрый")');act('clear')
-        nav(1);act('sourceHealth');p.wait_for_selector('dialog:has-text("Пятёрочка")');act('close')
+        nav(1);assert p.locator('[data-a=sourceHealth]').count()==0;nav(4);act('sourceHealth');p.wait_for_selector('dialog:has-text("Пятёрочка")');act('close')
         nav(1);act('onlyAuto');p.wait_for_selector('.card:has-text("Тест автопоиска")');assert p.locator('.card').count()==1
         nav(1);act('unseen');assert p.locator('.card').count()==1;assert 'Тест автопоиска' in p.inner_text('main')
         nav(2);assert p.locator('.card').count()==2
         p.locator('[data-a=detail]').last.click()
         p.wait_for_selector('dialog .warn');p.wait_for_selector('dialog:has-text("Изменился документ правил")');act('monitorAck');p.wait_for_selector('dialog [data-a=monitorAck]',state='detached');act('close')
-        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.3.0-dev.3','0.3.0-dev.4'))
+        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.3.0-dev.4','0.3.0-dev.5'))
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
         p.goto('about:blank');p.wait_for_timeout(250);p.goto(url)
-        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.3.0-dev.4")))')
+        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.3.0-dev.5")))')
         nav(4);p.wait_for_selector('main:has-text("450")')
         assert not errors,errors
         print('Reconnect, invalid feed, new catalog, service worker upgrade, console OK')
