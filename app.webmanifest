@@ -1,0 +1,26 @@
+{
+  "name": "Призолов PRO",
+  "short_name": "Призолов",
+  "description": "Личный органайзер акций, чеков и призов",
+  "lang": "ru",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#f8f8fb",
+  "background_color": "#f8f8fb",
+  "icons": [
+    {
+      "src": "./icon192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

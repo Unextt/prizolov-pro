@@ -1,0 +1,1063 @@
+import {
+  states,
+  receiptStates,
+  prizeStates,
+  checks,
+  links,
+  terms,
+  dates,
+  uid,
+  today,
+  gap,
+  shift,
+  fresh,
+  record,
+  same,
+  duplicate,
+  backup,
+  log,
+  status,
+  tasks,
+  statistics,
+} from './core.js'
+import { connect, save, manual, signature, refresh } from './storage.js'
+import { ics } from './calendar.js'
+import {
+  esc,
+  icon,
+  btn,
+  link,
+  fmt,
+  amount,
+  badge,
+  field,
+  select,
+  stageRow,
+  due,
+  block,
+  head,
+  empty,
+  dateLocal,
+} from './view.js'
+const $ = (q) => document.querySelector(q),
+  main = $('main'),
+  dialog = $('dialog')
+const tabs = ['Главная', 'Акции', 'Мои акции', 'Календарь', 'Профиль'],
+  symbols = ['home', 'ticket', 'book', 'calendar', 'person']
+let data,
+  feed,
+  tab = 0,
+  mode = 'Ближайшие 7 дней',
+  filters = {},
+  selected = '',
+  activeTask,
+  events = [],
+  toastTimer,
+  working = false,
+  fetching = false,
+  ready = false
+const catalog = () => feed.catalog?.items || []
+const personal = (id) => data.items.find((x) => x.id === id)
+const find = (id) => personal(id) || catalog().find((x) => x.id === id)
+const all = () => [
+  ...data.items,
+  ...catalog().filter((c) => !data.items.some((a) => same(a, c))),
+]
+const changed = (a) =>
+  a.revision &&
+  catalog().some((c) => c.id === a.id && a.revision !== signature(c))
+const addButton = () => btn('add', icon('plus') + 'Добавить акцию', 'primary')
+const detailButton = (a, label) => btn('detail', label, 'text', a.id)
+const datesList = (a) =>
+  Object.entries(dates)
+    .map(([k, l]) => (a[k] ? l + ' — ' + a[k] : ''))
+    .filter(Boolean)
+    .concat(a.stages.map((s) => [s.name, s.draw, s.result].join(' / ')))
+    .join(', ')
+function notify(msg) {
+  const el = dialog.open ? $('#notice') : $('#toast')
+  el.textContent = msg
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (el.textContent = ''), 4500)
+}
+function modal(title, body, saveTitle = '') {
+  if (!dialog.open) dialog.showModal()
+  dialog.innerHTML = `<div class="row modalHead"><h2 id="modalTitle">${esc(title)}</h2>${btn('close', icon('close'), 'round', '', 'Закрыть')}</div><div role="alert" id="notice"></div>${saveTitle ? '<form autocomplete="off">' + body + '<button class="primary wide" type="submit">' + saveTitle + '</button></form>' : body}`
+  dialog.scrollTop = 0
+  dialog.querySelector('button').focus({ preventScroll: true })
+}
+function message() {
+  $('#network').textContent = !navigator.onLine
+    ? 'Без сети · учёт доступен на устройстве'
+    : ready
+      ? ''
+      : ''
+}
+function render() {
+  events = tasks(data)
+  const alerts =
+    events.filter((e) => e.attention).length +
+    data.items.filter((a) => changed(a) && a.status !== 'Архив').length
+  $('header').innerHTML =
+    btn(
+      'home',
+      '<span class="logo">' + icon('gift', 23) + '</span>Призолов <b>PRO</b>',
+      'brand',
+    ) +
+    '<div class="inline">' +
+    btn(
+      'alerts',
+      icon('bell', 22) + (alerts ? '<i>' + alerts + '</i>' : ''),
+      'round',
+      '',
+      'Требуют внимания, ' + alerts,
+    ) +
+    btn('add', icon('plus', 23), 'round primary', '', 'Новая акция') +
+    '</div>'
+  $('nav').innerHTML = tabs
+    .map((s, i) =>
+      btn('nav', icon(symbols[i], 23) + s, tab === i ? 'on' : '', i),
+    )
+    .join('')
+  $('nav .on').setAttribute('aria-current', 'page')
+  main.innerHTML = [home, browse, browse, calendar, profile][tab]()
+  message()
+}
+function go(n, f = {}) {
+  dialog.close()
+  tab = n
+  filters = f
+  render()
+  window.scrollTo(0, 0)
+}
+function card(a) {
+  const pictures = new Map([
+    ['winter-combo-26', ['burger', 'orange']],
+    ['magnit-ny-26', ['bag', 'pink']],
+    ['korkunov-26', ['candy', 'lilac']],
+  ])
+  const [img, tone] = pictures.get(a.id) || ['ticket', 'mint']
+  const text = a.brand || a.store || a.kind || 'Моя акция'
+  return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
+ <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
+ ${tab === 0 ? '' : `<div class="actions">${a.status ? btn('receipt', icon('plus', 17) + 'Чек', 'soft', a.id) : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
+}
+const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
+function eventRow(e, choose = false) {
+  const label = e.done
+    ? e.act.label
+    : e.delta < 0
+      ? e.kind === 'draw'
+        ? 'Дата прошла'
+        : e.kind === 'rules'
+          ? 'Сверить'
+          : e.kind === 'result'
+            ? 'Пора проверить'
+            : 'Просрочено'
+      : e.delta === 0
+        ? 'Сегодня'
+        : e.delta === 1
+          ? 'Завтра'
+          : fmt(e.when, false)
+  return `<div class="event">${choose ? `<input type="checkbox" name="ics" value="${events.indexOf(e)}" aria-label="Выбрать событие ${esc(e.title)}">` : ''}${btn('event', `<span class="grow">${badge(label, e.done ? 'mint' : e.delta <= 0 ? 'pink' : 'lilac')}<strong>${esc(e.title)}</strong><small>${esc([e.a.title, e.stage].filter(Boolean).join(' · '))}</small><small>${fmt(e.when)} · ${esc(e.a.zone === 'Europe/Moscow' ? 'МСК' : e.a.zone)}</small></span>${icon('right', 17)}`, 'cardTitle', events.indexOf(e))}</div>`
+}
+function attention() {
+  const list = events.filter((e) => e.attention)
+  const updates = data.items.filter((a) => changed(a) && a.status !== 'Архив')
+  return updates.length + list.length
+    ? head(
+        'Требуют внимания',
+        btn('alerts', 'Все ' + (list.length + updates.length), 'text'),
+      ) +
+        updates
+          .map((a) => detailButton(a, 'Изменения в каталоге · ' + esc(a.title)))
+          .join('') +
+        list
+          .slice(0, 4)
+          .map((e) => eventRow(e))
+          .join('')
+    : ''
+}
+function home() {
+  const local = data.items,
+    news = all().filter(
+      (a) => !a.status && (!a.regEnd || a.regEnd >= today(a.zone)),
+    )
+  const pending = local
+    .flatMap((a) => a.prizes)
+    .filter((p) => p.state !== 'Получен').length
+  const stats = [
+    ['ticket', 'Новые акции', news.length, 'pink'],
+    [
+      'check',
+      'Участвую',
+      local.filter((a) => a.status === states[2]).length,
+      'mint',
+    ],
+    [
+      'clock',
+      'Жду итоги',
+      local.filter((a) => a.status === states[3]).length,
+      'lilac',
+    ],
+    ['gift', 'Призы в пути', pending, 'orange'],
+  ]
+  const date = new Date().toLocaleDateString('ru-RU', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  })
+  const start = !local.length
+  return `<div class="row intro"><h1>Обзор</h1>${btn('nav', icon('calendar', 17) + date[0].toUpperCase() + date.slice(1), 'date', 3)}</div>
+ <div class="dashboard"><section><div class="hero"><img src="./gift.webp" alt=""><div><h2>${start ? 'Добавьте первую акцию' : 'Мои участия'}</h2><p>${start ? 'Храните чеки и даты розыгрышей под рукой.' : 'Чеков — ' + statistics(data).rs + '<br>Выигрышей — ' + statistics(data).ps}</p>${addButton()}</div></div>
+ <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${attention()}</section>
+ <section>${news.length ? head('Новые акции', btn('nav', 'Все акции ' + icon('right', 15), 'text', 1)) + cards(news.slice(0, 3)) : local.length ? head('Мои акции', btn('nav', 'Все', 'text', 2)) + cards(local.slice(0, 3)) : empty(fetching ? 'Загружаем каталог…' : 'Каталог недоступен. Добавьте акцию вручную.')}${feedInfo()}</section></div>`
+}
+function feedInfo() {
+  const stale = feed.catalog && gap(today(), feed.catalog.updated) > 7
+  return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
+}
+const fNames = {
+  store: 'Сеть',
+  brand: 'Бренд',
+  region: 'Регион',
+  kind: 'Вид участия',
+  status: 'Стадия',
+  category: 'Призы',
+}
+function results() {
+  const list = (tab === 2 ? data.items : all()).filter((a) => {
+    const d = a.regEnd ? gap(a.regEnd, today(a.zone)) : null
+    if (filters.new && (a.status || (d !== null && d < 0))) return false
+    if (filters.pending && !a.prizes?.some((p) => p.state !== 'Получен'))
+      return false
+    if (filters.fav && !a.fav) return false
+    if (
+      filters.q &&
+      ![a.title, a.brand, a.store, a.product, a.awards]
+        .join(' ')
+        .toLowerCase()
+        .includes(filters.q.trim().toLowerCase())
+    )
+      return false
+    for (const k of Object.keys(fNames))
+      if (filters[k] && filters[k] !== (a[k] || 'Не указано')) return false
+    if (
+      filters.end &&
+      !{
+        soon: d !== null && d >= 0 && d <= 7,
+        late: d !== null && d < 0,
+        unknown: d === null,
+        open:
+          d !== null && d >= 0 && (!a.regStart || a.regStart <= today(a.zone)),
+      }[filters.end]
+    )
+      return false
+    const known = a.min != null && a.min !== ''
+    if (
+      (filters.unknown && known) ||
+      (filters.max && (!known || +a.min > +filters.max))
+    )
+      return false
+    return true
+  })
+  return list.length
+    ? cards(list)
+    : empty(
+        Object.values(filters).some(Boolean)
+          ? 'Совпадений нет. Измените фильтры.'
+          : 'Здесь появятся сохранённые акции.',
+      ) + addButton()
+}
+function browse() {
+  const filtered = Object.keys(filters).some((k) => k !== 'q' && filters[k])
+  return `<h1>${tabs[tab]}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
+ <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
+ <section id="results">${results()}</section>${tab === 1 ? head('Поиск на PROACTIONS') + '<div class="actions">' + link('https://proactions.ru/tags/registratsiya-chekov/', 'Акции с чеками') + link('https://proactions.ru/results/', 'Итоги') + '</div><p class="muted">Скопируйте ссылку в новую акцию. Итоги сверяйте у организатора.</p>' + feedInfo() : ''}`
+}
+function calendar() {
+  const range = ['Сегодня', 'Ближайшие 7 дней', 'Все']
+  const list = events.filter(
+    (e) =>
+      mode === 'Все' ||
+      (!e.done && e.delta >= 0 && e.delta < (mode === 'Сегодня' ? 1 : 7)),
+  )
+  const pending = events.filter((e) => !e.done && e.delta < 0)
+  return `<h1>Календарь</h1><div class="modes">${range.map((m) => btn('mode', m, mode === m ? 'active' : '', m)).join('')}</div>
+ ${mode !== 'Все' && pending.length ? btn('mode', 'Прошедшие даты без отметки · ' + pending.length + ' →', 'text danger', 'Все') : ''}
+ ${list.length ? '<p class="muted">Отметьте события для экспорта в календарь.</p>' + list.map((e) => eventRow(e, true)).join('') + btn('export', 'Экспорт выбранных в .ics', 'soft wide') : empty('На этот период событий нет. Даты появятся из ваших акций.')}
+ <p class="muted">Даты рассчитаны по часовому поясу каждой акции. Экспорт на весь день. При импорте в облачный календарь названия станут доступны его сервису.</p>`
+}
+function profile() {
+  const s = statistics(data)
+  const rows = [
+    ['Участий', s.joined],
+    ['Чеков', s.rs],
+    ['Выигрышей', s.ps],
+    ['Получено призов', s.got],
+    ['Покупки по чекам', amount(s.bought)],
+    ['Доп. расходы', amount(s.extra)],
+    ['Получено по факту', amount(s.actual)],
+  ]
+  return `<h1>Профиль</h1><div class="dashboard"><section><div class="panel">${rows.map(([t, v]) => `<div class="row stat"><span>${t}</span><b>${v}</b></div>`).join('')}<small>Суммы только по заполненным полям. Без суммы — чеков ${s.unknown}, полученных призов ${s.missing}. Покупки и дополнительные траты считаются отдельно.</small></div>
+ ${head('Напоминания')}<form id="settings" class="panel">${field('intervals', 'За сколько дней до конца регистрации', data.intervals.join(', '), 'text', '7, 3, 1')}<p class="muted">До 10 чисел через запятую. В день окончания напомним всегда. Напоминания видны в открытом приложении.</p><button class="soft">Сохранить</button></form></section>
+ <section>${head('Данные на устройстве')}<div class="panel"><p>Копия JSON содержит личные сведения. Храните её в безопасном месте. Очистка данных браузера может удалить записи.</p><div class="actions">${btn('backup', 'Скачать JSON', 'primary')}${btn('restore', 'Импорт', 'soft')}</div><input hidden type="file" id="file" accept=".json,application/json">${btn('erase', 'Удалить мои данные', 'text danger')}</div>
+ ${head('Каталог', btn('sync', icon('refresh', 17) + 'Обновить', 'text'))}<div class="panel">${feedInfo()}<p>Загружен успешно — ${feed.success ? dateLocal(feed.success) : 'ещё не загружен'}</p><small>Обновляется подборка приложения. Сайты организаторов проверяются вручную.</small>${block('Журнал загрузок', feed.log.map((l) => '<p>' + dateLocal(l.at) + ' · ' + (l.ok ? 'Акций — ' + l.count : 'Ошибка') + '</p>').join(''))}</div>
+ <p class="muted">Призолов PRO · 0.1 · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
+}
+let formType = '',
+  childId = '',
+  incoming
+function details(id) {
+  selected = id
+  const a = find(id),
+    mine = !!a.status
+  const stages = a.stages
+    .map(
+      (s, i) =>
+        `<div class="line"><strong>${esc(s.name || 'Этап ' + (i + 1))}</strong><small>Розыгрыш · ${fmt(s.draw)}</small><small>${s.personal ? 'Личная проверка' : 'Публикация'} · ${fmt(s.result)}</small></div>`,
+    )
+    .join('')
+  const summary = Object.entries(terms)
+    .map(([k, l]) => `<p><b>${l}</b><br>${esc(a[k] || 'Требует проверки')}</p>`)
+    .join('')
+  const period = Object.entries(dates)
+    .map(
+      ([k, l]) =>
+        `<div class="row stat"><span>${l}</span><b>${fmt(a[k])}</b></div>`,
+    )
+    .join('')
+  const entries = (arr, kind) =>
+    arr
+      .map((r) =>
+        btn(
+          kind,
+          `<span class="grow"><b>${esc(r.description || r.store || 'Чек')} · ${amount(r.amount ?? (r.state === 'Получен' ? r.actual : r.estimate))}</b><small>${fmt(r.date)} · ${esc(r.state)}</small><small>${esc([r.number, r.note, a.stages.find((s) => s.id === r.stage)?.name].filter(Boolean).join(' · '))}</small>${r.due && r.state !== 'Получен' ? '<small>Оформить до ' + fmt(r.due) + '</small>' : ''}</span>${icon('right', 17)}`,
+          'cardTitle line',
+          r.id,
+        ),
+      )
+      .join('')
+  const acts = events.filter((e) => e.a.id === a.id)
+  const delta = changed(a)
+    ? '<div class="warn">Каталог изменился. Ваши даты сохранены.' +
+      btn('compare', 'Сверить изменения', 'text', id) +
+      '</div>'
+    : ''
+  const extra = mine
+    ? `${head('Чеки · ' + a.receipts.length, btn('receipt', icon('plus', 17) + 'Добавить чек', 'text', id))}${entries(a.receipts, 'editReceipt')}
+ ${head('Призы · ' + a.prizes.length, btn('prize', icon('plus', 17) + 'Выигрыш', 'text', id))}${entries(a.prizes, 'editPrize')}
+ ${acts.length ? block('События · ' + acts.length, acts.map((e) => eventRow(e)).join('')) : ''}
+ ${btn('custom', icon('plus', 17) + 'Назначить проверку итогов', 'text', id)}${btn('rulesChanged', 'Отметить изменение правил', 'text', id)}`
+    : ''
+  modal(
+    a.title,
+    `<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
+ ${delta}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
+ <div class="summary"><b>${due(a)}</b><small>Вся акция до · ${fmt(a.end)}</small><small>${esc(a.zone)} · Проверено · ${fmt(a.checked)}</small></div>
+ ${mine ? select('status', 'Мой статус', a.status, states) : ''}
+ <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${!mine ? btn('receipt', 'Добавить чек', 'soft', id) : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
+ <div class="actions">${Object.entries(links)
+   .filter(([k]) => k !== 'registration')
+   .map(([k, t]) => link(a[k], t))
+   .join('')}</div>
+ ${extra}${block('Даты и этапы', period + (stages || '<p>Сроки розыгрыша и публикации неизвестны</p>'), !mine)}
+ ${block('Условия участия', '<p>Минимум покупки · ' + amount(a.min) + '</p>' + summary)}
+ ${mine ? block('История изменений', a.history.map((h) => '<p><small>' + esc(dateLocal(h.at)) + '</small>' + esc(h.text) + '</p>').join('') || 'Пока пусто') + btn('delete', 'Удалить акцию из моих', 'text danger', id) : ''}`,
+  )
+}
+function edit(id = '') {
+  selected = id
+  formType = 'edit'
+  const a = find(id) || { stages: [], zone: 'Europe/Moscow' }
+  const inputs = (map, type = 'text') =>
+    Object.entries(map)
+      .map(([k, l]) => field(k, l, a[k], type))
+      .join('')
+  const groups = { ...terms }
+  delete groups.brand
+  delete groups.summary
+  const rest = { ...links }
+  delete rest.source
+  delete rest.registration
+  const times = { ...dates }
+  delete times.regEnd
+  modal(
+    id ? 'Изменить акцию' : 'Новая акция',
+    `<p class="muted">Достаточно названия или ссылки. Условия и даты заполните вручную.</p>
+ ${field('source', 'Ссылка на источник', a.source, 'url', 'https://…')}${field('title', 'Название', a.title, 'text', 'Как называется акция?')}
+ ${field('brand', 'Бренд', a.brand)}${select('status', 'Мой статус', a.status || states[2], states)}
+ ${field('regEnd', dates.regEnd, a.regEnd, 'date')}${field('registration', 'Ссылка на регистрацию', a.registration, 'url', 'https://…')}
+ ${block('Розыгрыши и итоги', '<p class="muted">Заполняйте только известные даты. Для каждого розыгрыша добавьте этап.</p><div id="stages">' + (a.stages.length ? a.stages : [{ id: uid() }]).map(stageRow).join('') + '</div>' + btn('stage', icon('plus') + 'Ещё этап', 'soft'))}
+ ${block('Другие сроки и часовой пояс', field('zone', 'Часовой пояс IANA', a.zone, 'text', 'Europe/Moscow', true) + '<div class="pair">' + inputs(times, 'date') + '</div>')}
+ ${block('Товары, условия и призы', '<label>Как участвовать<textarea name="summary" maxlength="3000" rows="3">' + esc(a.summary) + '</textarea></label>' + field('min', 'Минимальная покупка, ₽', a.min, 'number') + inputs(groups))}
+ ${block('Сайты и проверка правил', inputs(rest, 'url') + field('checked', 'Дата проверки условий', a.checked, 'date'))}`,
+    'Сохранить акцию',
+  )
+}
+function child(kind, id = '') {
+  childId = id
+  formType = kind
+  const a = find(selected),
+    isR = kind === 'receipt',
+    r = (isR ? a.receipts : a.prizes)?.find((x) => x.id === id) || {}
+  const stage = select('stage', 'Этап', r.stage, [
+    ['', 'Без привязки'],
+    ...a.stages.map((s, i) => [s.id, s.name || 'Этап ' + (i + 1)]),
+  ])
+  const money = (k, t) => field(k, t + ', ₽', r[k], 'number')
+  modal(
+    isR ? 'Чек' : 'Выигрыш',
+    `<p class="muted">${esc(a.title)}</p>${field('date', isR ? 'Дата покупки' : 'Дата выигрыша', r.date || today(a.zone), 'date', '', true)}
+ ${isR ? field('store', 'Магазин', r.store) + money('amount', 'Сумма чека') + money('extra', 'Доп. траты ради участия') + field('number', 'Номер заявки', r.number) + field('note', 'Личная заметка', r.note) : field('description', 'Приз', r.description, 'text', 'Например, сертификат', true) + money('estimate', 'Обещанная стоимость') + money('actual', 'Получено по факту') + field('due', 'Срок оформления', r.due, 'date')}
+ ${select('state', isR ? 'Регистрация чека' : 'Статус получения', r.state, isR ? receiptStates : prizeStates)}${a.stages.length ? stage : '<input type="hidden" name="stage" value="">'}
+ ${id ? btn('deleteChild', 'Удалить запись', 'text danger') : ''}`,
+    'Сохранить',
+  )
+}
+function taskDialog(e) {
+  selected = e.a.id
+  activeTask = e
+  formType = 'task'
+  const a = e.a
+  modal(
+    e.title,
+    `<strong>${esc([a.title, e.stage].filter(Boolean).join(' · '))}</strong><p>${fmt(e.day)} · ${esc(a.zone)}</p>
+ ${badge(e.act?.label || (e.kind === 'result' && e.delta <= 0 ? 'Пора проверить' : 'Ручная проверка'), 'lilac')}
+ <div class="actions">${link(a.results, 'Итоги')}${link(a.registration, 'Регистрация')}${link(a.rules, 'Правила')}${link(a.site || a.source, 'Открыть сайт')}</div>
+ <p class="muted">Отмечайте публикацию только после сверки у организатора. Выигрыш запишите отдельно.</p>
+ ${select('label', 'Результат проверки', e.act?.label || (e.kind === 'result' ? checks[0] : checks[4]), checks)}
+ ${field('until', 'Повторить или перенести на', e.act?.until || shift(today(a.zone), 1), 'date')}
+ <div class="actions">${btn('snooze', 'Повторить', 'soft')}${btn('finish', e.done ? 'Вернуть в работу' : 'Завершить', 'primary')}</div>
+ ${detailButton(a, 'Перейти к акции')}`,
+    'Сохранить отметку',
+  )
+}
+function openFilters() {
+  formType = 'filters'
+  modal(
+    'Фильтры',
+    Object.entries(fNames)
+      .map(([k, l]) =>
+        select(k, l, filters[k], [
+          ['', 'Все'],
+          ...new Set(all().map((a) => a[k] || 'Не указано')),
+        ]),
+      )
+      .join('') +
+      select('end', 'Регистрация', filters.end, [
+        ['', 'Все сроки'],
+        ['open', 'Открыта'],
+        ['soon', 'До 7 дней'],
+        ['late', 'Закрыта'],
+        ['unknown', 'Неизвестно'],
+      ]) +
+      field('max', 'Минимальная покупка не выше, ₽', filters.max, 'number') +
+      `<label class="inline"><input name="unknown" type="checkbox" ${filters.unknown ? 'checked' : ''}>Сумма неизвестна</label>` +
+      btn('clear', 'Сбросить всё', 'text'),
+    'Применить',
+  )
+}
+function download(name, mime, contents) {
+  const u = URL.createObjectURL(new Blob([contents], { type: mime }))
+  const a = document.createElement('a')
+  a.href = u
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(u), 60000)
+}
+async function commit(next) {
+  const json = JSON.stringify(next)
+  if (new Blob([json]).size > 10000000)
+    throw Error('База больше 10 МБ. Сохраните копию и удалите лишнее.')
+  await save(next)
+  data = next
+  render()
+}
+function ensure(next, id, state = states[2]) {
+  let a = next.items.find((x) => x.id === id)
+  if (!a) {
+    const c = find(id)
+    if (!c) throw Error('Каталог обновился. Откройте карточку заново.')
+    a = record(c, state)
+    a.revision = signature(c)
+    log(a, 'Добавлена · ' + state)
+    next.items.unshift(a)
+  }
+  return a
+}
+async function change(id, fn, show = true, initial) {
+  const next = structuredClone(data),
+    a = ensure(next, id, initial)
+  fn(a)
+  await commit(next)
+  if (show) details(id)
+  else dialog.close()
+}
+function writeAction(a, e, label, until, done) {
+  a.actions = a.actions.filter((x) => x.key !== e.key)
+  a.actions.push({ key: e.key, label, until, done })
+  log(
+    a,
+    [
+      e.title,
+      e.stage,
+      e.day,
+      label,
+      done ? 'Завершено' : until ? 'Повторить ' + until : 'В работе',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  )
+}
+async function finish(type) {
+  const e = activeTask,
+    f = new FormData($('dialog form')),
+    label = f.get('label')
+  const until =
+    type === 'snooze'
+      ? f.get('until')
+      : type === 'finish'
+        ? ''
+        : e.act?.until || ''
+  if (type === 'snooze' && (!until || until <= today(e.a.zone)))
+    throw Error('Для повтора укажите будущую дату')
+  if (
+    type === 'snooze' &&
+    e.kind === 'reg' &&
+    until > e.day &&
+    !confirm('Повтор будет после окончания регистрации. Продолжить?')
+  )
+    return
+  await change(
+    selected,
+    (a) =>
+      writeAction(
+        a,
+        e,
+        label,
+        until,
+        type === 'finish' ? !e.done : type === 'snooze' ? false : !!e.done,
+      ),
+    false,
+  )
+  notify('Отметка сохранена')
+}
+function readForm(form) {
+  return Object.fromEntries(
+    [...new FormData(form)].map(([k, v]) => [k, v.trim()]),
+  )
+}
+async function submit(form) {
+  const values = readForm(form),
+    next = structuredClone(data)
+  if (form.id === 'settings') {
+    next.intervals = values.intervals
+      ? values.intervals.split(',').map((s) => Number(s.trim()))
+      : []
+    try {
+      backup(next)
+    } catch {
+      throw Error('Укажите разные целые числа от 1 до 365 через запятую')
+    }
+    await commit(next)
+    notify('Интервалы сохранены')
+    return
+  }
+  if (formType === 'filters') {
+    if (values.unknown && values.max)
+      throw Error('Укажите сумму или выберите неизвестную')
+    filters = { q: filters.q, ...values }
+    dialog.close()
+    render()
+    return
+  }
+  if (formType === 'task') return finish('label')
+  if (formType === 'custom')
+    return change(selected, (a) => {
+      a.stages.push({
+        id: uid(),
+        personal: true,
+        name: values.name || 'Личная проверка',
+        draw: '',
+        result: values.result,
+      })
+      log(a, 'Назначена проверка · ' + values.result)
+      if ([states[0], states[1], states[5], states[7]].includes(a.status))
+        status(a, states[3])
+    })
+  if (formType === 'edit') {
+    const { draw, result, name, status: state, ...fields } = values
+    fields.stages = [...form.querySelectorAll('.stage')]
+      .map((el) => ({
+        id: el.dataset.id,
+        ...(el.dataset.personal === '1' ? { personal: true } : {}),
+        ...Object.fromEntries(
+          [...el.querySelectorAll('input')].map((x) => [
+            x.name,
+            x.value.trim(),
+          ]),
+        ),
+      }))
+      .filter((s) => s.name || s.result || s.draw)
+    manual(fields)
+    const match = all().find((a) => a.id !== selected && same(a, fields))
+    if (match) {
+      if (
+        confirm(
+          'Такая ссылка уже есть. Открыть сохранённую акцию без внесения изменений?',
+        )
+      )
+        details(match.id)
+      return
+    }
+    let a
+    if (selected) {
+      a = ensure(next, selected, state)
+      const prev = datesList(a),
+        after = datesList(fields)
+      if (prev !== after || a.zone !== fields.zone) {
+        if (
+          prev &&
+          !confirm(
+            'Изменятся события календаря. Старые даты останутся в истории. Продолжить?',
+          )
+        )
+          return
+        const removed = a.stages.filter(
+          (s) => !fields.stages.some((t) => t.id === s.id),
+        )
+        if (
+          [...a.receipts, ...a.prizes].some((r) =>
+            removed.some((s) => s.id === r.stage),
+          )
+        )
+          throw Error('Сначала отвяжите чеки или призы от удаляемого этапа')
+        const old = [
+          ...Object.keys(dates)
+            .map((k) => (a[k] ? dates[k] + ' ' + a[k] : ''))
+            .filter(Boolean),
+          ...a.stages.map(
+            (s, i) => 'Этап ' + (i + 1) + ' · ' + s.draw + ' / ' + s.result,
+          ),
+        ]
+        for (let i = 0; i < old.length; i += 40)
+          log(
+            a,
+            'Прежние даты · ' +
+              a.zone +
+              ' · ' +
+              old.slice(i, i + 40).join(', '),
+          )
+      }
+      status(a, state)
+      Object.assign(a, fields)
+      log(a, 'Карточка изменена вручную')
+    } else {
+      a = record(fields, state)
+      log(a, 'Добавлена · ' + state)
+      next.items.unshift(a)
+    }
+    await commit(next)
+    details(a.id)
+    return
+  }
+  const a = ensure(next, selected)
+  const isR = formType === 'receipt',
+    list = isR ? a.receipts : a.prizes
+  const r = { ...values, id: childId || uid() }
+  if (
+    isR &&
+    duplicate(r, list) &&
+    !confirm(
+      'Возможный дубль по номеру заявки или дате, магазину и сумме. Сохранить ещё один чек?',
+    )
+  )
+    return
+  if (childId) list[list.findIndex((x) => x.id === childId)] = r
+  else list.unshift(r)
+  if (isR && [states[0], states[1]].includes(a.status)) status(a, states[2])
+  if (!isR)
+    status(a, list.every((p) => p.state === 'Получен') ? states[6] : states[4])
+  log(a, (isR ? 'Чек' : 'Приз') + ' · ' + r.date + ' · ' + r.state)
+  await commit(next)
+  details(a.id)
+}
+async function sync(user = false) {
+  if (fetching) return
+  fetching = true
+  try {
+    feed = await refresh(feed)
+    if (
+      !dialog.open &&
+      (!main.contains(document.activeElement) || user) &&
+      tab !== 3 &&
+      !(
+        tab === 4 &&
+        !user &&
+        $('#settings input')?.value !== data.intervals.join(', ')
+      )
+    )
+      render()
+    if (user)
+      notify(
+        feed.log[0].ok ? 'Каталог загружен' : 'Не удалось обновить каталог',
+      )
+  } catch {
+    notify('Не удалось сохранить каталог')
+  } finally {
+    fetching = false
+  }
+}
+async function action(act, id, el) {
+  switch (act) {
+    case 'nav':
+      return go(+id)
+    case 'home':
+      return go(0)
+    case 'close':
+      return dialog.close()
+    case 'alerts': {
+      const alerts = events.filter((e) => e.attention),
+        updates = data.items.filter((a) => changed(a) && a.status !== 'Архив')
+      return modal(
+        'Требуют внимания',
+        updates
+          .map((a) => detailButton(a, 'Сверить изменения · ' + esc(a.title)))
+          .join('') + alerts.map((e) => eventRow(e)).join('') ||
+          empty('Срочных дел нет'),
+      )
+    }
+    case 'add':
+      return edit()
+    case 'edit':
+      return edit(id)
+    case 'metric':
+      return go(
+        id === '0' ? 1 : 2,
+        [
+          { new: true },
+          { status: states[2] },
+          { status: states[3] },
+          { pending: true },
+        ][+id],
+      )
+    case 'clear':
+      return go(tab)
+    case 'favorites':
+      return go(tab, { fav: true })
+    case 'filters':
+      return openFilters()
+    case 'detail':
+      return details(id)
+    case 'fav': {
+      const exists = personal(id)
+      await change(
+        id,
+        (a) => {
+          if (exists) a.fav = !a.fav
+        },
+        dialog.open,
+        states[0],
+      )
+      if (!dialog.open)
+        notify(
+          personal(id).fav
+            ? 'Сохранено в избранном'
+            : 'Избранное снято. Запись осталась в «Моих акциях»',
+        )
+      return
+    }
+    case 'join':
+      return change(id, (a) => status(a, states[2]))
+    case 'receipt':
+    case 'prize':
+      selected = id
+      return child(act)
+    case 'editReceipt':
+      return child('receipt', id)
+    case 'editPrize':
+      return child('prize', id)
+    case 'stage':
+      $('#stages').insertAdjacentHTML('beforeend', stageRow({ id: uid() }))
+      return
+    case 'removeStage':
+      el.closest('.stage').remove()
+      return
+    case 'rulesChanged':
+      return change(id, (a) => {
+        log(a, 'Обнаружено изменение правил · отметка вручную')
+        writeAction(
+          a,
+          {
+            key: 'rules_' + today(a.zone),
+            title: 'Сверить правила',
+            day: today(a.zone),
+          },
+          checks[2],
+          '',
+          false,
+        )
+      })
+    case 'custom':
+      selected = id
+      formType = 'custom'
+      return modal(
+        'Проверка итогов',
+        field('name', 'Этап или заметка') +
+          field(
+            'result',
+            'Когда проверить',
+            today(find(id).zone),
+            'date',
+            '',
+            true,
+          ) +
+          '<p class="muted">Дата личной проверки. Для неактивной акции будет выбран статус «Ожидаю итоги».</p>',
+        'Добавить',
+      )
+    case 'deleteChild':
+      if (
+        confirm(
+          'Удалить эту запись? Статус акции можно скорректировать отдельно.',
+        )
+      )
+        return change(selected, (a) => {
+          const k = formType === 'receipt' ? 'receipts' : 'prizes'
+          a[k] = a[k].filter((x) => x.id !== childId)
+          log(a, k === 'receipts' ? 'Удалён чек' : 'Удалён приз')
+        })
+      return
+    case 'delete':
+      if (confirm('Удалить участие вместе со всеми его чеками и призами?')) {
+        await commit({ ...data, items: data.items.filter((a) => a.id !== id) })
+        dialog.close()
+      }
+      return
+    case 'mode':
+      mode = id
+      render()
+      return
+    case 'event':
+      return taskDialog(events[Number(id)])
+    case 'finish':
+    case 'snooze':
+      return finish(act)
+    case 'export': {
+      const list = [...document.querySelectorAll('[name=ics]:checked')].map(
+        (b) => events[+b.value],
+      )
+      if (!list.length) throw Error('Сначала отметьте события')
+      return download('prizolov.ics', 'text/calendar;charset=utf-8', ics(list))
+    }
+    case 'compare': {
+      const a = personal(id),
+        c = catalog().find((x) => x.id === id)
+      const compare = (x) =>
+        '<p>' +
+        esc(datesList(x)) +
+        '</p>' +
+        Object.keys({ ...terms, ...links, min: '', zone: '' })
+          .filter((k) => c[k] !== a[k])
+          .map(
+            (k) =>
+              '<p>' +
+              esc(terms[k] || links[k] || k) +
+              ' · ' +
+              esc(x[k] || '—') +
+              '</p>',
+          )
+          .join('')
+      return modal(
+        'Сверка условий',
+        head('В каталоге') +
+          compare(c) +
+          head('Мои данные') +
+          compare(a) +
+          link(c.rules || c.site, 'Сверить оригинал') +
+          btn('ack', 'Оставить мои данные', 'soft wide', id) +
+          btn('edit', 'Исправить вручную', 'text', id),
+      )
+    }
+    case 'ack':
+      return change(id, (a) => {
+        a.revision = signature(catalog().find((c) => c.id === id))
+        log(a, 'Изменения каталога просмотрены')
+      })
+    case 'sync':
+      return sync(true)
+    case 'backup':
+      return download(
+        'prizolov-' + today() + '.json',
+        'application/json',
+        JSON.stringify(data),
+      )
+    case 'restore':
+      $('#file').value = ''
+      $('#file').click()
+      return
+    case 'replace':
+    case 'merge': {
+      if (!incoming) return
+      const add = incoming.items.filter(
+        (a) => !data.items.some((x) => same(x, a)),
+      )
+      if (
+        !confirm(
+          act === 'replace'
+            ? 'Заменить все локальные записи и настройки данными из файла?'
+            : 'Добавить записей: ' +
+                add.length +
+                '? Совпадения и текущие настройки сохранятся без изменений.',
+        )
+      )
+        return
+      await commit(
+        act === 'replace'
+          ? incoming
+          : { ...data, items: [...data.items, ...add] },
+      )
+      incoming = null
+      dialog.close()
+      notify('Импорт завершён')
+      return
+    }
+    case 'erase':
+      if (
+        confirm('Удалить все участия, чеки, призы и настройки с устройства?') &&
+        confirm('Без резервного JSON восстановить их не получится. Удалить?')
+      ) {
+        await commit(fresh())
+        incoming = null
+        notify('Личные данные удалены')
+      }
+      return
+  }
+}
+async function guard(fn) {
+  if (working) return
+  working = true
+  try {
+    await fn()
+  } catch (err) {
+    notify(err.message || 'Проверьте данные')
+  } finally {
+    working = false
+  }
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('button[data-a]')
+  if (el) guard(() => action(el.dataset.a, el.dataset.k, el))
+})
+document.addEventListener('submit', (e) => {
+  e.preventDefault()
+  guard(() => submit(e.target))
+})
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'query') {
+    filters.q = e.target.value
+    $('#results').innerHTML = results()
+  }
+})
+document.addEventListener(
+  'invalid',
+  (e) => {
+    const panel = e.target.closest('details')
+    if (panel) panel.open = true
+  },
+  true,
+)
+document.addEventListener('change', (e) =>
+  guard(async () => {
+    const el = e.target
+    if (el.name === 'status' && !el.closest('form')) {
+      const scroll = dialog.scrollTop
+      await change(selected, (a) => status(a, el.value))
+      dialog.scrollTop = scroll
+    }
+    if (el.id === 'file' && el.files[0]) {
+      const f = el.files[0]
+      if (f.size > 10000000) throw Error('Файл больше 10 МБ')
+      try {
+        incoming = backup(JSON.parse(await f.text()))
+      } catch {
+        incoming = null
+        throw Error(
+          'Файл повреждён или версия несовместима. Данные не изменены.',
+        )
+      }
+      const count = incoming.items.filter((a) =>
+        data.items.some((b) => same(a, b)),
+      ).length
+      modal(
+        'Импорт копии',
+        '<p>Записей в файле — ' +
+          incoming.items.length +
+          '. Совпадений по ссылке или ID — ' +
+          count +
+          '.</p><p>При объединении добавятся только новые акции. При замене будут перезаписаны все записи и настройки.</p>' +
+          btn('merge', 'Добавить новые', 'primary wide') +
+          btn('replace', 'Заменить всё', 'text danger'),
+      )
+    }
+  }),
+)
+function tick() {
+  if (
+    dialog.open ||
+    main.contains(document.activeElement) ||
+    document.querySelector('input:checked')
+  )
+    return
+  if (tab === 0 || tab === 3) render()
+}
+async function init() {
+  try {
+    ;({ data, feed } = await connect())
+    render()
+  } catch {
+    main.textContent =
+      'Не удалось открыть хранилище. Проверьте разрешение на хранение данных и перезапустите приложение. Данные не сброшены.'
+    return
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then(async (r) => {
+        await navigator.serviceWorker.ready
+        ready = true
+        if (tab === 4 && !main.contains(document.activeElement)) render()
+        const announce = () => {
+          if (r.waiting)
+            notify(
+              'Обновление готово. Закройте все окна приложения и откройте снова.',
+            )
+        }
+        announce()
+        r.addEventListener('updatefound', () =>
+          r.installing?.addEventListener('statechange', announce),
+        )
+      })
+      .catch(() => notify('Офлайн-загрузка недоступна'))
+  }
+  if (navigator.onLine) sync()
+  window.addEventListener('online', () => {
+    message()
+    sync()
+  })
+  window.addEventListener('offline', message)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      tick()
+      if (
+        navigator.onLine &&
+        Date.now() - Date.parse(feed.success || '2000-01-01') > 21600000
+      )
+        sync()
+    }
+  })
+  setInterval(tick, 30000)
+}
+init()

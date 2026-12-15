@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "updated": "2026-12-16",
+  "items": [
+    {
+      "id": "winter-combo-26",
+      "title": "Зимнее комбо 2026",
+      "brand": "Вкусно — и точка",
+      "store": "Вкусно — и точка",
+      "region": "Россия",
+      "kind": "Чек",
+      "product": "Зимнее комбо из перечня в правилах, пока есть в продаже",
+      "limit": "До 5 чеков в сутки",
+      "category": "Промокоды",
+      "awards": "Скидки на смартфон в салонах T2, в том числе 14 промокодов по 100 000 ₽.",
+      "summary": "Купите подходящее комбо и зарегистрируйте чек на сайте. Проверяйте личный кабинет. Для еженедельного приза на передачу данных отведено 5 рабочих дней.",
+      "point": "Пункты 1.6, 3.1, 4.3–4.5",
+      "site": "https://promo.vkusnoitochka.ru/",
+      "rules": "https://winter-combo.storage.yandexcloud.net/6-adv-vkusno-i-tochka-4/documents/rules_1795680346_49ee6b30.pdf",
+      "start": "2026-11-23",
+      "regEnd": "2027-01-10",
+      "end": "2027-02-28",
+      "checked": "2026-12-16",
+      "source": "https://winter-combo.storage.yandexcloud.net/6-adv-vkusno-i-tochka-4/documents/rules_1795680346_49ee6b30.pdf",
+      "registration": "https://promo.vkusnoitochka.ru/",
+      "zone": "Europe/Moscow",
+      "buyStart": "2026-11-23",
+      "regStart": "2026-11-23",
+      "buyEnd": "2027-01-10",
+      "stages": [
+        {
+          "id": "s0",
+          "draw": "2026-12-03",
+          "result": "",
+          "name": "Неделя 1"
+        },
+        {
+          "id": "s1",
+          "draw": "2026-12-10",
+          "result": "",
+          "name": "Неделя 2"
+        },
+        {
+          "id": "s2",
+          "draw": "2026-12-17",
+          "result": "",
+          "name": "Неделя 3"
+        },
+        {
+          "id": "s3",
+          "draw": "2026-12-24",
+          "result": "",
+          "name": "Неделя 4"
+        },
+        {
+          "id": "s4",
+          "draw": "2026-12-31",
+          "result": "",
+          "name": "Неделя 5"
+        },
+        {
+          "id": "s5",
+          "draw": "2027-01-11",
+          "result": "",
+          "name": "Неделя 6"
+        },
+        {
+          "id": "s6",
+          "draw": "2027-01-14",
+          "result": "",
+          "name": "Неделя 7"
+        },
+        {
+          "id": "s7",
+          "draw": "2027-01-19",
+          "result": "",
+          "name": "Главный розыгрыш"
+        }
+      ]
+    },
+    {
+      "id": "korkunov-26",
+      "title": "У волшебства есть вкус",
+      "brand": "Коркунов",
+      "region": "Россия",
+      "kind": "Чек",
+      "product": "Продукция Коркунов",
+      "category": "Деньги",
+      "awards": "Денежный приз, карты МИР и промокоды",
+      "summary": "Зарегистрируйтесь на промосайте и добавьте чек для участия в розыгрышах. Проверьте лимиты и точное время приёма в правилах на сайте.",
+      "point": "Вопросы и ответы, 2–5 и 11. Часовой пояс требует проверки.",
+      "site": "https://promo.korkunov.ru/",
+      "start": "2026-11-05",
+      "regEnd": "2027-01-15",
+      "end": "2027-02-28",
+      "checked": "2026-12-16",
+      "source": "https://promo.korkunov.ru/",
+      "registration": "https://promo.korkunov.ru/",
+      "zone": "Europe/Moscow",
+      "buyStart": "2026-11-05",
+      "regStart": "2026-11-05",
+      "buyEnd": "2027-01-15",
+      "stages": []
+    },
+    {
+      "id": "magnit-ny-26",
+      "title": "Старый год стирайте, подарки получайте",
+      "brand": "Магнит",
+      "store": "Магнит у дома, М.Косметик, Магнит Аптека",
+      "region": "Россия",
+      "kind": "Приложение",
+      "product": "Скретч-карта за каждые 750 ₽ с учётом исключений. Условия дополнительных попыток отличаются.",
+      "loyalty": "Магнит Плюс, для шансов нужна электронная карта",
+      "category": "Промокоды",
+      "awards": "Купоны, промокоды и призы за уровни",
+      "summary": "Введите код скретч-карты в приложении для главного розыгрыша. Для еженедельных пройдите призовые уровни. Указаны крайние даты розыгрышей. На публикацию отведено до 10 рабочих дней после определения победителей.",
+      "point": "Пункты 2.21, 4.1.1–4.1.5, 5.1–5.6",
+      "site": "https://magnit.ru/newyear",
+      "rules": "https://magnit-api-cdn.prod.ya.magnit.ru/cms-media/cms-hub/3c/qb/i6i32sy2orhnwuxsfsaxedprhlr3qb3c.pdf",
+      "start": "2026-12-02",
+      "regEnd": "2026-12-29",
+      "end": "2027-03-31",
+      "checked": "2026-12-16",
+      "source": "https://magnit-api-cdn.prod.ya.magnit.ru/cms-media/cms-hub/3c/qb/i6i32sy2orhnwuxsfsaxedprhlr3qb3c.pdf",
+      "registration": "https://magnit.ru/newyear",
+      "zone": "Europe/Moscow",
+      "buyStart": "2026-12-02",
+      "regStart": "2026-12-02",
+      "buyEnd": "2026-12-29",
+      "stages": [
+        {
+          "id": "s0",
+          "draw": "2026-12-22",
+          "result": "",
+          "name": "Неделя 1"
+        },
+        {
+          "id": "s1",
+          "draw": "2026-12-29",
+          "result": "",
+          "name": "Неделя 2"
+        },
+        {
+          "id": "s2",
+          "draw": "2027-01-12",
+          "result": "",
+          "name": "Неделя 3"
+        },
+        {
+          "id": "s3",
+          "draw": "2027-01-19",
+          "result": "",
+          "name": "Неделя 4"
+        }
+      ]
+    }
+  ]
+}

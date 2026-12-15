@@ -1,0 +1,388 @@
+export const states = [
+  'Интересно',
+  'Планирую покупку',
+  'Участвую',
+  'Ожидаю итоги',
+  'Выиграла',
+  'Не выиграла',
+  'Приз получен',
+  'Архив',
+]
+export const receiptStates = [
+  'Не отправлен',
+  'На проверке',
+  'Принят',
+  'Отклонён',
+]
+export const prizeStates = ['Жду оформления', 'Оформлен', 'В пути', 'Получен']
+export const checks = [
+  'Результат неизвестен',
+  'Проверка недоступна',
+  'Обнаружено изменение',
+  'Итоги опубликованы (подтверждено)',
+  'Проверено',
+]
+export const links = {
+  source: 'Источник',
+  site: 'Официальный сайт',
+  rules: 'Правила',
+  results: 'Результаты',
+  registration: 'Регистрация',
+}
+export const terms = {
+  brand: 'Бренд',
+  store: 'Магазины',
+  region: 'Территория',
+  kind: 'Вид участия',
+  product: 'Товары',
+  loyalty: 'Карта лояльности',
+  limit: 'Ограничения',
+  category: 'Категория призов',
+  awards: 'Призы и количество',
+  summary: 'Как участвовать',
+  point: 'Пункт или страница правил',
+}
+export const dates = {
+  start: 'Начало акции',
+  end: 'Конец акции',
+  buyStart: 'Начало покупок',
+  buyEnd: 'Конец покупок',
+  regStart: 'Начало регистрации',
+  regEnd: 'Конец регистрации',
+  docs: 'Подать документы',
+  claim: 'Получить приз',
+}
+export const uid = () => crypto.randomUUID()
+export function today(zone = 'Europe/Moscow', now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const m = Object.fromEntries(parts.map((x) => [x.type, x.value]))
+  return [m.year, m.month, m.day].join('-')
+}
+export const gap = (a, b) => (Date.parse(a) - Date.parse(b)) / 86400000
+export const shift = (d, n) =>
+  new Date(Date.parse(d) + 86400000 * n).toISOString().slice(0, 10)
+export const fresh = () => ({ version: 1, items: [], intervals: [7, 3, 1] })
+export const record = (a, status = states[2]) => ({
+  ...a,
+  id: a.id || uid(),
+  since: today(a.zone),
+  status,
+  fav: status === states[0],
+  receipts: [],
+  prizes: [],
+  actions: [],
+  history: [],
+})
+export function canonical(s) {
+  if (!s) return ''
+  const u = new URL(s)
+  if (
+    !/^https?:$/.test(u.protocol) ||
+    !u.hostname ||
+    u.password ||
+    u.username ||
+    !/^https?:\/\//i.test(s) ||
+    /[\s\\]/.test(s)
+  )
+    throw Error(
+      'Нужна полная ссылка http:// или https:// без пароля и пробелов',
+    )
+  for (const k of [...u.searchParams.keys()])
+    if (/^(utm_|yclid|gclid|fbclid)/i.test(k)) u.searchParams.delete(k)
+  u.searchParams.sort()
+  return u.host + u.pathname.replace(/\/+$/, '') + u.search + u.hash
+}
+export const same = (a, b) =>
+  a.id === b.id ||
+  !!(a.source && b.source && canonical(a.source) === canonical(b.source))
+export function duplicate(r, list) {
+  return list.some(
+    (x) =>
+      x.id !== r.id &&
+      ((r.number && x.number === r.number) ||
+        (r.amount !== '' &&
+          x.amount !== '' &&
+          +r.amount === +x.amount &&
+          r.date === x.date &&
+          r.store.toLowerCase() === x.store.toLowerCase())),
+  )
+}
+const assert = (ok, msg = 'Неверный формат данных') => {
+  if (!ok) throw Error(msg)
+}
+const isDate = (v) =>
+  typeof v === 'string' &&
+  /^20\d\d-\d\d-\d\d$/.test(v) &&
+  Number.isFinite(Date.parse(v)) &&
+  shift(v, 0) === v
+const obj = (x) => x && typeof x === 'object' && !Array.isArray(x)
+const list = (x) => Array.isArray(x) && x.length <= 10000
+const str = (x) =>
+  typeof x === 'string' &&
+  x.length <= 3000 &&
+  !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(x)
+const nonempty = (x) => str(x) && !!x.trim()
+const id = (x) => str(x) && /^[a-zA-Z0-9_-]{1,70}$/.test(x)
+const cost = (x) => x === '' || (str(x) && /^\d{1,9}([.]\d{1,2})?$/.test(x))
+function shape(x, required, optional = {}) {
+  assert(obj(x))
+  for (const k of Object.keys(x))
+    assert(Object.hasOwn(required, k) || Object.hasOwn(optional, k))
+  for (const [k, f] of Object.entries(required))
+    assert(f(x[k]), 'Проверьте обязательные поля, даты и суммы (' + k + ')')
+  for (const [k, f] of Object.entries(optional))
+    if (Object.hasOwn(x, k)) assert(f(x[k]), 'Проверьте поле ' + k)
+  return true
+}
+function arrayOf(f, key = 'id') {
+  return (arr) => {
+    assert(list(arr))
+    const seen = new Set()
+    for (const v of arr) {
+      assert(f(v))
+      if (key) {
+        assert(!seen.has(v[key]), 'Повторяющийся идентификатор')
+        seen.add(v[key])
+      }
+    }
+    return true
+  }
+}
+const date = (v) => v === '' || isDate(v)
+const row = (fields) => (x) => shape(x, fields)
+const values = (keys, f) =>
+  Object.fromEntries(Object.keys(keys).map((k) => [k, f]))
+const one = (xs) => (s) => xs.includes(s)
+const basic = {
+  id,
+  title: nonempty,
+  zone: (v) => {
+    assert(nonempty(v))
+    today(v)
+    return true
+  },
+  stages: arrayOf((s) =>
+    shape(
+      s,
+      { id, name: str, draw: date, result: date },
+      { personal: (v) => v === true },
+    ),
+  ),
+}
+const extra = {
+  ...values(terms, str),
+  ...values(dates, date),
+  ...values(links, (s) => str(s) && (!s || !!canonical(s))),
+  checked: date,
+  min: cost,
+}
+const local = {
+  status: one(states),
+  fav: (v) => typeof v === 'boolean',
+  since: isDate,
+  receipts: arrayOf(
+    row({
+      id,
+      date: isDate,
+      store: str,
+      amount: cost,
+      extra: cost,
+      number: str,
+      note: str,
+      stage: str,
+      state: one(receiptStates),
+    }),
+  ),
+  prizes: arrayOf(
+    row({
+      id,
+      date: isDate,
+      description: nonempty,
+      estimate: cost,
+      actual: cost,
+      due: date,
+      state: one(prizeStates),
+      stage: str,
+    }),
+  ),
+  history: arrayOf(row({ at: nonempty, text: nonempty }), null),
+  actions: arrayOf(
+    row({
+      key: nonempty,
+      until: date,
+      done: (v) => typeof v === 'boolean',
+      label: one(checks),
+    }),
+    'key',
+  ),
+}
+export function validateCard(x, privateData = false) {
+  shape(
+    x,
+    privateData ? { ...basic, ...local } : basic,
+    privateData
+      ? {
+          ...extra,
+          revision: (v) => typeof v === 'string' && v.length <= 1500000,
+        }
+      : extra,
+  )
+  for (const [a, b] of [
+    ['start', 'end'],
+    ['regStart', 'regEnd'],
+    ['buyStart', 'buyEnd'],
+  ])
+    assert(!x[a] || !x[b] || x[a] <= x[b], dates[b] + ' раньше начала')
+  for (const s of x.stages)
+    assert(!s.draw || !s.result || s.draw <= s.result, 'Итоги раньше розыгрыша')
+  return true
+}
+function collection(arr, priv) {
+  arrayOf((x) => validateCard(x, priv))(arr)
+  const urls = arr.map((a) => canonical(a.source)).filter(Boolean)
+  assert(new Set(urls).size === urls.length, 'Повтор ссылки на акцию')
+  return true
+}
+export function backup(x) {
+  shape(x, {
+    version: (v) => v === 1,
+    items: (a) => collection(a, true),
+    intervals: (a) =>
+      list(a) &&
+      a.length <= 10 &&
+      a.every((n) => Number.isInteger(n) && n > 0 && n <= 365) &&
+      new Set(a).size === a.length,
+  })
+  return x
+}
+export function catalog(x) {
+  shape(x, {
+    version: (v) => v === 1,
+    updated: isDate,
+    items: (a) => collection(a, false) && a.length > 0,
+  })
+  for (const a of x.items)
+    assert(
+      !a.stages.some((s) => s.personal) &&
+        a.source &&
+        a.checked &&
+        a.site &&
+        a.source.startsWith('https://') &&
+        a.checked <= x.updated,
+    )
+  return x
+}
+export function log(a, text) {
+  a.history.unshift({ at: new Date().toISOString(), text })
+}
+export function status(a, next) {
+  if (next !== a.status) {
+    log(a, a.status + ' → ' + next)
+    a.status = next
+  }
+}
+export function tasks(data, now = new Date()) {
+  const out = []
+  for (const a of data.items) {
+    if (a.status === 'Архив') continue
+    const t = today(a.zone, now)
+    function add(tag, day, title, kind = 'normal', stage = '') {
+      if (!day) return
+      const key = tag + '_' + day
+      const act = a.actions.find((x) => x.key === key)
+      const when = act?.until || day
+      const delta = gap(when, t)
+      const attention =
+        !act?.done &&
+        (delta <= 0 ||
+          (kind === 'reg'
+            ? data.intervals.includes(delta)
+            : kind === 'result'
+              ? false
+              : delta <= 3))
+      out.push({
+        a,
+        key,
+        day,
+        when,
+        delta,
+        title,
+        kind,
+        stage,
+        act,
+        attention,
+        done: !!act?.done,
+      })
+    }
+    for (const act of a.actions)
+      if (/^rules_20\d\d-\d\d-\d\d$/.test(act.key) && isDate(act.key.slice(6)))
+        add('rules', act.key.slice(6), 'Сверить правила', 'rules')
+    if (states.slice(0, 3).includes(a.status)) {
+      if (a.buyEnd !== a.regEnd && a.status !== states[2])
+        add('buy', a.buyEnd, 'Закончить покупки')
+      add('reg', a.regEnd, 'Завершается регистрация', 'reg')
+    }
+    if (
+      ![states[0], states[1], states[5]].includes(a.status) ||
+      a.stages.some((s) => s.personal)
+    ) {
+      for (const [i, s] of a.stages.entries()) {
+        if (!s.personal && [states[0], states[1], states[5]].includes(a.status))
+          continue
+        const stage = s.name || 'Этап ' + (i + 1)
+        if (
+          s.draw >= a.since ||
+          a.receipts.some((r) => r.stage === s.id) ||
+          a.actions.some((ac) => ac.key.startsWith('draw' + s.id + '_'))
+        )
+          add('draw' + s.id, s.draw, 'Розыгрыш', 'draw', stage)
+        add('result' + s.id, s.result, 'Проверить итоги', 'result', stage)
+      }
+    }
+    if (a.status === states[4] || a.prizes.some((p) => p.state !== 'Получен')) {
+      add('docs', a.docs, dates.docs)
+      add('claim', a.claim, dates.claim)
+    }
+    for (const p of a.prizes)
+      if (p.state !== 'Получен')
+        add('prize' + p.id, p.due, 'Оформить приз', 'normal', p.description)
+  }
+  return out.sort(
+    (a, b) =>
+      a.done - b.done || a.delta - b.delta || a.when.localeCompare(b.when),
+  )
+}
+export function statistics(data) {
+  const all = data.items,
+    rs = all.flatMap((a) => a.receipts),
+    ps = all.flatMap((a) => a.prizes),
+    got = ps.filter((p) => p.state === 'Получен')
+  const total = (arr, k) =>
+    arr.reduce((s, v) => s + Math.round(Number(v[k]) * 100), 0) / 100
+  return {
+    joined: all.filter(
+      (a) =>
+        a.receipts.length ||
+        a.prizes.length ||
+        states.slice(2, 7).includes(a.status) ||
+        a.history.some((h) =>
+          /Участвую|Ожидаю итоги|Выиграла|Не выиграла|Приз получен/.test(
+            h.text,
+          ),
+        ),
+    ).length,
+    rs: rs.length,
+    ps: ps.length,
+    got: got.length,
+    bought: total(rs, 'amount'),
+    extra: total(rs, 'extra'),
+    actual: total(got, 'actual'),
+    missing: got.filter((p) => !p.actual).length,
+    unknown: rs.filter((p) => !p.amount).length,
+  }
+}

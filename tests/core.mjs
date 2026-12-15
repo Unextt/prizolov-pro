@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import {
+  catalog,
+  backup,
+  duplicate,
+  tasks,
+  today,
+  shift,
+  canonical,
+  record,
+  fresh,
+  states,
+  statistics,
+} from '../core.js'
+import { ics } from '../calendar.js'
+import feed from '../catalog.json' with { type: 'json' }
+const clock = new Date('2026-12-15T21:00:00Z')
+assert.equal(today('Europe/Moscow', clock), '2026-12-16')
+assert.equal(today('Europe/Moscow', new Date(+clock - 1)), '2026-12-15')
+assert.equal(today('Asia/Vladivostok', new Date(+clock - 1)), '2026-12-16')
+assert.equal(shift('2026-12-31', 1), '2027-01-01')
+const a = record(catalog(feed).items[0]),
+  d = fresh()
+d.items.push(a)
+a.since = '2026-12-16'
+assert.equal(backup(d).items.length, 1)
+assert.equal(tasks(d, clock).length, 7)
+assert.equal(tasks(d, clock).filter((e) => e.attention).length, 1)
+assert(!tasks(d, clock).some((e) => e.day === a.end))
+for (const days of [7, 6, 3, 2, 1, 0, -1]) {
+  a.regEnd = shift('2026-12-16', days)
+  assert.equal(
+    tasks(d, clock).find((e) => e.kind === 'reg').attention,
+    ![2, 6].includes(days),
+  )
+}
+a.regEnd = ''
+a.stages = []
+assert.equal(tasks(d, clock).length, 0)
+a.stages.push({ id: 's0', name: 'Этап', draw: '', result: '2026-12-16' })
+const [e] = tasks(d, clock)
+assert(e.attention)
+assert.equal(a.status, states[2])
+const calendar = ics([e])
+assert(
+  calendar.includes('DTSTART;VALUE=DATE:20261216\r\nDTEND;VALUE=DATE:20261217'),
+)
+assert(calendar.split('\r\n').every((l) => Buffer.byteLength(l) <= 75))
+assert.equal(
+  canonical('https://example.org/a/?utm_source=test'),
+  canonical('https://example.org/a'),
+)
+for (const url of [
+  'javascript:alert(1)',
+  'file:///x',
+  'data:text/html,test',
+  'https://a:b@example.org/',
+])
+  assert.throws(() => canonical(url))
+for (const bad of [
+  { ...d, version: 2 },
+  { ...d, items: [a, a] },
+  { ...d, items: [{ ...a, source: 'javascript:1' }] },
+  { ...d, items: [{ ...a, checked: '2026-02-29' }] },
+])
+  assert.throws(() => backup(bad))
+assert(
+  duplicate({ id: '1', date: '2026-12-16', amount: '20', store: 'Тест' }, [
+    { id: '2', date: '2026-12-16', amount: '20.00', store: 'тест' },
+  ]),
+)
+a.prizes = [{ state: 'В пути', estimate: '300', actual: '200' }]
+assert.equal(statistics(d).actual, 0)
+a.prizes[0].state = 'Получен'
+assert.equal(statistics(d).actual, 200)
+console.log(
+  'OK: dates, zones, events, reminders, URLs, schema, duplicates, prizes, ICS',
+)
