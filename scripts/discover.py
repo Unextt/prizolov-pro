@@ -4,6 +4,7 @@ import hashlib
 import html.parser
 import re
 import urllib.parse
+import subprocess
 from monitor import permission, download, TextOnly, stamp
 
 MONTHS = dict(zip("января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(), range(1,13)))
@@ -12,6 +13,8 @@ DIRECTORIES = [
     ("5ka", "Пятёрочка", "https://actions.5ka.ru/", r"/[a-zA-Z0-9_-]+/?"),
     ("fix", "Fix Price", "https://fix-price.com/rules", r"/doc/[a-zA-Z0-9_-]+/?"),
     ("magnit", "Магнит", "https://magnit.ru/promo-catalog", r"/(?:promo-product|anons|popular)/[a-zA-Z0-9_-]+/?"),
+    ("lenta", "Лента", "https://lenta.com/action/", r"/(?:action/detail/\d+|landings/[a-zA-Z0-9_-]+)/?"),
+    ("perekrestok", "Перекрёсток", "https://www.perekrestok.ru/promotions", r"/promotions/[a-zA-Z0-9_-]+/?"),
 ]
 class Links(html.parser.HTMLParser):
     def __init__(self):
@@ -61,14 +64,20 @@ def dates(text):
             return a,b
     return None
 
+def clean_times(text):
+    text = re.sub(r"\b\d{1,2}\s*час(?:а|ов)?\s*\d{1,2}\s*мин(?:ут[аы]?)?\.?\s*(?:\d{1,2}\s*сек(?:унд[аы]?)?\.?)?", " ", text, flags=re.I)
+    text = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\b", " ", text)
+    text = re.sub(r"\b(?:по московскому времени|мск|включительно)\b", " ", text, flags=re.I)
+    return " ".join(text.split())
+
 def registration_dates(text):
     # Do not confuse overall campaign period or a winner/claim date with registration.
     m = re.search(r"(?:период|сроки?)\s+(?:приобретения[^:.;]{0,80}\s+и\s+)?регистрации\s+чеков(?:\s+для\s+участия\s+в\s+(?:акции|розыгрышах?))?\s*[:—–-]?\s*(.{0,160})", text,re.I)
-    return dates(m.group(1)) if m else None
+    return dates(clean_times(m.group(1))) if m else None
 
 def purchase_dates(text):
     m = re.search(r"(?:период|сроки?)\s+(?:совершения\s+покуп(?:ок|ки)|приобретения\s+(?:продукции|товаров?))\s*[:—–-]?\s*(.{0,160})", text,re.I)
-    return dates(m.group(1)) if m else None
+    return dates(clean_times(m.group(1))) if m else None
 
 def candidates(raw, url, path_pattern, key):
     parser = Links()
@@ -78,7 +87,7 @@ def candidates(raw, url, path_pattern, key):
         p = urllib.parse.urlsplit(urllib.parse.urljoin(url,href))
         if p.scheme != "https" or p.netloc != urllib.parse.urlsplit(url).netloc or not re.fullmatch(path_pattern,p.path):
             continue
-        if key in ("fix","magnit") and not re.search(r"розыгрыш|приз|чек|выигр", label, re.I):
+        if key in ("fix","magnit","lenta","perekrestok") and not re.search(r"розыгрыш|приз|чек|выигр|подар", label, re.I):
             continue
         clean = urllib.parse.urlunsplit(("https",p.netloc,p.path.rstrip("/"),"",""))
         if clean not in seen:
@@ -94,14 +103,40 @@ def fetch_html(url):
         raise ValueError("not HTML")
     return raw.decode(charset or "utf-8",errors="replace")
 
-def card(key, store, url, label, html, day):
+RULE_HOSTS = {"5ka-media.x5static.net","files.perekrestok.ru","cdn.lentochka.lenta.com","magnit-api-cdn.prod.ya.magnit.ru"}
+def rules_pdf_link(html, page):
+    parser = Links()
+    parser.feed(html)
+    for href,label in parser.links:
+        url = urllib.parse.urljoin(page,href)
+        p = urllib.parse.urlsplit(url)
+        if p.scheme != "https" or p.username or p.password or p.query:
+            continue
+        if p.hostname not in RULE_HOSTS and p.hostname != urllib.parse.urlsplit(page).hostname:
+            continue
+        if p.path.lower().endswith(".pdf") and re.search(r"правил|услови",label,re.I):
+            return urllib.parse.urlunsplit(("https",p.netloc,p.path,"",""))
+    return None
+
+def read_pdf(url):
+    allowed, delay = permission(url)
+    if not allowed:
+        raise ValueError("robots denied")
+    raw, _, _ = download(url,delay)
+    if not raw.startswith(b"%PDF-"):
+        raise ValueError("not PDF")
+    # Local, free text extraction; no OCR or external AI service.
+    result = subprocess.run(["pdftotext","-f","1","-l","8","-","-"],input=raw,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=12,check=True)
+    return " ".join(result.stdout.decode("utf-8",errors="replace").split())[:100000]
+
+def card(key, store, url, label, html, day, rules_text="", rules_url=""):
     parser = TextOnly()
     parser.feed(html)
     body = " ".join(parser.parts)
     if not re.search(r"розыгрыш|выигр|победител",body,re.I):
         return None
-    reg = registration_dates(body)
-    purchase = purchase_dates(body)
+    reg = registration_dates(rules_text) or registration_dates(body)
+    purchase = purchase_dates(rules_text) or purchase_dates(body)
     if not reg and purchase and not purchase[0] <= day <= purchase[1]:
         return None
     if reg and not reg[0] <= day <= reg[1]:
@@ -116,6 +151,10 @@ def card(key, store, url, label, html, day):
             "registration":url,"checked":day.isoformat(),"start":period[0].isoformat(),"end":period[1].isoformat(),
             "summary":"Акция найдена на сайте организатора. Указан обнаруженный период; сроки регистрации, покупки и итогов требуют сверки.",
             "point":"Автоматическое обнаружение; не проверено редактором.","stages":[]}
+    if rules_url:
+        row["rules"] = rules_url
+    if purchase and purchase[0] >= period[0] and purchase[1] <= period[1]:
+        row.update(buyStart=purchase[0].isoformat(),buyEnd=purchase[1].isoformat())
     if re.search(r"список\s+победителей|результаты\s+розыгрыш|публикация\s+результат",body,re.I):
         row["results"] = url
     if reg and reg[0] <= day <= reg[1] and reg[0] >= period[0] and reg[1] <= period[1]:
@@ -139,7 +178,15 @@ def discover(catalog, previous):
                 raise ValueError("directory empty or changed")
             for link,label in [(link,label) for link,label in links if official_path(link) not in known][:16]:
                 try:
-                    row = card(key,store,link,label,fetch_html(link),day)
+                    html = fetch_html(link)
+                    pdf = rules_pdf_link(html,link)
+                    extracted = ""
+                    if pdf:
+                        try:
+                            extracted = read_pdf(pdf)
+                        except (OSError,ValueError,LookupError,subprocess.SubprocessError):
+                            pass
+                    row = card(key,store,link,label,html,day,extracted,pdf or "")
                     if row:
                         found.append(row)
                 except (OSError,ValueError,LookupError):

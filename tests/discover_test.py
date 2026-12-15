@@ -3,7 +3,7 @@ import pathlib
 import sys
 import unittest
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
-from discover import candidates, dates, card, registration_dates, official_path, purchase_dates
+from discover import candidates, dates, card, registration_dates, official_path, purchase_dates, rules_pdf_link
 class Discovery(unittest.TestCase):
     def test_links(self):
         raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
@@ -17,6 +17,14 @@ class Discovery(unittest.TestCase):
         self.assertIsNone(dates("1 декабря по 10 января 2027"))
         self.assertEqual(registration_dates("Период регистрации чеков - с 09.12.2026 г. по 12.01.2027 г."),(dt.date(2026,12,9),dt.date(2027,1,12)))
         self.assertIsNone(dates("31 февраля 2026 — 1 марта 2026"))
+    def test_pdf_link_and_dates(self):
+        html = '<a href="https://evil.example/rules.pdf">Правила</a><a href="/rules.pdf">Правила акции</a>'
+        self.assertEqual(rules_pdf_link(html,"https://actions.5ka.ru/new"),"https://actions.5ka.ru/rules.pdf")
+        self.assertIsNone(rules_pdf_link('<a href="/winners.pdf">Победители</a>',"https://actions.5ka.ru/new"))
+        row=card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш призов</p>",dt.date(2026,12,16),"Период регистрации чеков: с 00:00 01.12.2026 по 23:59 10.01.2027.","https://actions.5ka.ru/rules.pdf")
+        self.assertEqual(row["regEnd"],"2027-01-10")
+        self.assertEqual(row["rules"],"https://actions.5ka.ru/rules.pdf")
+        self.assertEqual(row["kind"],"Чек")
     def test_official_duplicate(self):
         self.assertEqual(official_path('https://magnit.ru/promo-product/item/?shopCode=123'),official_path('https://magnit.ru/promo-product/item'))
     def test_card(self):

@@ -10,6 +10,7 @@ on:
       - 'scripts/**'
       - 'tests/monitor_test.py'
       - 'tests/discover_test.py'
+      - 'tests/rss_probe_test.py'
       - '.github/workflows/monitor.yml'
 permissions:
   contents: read
@@ -21,6 +22,7 @@ jobs:
       - run: |
           python3 tests/monitor_test.py
           python3 tests/discover_test.py
+          python3 tests/rss_probe_test.py
   live-discovery:
     if: github.event_name == 'push'
     needs: verify
@@ -29,6 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          command -v pdftotext || { sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; }
           PYTHONPATH=scripts python3 - <<'PY'
           import json
           from discover import discover
@@ -39,6 +42,14 @@ jobs:
           if not any(s['status'] == 'ok' for s in result['sources'].values()):
               raise SystemExit('No live directory could be parsed')
           PY
+  rss-diagnostic:
+    if: github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/rss_probe.py
   refresh:
     if: github.ref == 'refs/heads/main' && github.event_name != 'push'
     needs: verify
@@ -52,6 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
+          command -v pdftotext || { sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; }
           git fetch origin refs/heads/monitor-data:refs/remotes/origin/monitor-data
           git worktree add --detach /tmp/priz-monitor origin/monitor-data
           python3 scripts/monitor.py --catalog catalog.json --output /tmp/priz-monitor/monitor.json
