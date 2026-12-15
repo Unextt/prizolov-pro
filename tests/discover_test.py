@@ -49,6 +49,12 @@ class Discovery(unittest.TestCase):
         self.assertIsNone(dates("1 декабря по 10 января 2027"))
         self.assertEqual(registration_dates("Период регистрации чеков - с 09.12.2026 г. по 12.01.2027 г."),(dt.date(2026,12,9),dt.date(2027,1,12)))
         self.assertIsNone(dates("31 февраля 2026 — 1 марта 2026"))
+    def test_combined_registration_period(self):
+        expected=(dt.date(2026,9,1),dt.date(2026,11,30))
+        phrase="Период совершения покупок и регистрации чеков: с 00 часов 01 минуты 1 сентября 2026 г. по 23 часа 59 минут 30 ноября 2026 г."
+        self.assertEqual(registration_dates(phrase),expected)
+        self.assertEqual(registration_dates("Период для регистрации чеков: с 1 сентября 2026 г. по 30 ноября 2026 г."),expected)
+        self.assertIsNone(card("test","Разные сети","https://example.com/promo","", "<p>Розыгрыш. Общий срок проведения акции: 24 августа 2026 г. по 30 декабря 2026 г. "+phrase+"</p>",dt.date(2026,12,16)))
     def test_pdf_link_and_dates(self):
         html = '<a href="https://evil.example/rules.pdf">Правила</a><a href="/rules.pdf">Правила акции</a>'
         self.assertEqual(rules_pdf_link(html,"https://actions.5ka.ru/new"),"https://actions.5ka.ru/rules.pdf")

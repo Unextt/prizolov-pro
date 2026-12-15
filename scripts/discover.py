@@ -127,7 +127,7 @@ def clean_times(text):
 
 def registration_dates(text):
     # Do not confuse overall campaign period or a winner/claim date with registration.
-    m = re.search(r"(?:период|сроки?)\s+(?:(?:приобретения|покупки|совершения\s+покупки)[^:.;]{0,80}\s+и\s+)?регистрации\s+чеков(?:\s+для\s+участия\s+в\s+(?:акции|розыгрышах?))?\s*[:—–-]?\s*(.{0,160})", text,re.I)
+    m = re.search(r"(?:период|сроки?)\s+(?:для\s+)?(?:(?:приобретения|покупки|совершения\s+покуп(?:ок|ки))[^:.;]{0,80}\s+и\s+)?регистрации\s+чеков(?:\s+для\s+участия\s+в\s+(?:акции|розыгрышах?))?\s*[:—–-]?\s*(.{0,160})", text,re.I)
     return dates(clean_times(m.group(1))) if m else None
 
 def purchase_dates(text):
