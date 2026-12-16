@@ -1,4 +1,5 @@
 """Public official-page change checks; store only hashes and timestamps."""
+
 import argparse
 import gzip
 import io
@@ -30,17 +31,31 @@ TIMEOUT = 10
 ROBOTS = {}
 LAST = {}
 
+
 def stamp():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
+
 def safe_url(url):
     p = urllib.parse.urlsplit(url)
-    if any(c.isspace() or ord(c)<32 or c==chr(92) for c in url) or "@" in p.netloc or p.scheme != "https" or not p.hostname or p.username or p.password or p.port not in (None, 443):
+    if (
+        any(c.isspace() or ord(c) < 32 or c == chr(92) for c in url)
+        or "@" in p.netloc
+        or p.scheme != "https"
+        or not p.hostname
+        or p.username
+        or p.password
+        or p.port not in (None, 443)
+    ):
         raise ValueError("not a public HTTPS URL")
     addresses = socket.getaddrinfo(p.hostname, 443, type=socket.SOCK_STREAM)
-    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global or ipaddress.ip_address(a[4][0]).is_multicast for a in addresses):
+    if not addresses or any(
+        not ipaddress.ip_address(a[4][0]).is_global or ipaddress.ip_address(a[4][0]).is_multicast
+        for a in addresses
+    ):
         raise ValueError("non-public address")
     return p
+
 
 class PublicConnection(http.client.HTTPSConnection):
     # Connect to the checked numeric address, retain TLS hostname verification.
@@ -57,9 +72,11 @@ class PublicConnection(http.client.HTTPSConnection):
             return
         raise OSError("no public connection")
 
+
 class PublicHandler(urllib.request.HTTPSHandler):
     def https_open(self, req):
         return self.do_open(PublicConnection, req)
+
 
 class SameHostRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -73,6 +90,7 @@ class SameHostRedirect(urllib.request.HTTPRedirectHandler):
                 raise ValueError("robots denied")
             time.sleep(delay)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
+
 
 def download(url, delay=2):
     host = safe_url(url).hostname
@@ -90,6 +108,7 @@ def download(url, delay=2):
                 CACHE.popitem(last=False)
         return data
 
+
 def request(url, delay=2):
     host = safe_url(url).hostname
     wait = delay - (time.monotonic() - LAST.get(host, -10000))
@@ -97,17 +116,20 @@ def request(url, delay=2):
         time.sleep(wait)
     LAST[host] = time.monotonic()
     op = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicHandler(), SameHostRedirect())
-    req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "text/html,application/pdf,text/plain;q=0.9,*/*;q=0.1"})
+    req = urllib.request.Request(
+        url, headers={"User-Agent": AGENT, "Accept": "text/html,application/pdf,text/plain;q=0.9,*/*;q=0.1"}
+    )
     with op.open(req, timeout=TIMEOUT) as resp:
         data = resp.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise ValueError("document too large")
         if data.startswith(b"\x1f\x8b"):
             with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
-                data = stream.read(MAX_BYTES+1)
-        if not data or len(data)>MAX_BYTES:
+                data = stream.read(MAX_BYTES + 1)
+        if not data or len(data) > MAX_BYTES:
             raise ValueError("bad length")
         return data, resp.headers.get_content_type(), resp.headers.get_content_charset()
+
 
 def permission(url):
     p = safe_url(url)
@@ -134,23 +156,29 @@ def permission(url):
         delay = max(delay, rate.seconds / rate.requests)
     return r.can_fetch("PrizolovPRO", url) and delay <= 30, max(2, delay)
 
+
 class TextOnly(html.parser.HTMLParser):
     SKIP = {"script", "style", "noscript", "svg", "template"}
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.hidden = []
         self.parts = []
+
     def handle_starttag(self, tag, attrs):
         if tag in self.SKIP:
             self.hidden.append(tag)
+
     def handle_endtag(self, tag):
         if self.hidden and self.hidden[-1] == tag:
             self.hidden.pop()
+
     def handle_data(self, data):
         if not self.hidden:
             s = " ".join(data.split())
             if s:
                 self.parts.append(s)
+
 
 def fingerprint(raw, mime, charset=None):
     if raw.startswith(b"%PDF-") or mime == "application/pdf":
@@ -171,11 +199,16 @@ def fingerprint(raw, mime, charset=None):
         raise ValueError("unsupported format")
     return hashlib.sha256(body).hexdigest()
 
+
 def observation(prior, url, kind, when, status, digest=None):
     old = prior if prior.get("url") == url else {}
     row = {
-        "url": url, "kind": kind, "checkedAt": when, "status": status,
-        "digest": old.get("digest", ""), "changedAt": old.get("changedAt", ""),
+        "url": url,
+        "kind": kind,
+        "checkedAt": when,
+        "status": status,
+        "digest": old.get("digest", ""),
+        "changedAt": old.get("changedAt", ""),
         "lastSuccess": old.get("lastSuccess", ""),
     }
     if status == "ok" and digest:
@@ -185,10 +218,12 @@ def observation(prior, url, kind, when, status, digest=None):
         row["lastSuccess"] = when
     return row
 
+
 def run(catalog, previous):
     when = stamp()
     out = {}
     seen = previous.get("entries", {})
+
     def check(item):
         # Keep checking existing campaigns until the declared overall end.
         # If overall end is unknown, allow a conservative 90-day post-registration window.
@@ -217,9 +252,11 @@ def run(catalog, previous):
                 print(f"{key}: unavailable ({type(err).__name__})")
             out[key] = observation(seen.get(key, {}), url, kind, when, status, digest)
             print(f"{key}: {status}")
+
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(check, catalog["items"]))
     return {"version": 1, "updated": when, "entries": out}
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -229,11 +266,13 @@ def main():
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
     previous = json.loads(args.output.read_text(encoding="utf-8")) if args.output.exists() else {}
     from discover import discover
+
     discovery = discover(catalog, previous)
-    discovered = {x["id"]:x for x in discovery.get("tracked",[]) + discovery["items"]}
+    discovered = {x["id"]: x for x in discovery.get("tracked", []) + discovery["items"]}
     data = run({**catalog, "items": catalog["items"] + list(discovered.values())}, previous)
     data["discovery"] = discovery
     args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
 
 if __name__ == "__main__":
     main()

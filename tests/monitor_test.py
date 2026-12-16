@@ -24,5 +24,16 @@ class Monitoring(unittest.TestCase):
         e = observation(d, "https://example.com/new", "rules", "2026-12-17T00:00:00Z", "ok", "c")
         self.assertEqual(e["changedAt"], "")
 
+    def test_public_only(self):
+        from monitor import safe_url
+        from unittest.mock import patch
+        for ip in ("127.0.0.1","::1","10.0.0.1","169.254.169.254","224.0.0.1"):
+            with patch("monitor.socket.getaddrinfo",return_value=[(0,0,0,"",(ip,443))]):
+                with self.assertRaises(ValueError):
+                    safe_url("https://example.org/")
+        for url in ("http://example.org/","https://user@example.org/","https://example.org:8080/"):
+            with self.assertRaises(ValueError):
+                safe_url(url)
+
 if __name__ == "__main__":
     unittest.main()

@@ -57,11 +57,11 @@ let data,
   working = false,
   fetching = false,
   ready = false
-const officialPath = url => { try { const u = new URL(url); return u.hostname.toLowerCase() + u.pathname.replace(/\/+$/, '') } catch { return '' } }
+const officialPath = url => { try { const u = new URL(url); return u.hostname.toLowerCase().replace(/^www\./,'') + u.pathname.replace(/\/+$/, '') + '?' + new URLSearchParams([...u.searchParams].filter(([k])=>!/^(utm_|yclid|gclid|fbclid|shopcode|erid|ref$)/i.test(k)).sort()).toString() } catch { return '' } }
 const catalog = () => {
   const verified = feed.catalog?.items || []
   const seen = new Set(verified.flatMap(a => [a.source,a.site,a.registration,a.rules]).filter(Boolean).map(officialPath))
-  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && a.end >= today(a.zone) && (!(a.regEnd || a.buyEnd) || (a.regEnd || a.buyEnd) >= today(a.zone)) && a.site && !seen.has(officialPath(a.site)))
+  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && (!a.start || a.start <= today(a.zone)) && a.end >= today(a.zone) && (!(a.regEnd || a.buyEnd) || (a.regEnd || a.buyEnd) >= today(a.zone)) && a.site && !seen.has(officialPath(a.site)))
   return [...verified, ...found]
 }
 const personal = (id) => data.items.find((x) => x.id === id)
@@ -258,12 +258,12 @@ function sourceHealth() {
   const reasons = {robots:'Ограничение robots.txt',timeout:'Сайт не ответил вовремя',network:'Сетевая ошибка','no-links':'Подходящие ссылки не найдены','invalid-xml':'Ошибка карты сайта','invalid-response':'Не удалось разобрать ответ','fetch-error':'Ошибка загрузки'}
   return Object.entries(sources).map(([k,s])=>{
     const reason = reasons[s.reason] || (/^http-[0-9]{3}$/.test(s.reason||'') ? s.reason.toUpperCase() : '')
-    return '<div class="line"><strong>'+esc(names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small>'+ (reason?'<small>'+esc(reason)+'</small>':'')+(Number.isInteger(s.scanned)&&Number.isInteger(s.candidates)?'<small>Проверено '+esc(String(s.scanned))+' из '+esc(String(s.candidates))+' кандидатов за обход</small>':'')+'<small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>'
+    return '<div class="line"><strong>'+esc(s.name||names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small>'+ (reason?'<small>'+esc(reason)+'</small>':'')+(Number.isInteger(s.scanned)&&Number.isInteger(s.candidates)?'<small>Проверено '+esc(String(s.scanned))+' из '+esc(String(s.candidates))+' кандидатов за обход</small>':'')+'<small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>'
   }).join('') || empty('Автопоиск ещё не проверялся')
 }
 function feedInfo() {
   const stale = feed.catalog && gap(today(), feed.catalog.updated) > 7
-  return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.monitor?.discovery ? '<p>Автопоиск: ' + Object.values(feed.monitor.discovery.sources).filter(s=>s.status==='ok').length + ' из ' + Object.keys(feed.monitor.discovery.sources).length + ' источников доступны · найдено ' + feed.monitor.discovery.items.length + '. Неизвестные сроки сверяйте у организатора.</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
+  return `<div class="info">${feed.log[0]?.ok === false ? '<p class="danger">Не удалось загрузить каталог. Сохранённые данные доступны.</p>' : ''}${feed.monitor?.discovery ? '<p>Автопоиск · ' + fmt(feed.monitor.discovery.updated) + ' · актуальных акций ' + catalog().filter(a=>a.id.startsWith('auto-')).length + '</p>' : ''}${feed.catalog ? 'Подборка от ' + fmt(feed.catalog.updated) + '. ' + (stale ? '<b>Данные могли устареть. Сверьте правила.</b>' : 'Условия уточняйте у организатора.') : ''}</div>`
 }
 const fNames = {
   store: 'Сеть',
@@ -273,7 +273,7 @@ const fNames = {
   status: 'Стадия',
   category: 'Призы',
 }
-const participationEnd = a => a.regEnd || a.buyEnd || ''
+const participationEnd = a => a.regEnd || a.buyEnd || (a.id.startsWith('auto-') ? a.end : '')
 const remaining = a => participationEnd(a) ? gap(participationEnd(a), today(a.zone)) : Infinity
 function results() {
   const list = (tab === 2 ? data.items : all()).filter((a) => {
@@ -360,7 +360,7 @@ function profile() {
  ${head('Напоминания')}<form id="settings" class="panel">${field('intervals', 'За сколько дней до конца регистрации', data.intervals.join(', '), 'text', '7, 3, 1')}<p class="muted">До 10 чисел через запятую. В день окончания напомним всегда. Напоминания видны в открытом приложении.</p><button class="soft">Сохранить</button></form></section>
  <section>${head('Данные на устройстве')}<div class="panel"><p>Копия JSON содержит личные сведения. Храните её в безопасном месте. Очистка данных браузера может удалить записи.</p><div class="actions">${btn('backup', 'Скачать JSON', 'primary')}${btn('restore', 'Импорт', 'soft')}</div><input hidden type="file" id="file" accept=".json,application/json">${btn('erase', 'Удалить мои данные', 'text danger')}</div>
  ${head('Каталог', btn('sync', icon('refresh', 17) + 'Обновить', 'text'))}<div class="panel">${feedInfo()}<p>Загружен успешно — ${feed.success ? dateLocal(feed.success) : 'ещё не загружен'}</p><small>Каталог обновляется из общей базы. ${feed.monitor?.updated ? 'Проверка официальных источников: ' + esc(dateLocal(feed.monitor.updated)) + '. Доступных проверок: ' + Object.values(feed.monitor.entries).filter(e => e.status === 'ok').length + '. Остальные требуют ручной сверки.' : 'Автоматических проверок источников пока нет.'}</small>${block('Для разработчика', btn('sourceHealth','Диагностика автопоиска','text'))}${block('Журнал загрузок', feed.log.map((l) => '<p>' + dateLocal(l.at) + ' · ' + (l.ok ? 'Акций — ' + l.count : 'Ошибка') + '</p>').join(''))}</div>
- <p class="muted">Призолов PRO · 0.3.1 · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
+ <p class="muted">Призолов PRO · 0.4 · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
 }
 let formType = '',
   childId = '',
@@ -414,7 +414,7 @@ function details(id) {
     a.title,
     `<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
  ${delta}${monitorInfo}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
- <div class="summary"><b>${due(a)}</b><small>Вся акция до · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
+ <div class="summary"><b>${due(a)}</b><small>${a.id.startsWith('auto-') ? 'Период участия до' : 'Вся акция до'} · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
  <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${!mine ? btn('quickReceipt', '+1 чек', 'soft', id) : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
  <div class="actions">${Object.entries(links)

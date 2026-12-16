@@ -104,7 +104,7 @@ async function refreshMonitor(old) {
     if (old?.updated && (!m.updated || Date.parse(m.updated) < Date.parse(old.updated))) return old
     let discovery = old?.discovery
     try {
-      if (m.discovery && Array.isArray(m.discovery.items) && m.discovery.items.length <= 100) {
+      if (m.discovery && Array.isArray(m.discovery.items) && m.discovery.items.length <= 200) {
         if (m.discovery.items.length) catalog({version:1,updated:m.discovery.updated,items:m.discovery.items})
         discovery = {updated:m.discovery.updated,items:m.discovery.items,sources:m.discovery.sources || {}}
       }

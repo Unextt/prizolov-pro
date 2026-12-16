@@ -83,6 +83,12 @@ export const stageRow = (s) =>
 export function due(a) {
   if (a.regStart && a.regStart > today(a.zone))
     return 'Регистрация с ' + fmt(a.regStart, false)
+  if (a.buyEnd && a.buyEnd < today(a.zone) && a.regEnd && a.regEnd >= today(a.zone))
+    return 'Покупки завершены · регистрация до ' + fmt(a.regEnd, false)
+  if (!a.regEnd && a.buyEnd && a.buyEnd >= today(a.zone))
+    return 'Покупки до ' + fmt(a.buyEnd, false)
+  if (!a.regEnd && a.end && a.id?.startsWith('auto-'))
+    return (a.end < today(a.zone) ? 'Участие завершено' : 'Участие до ' + fmt(a.end, false))
   if (!a.regEnd) return 'Срок регистрации неизвестен'
   const d = gap(a.regEnd, today(a.zone))
   return d < 0

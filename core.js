@@ -350,8 +350,9 @@ export function tasks(data, now = new Date()) {
           add('result' + s.id, shift(s.draw, 1), 'Проверить итоги (напоминание)', 'result', stage)
       }
     }
-    if ([states[2], states[3]].includes(a.status) && a.regEnd && !a.stages.some(s => s.draw || s.result))
-      add('resultFallback', shift(a.regEnd, 1), 'Уточнить дату итогов (напоминание)', 'result')
+    const followUp = a.regEnd || (a.id.startsWith('auto-') && a.end)
+    if ([states[2], states[3]].includes(a.status) && followUp && !a.stages.some(s => s.draw || s.result))
+      add('resultFallback', shift(followUp, 1), 'Уточнить дату итогов (напоминание)', 'result')
     if (a.status === states[4] || a.prizes.some((p) => p.state !== 'Получен')) {
       add('docs', a.docs, dates.docs)
       add('claim', a.claim, dates.claim)
