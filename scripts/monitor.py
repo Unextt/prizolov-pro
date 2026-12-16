@@ -1,5 +1,16 @@
 """Public official-page change checks; store only hashes and timestamps."""
 import argparse
+import gzip
+import io
+import threading
+import http.client
+from collections import defaultdict, OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+
+LOCKS = defaultdict(threading.RLock)
+CACHE = OrderedDict()
+GUARD = threading.Lock()
+COUNTS = defaultdict(int)
 import datetime as dt
 import hashlib
 import html.parser
@@ -13,9 +24,9 @@ import urllib.parse
 import urllib.request
 import urllib.robotparser
 
-AGENT = "PrizolovPRO/0.2"
+AGENT = "PrizolovPRO/0.4"
 MAX_BYTES = 8_000_000
-TIMEOUT = 15
+TIMEOUT = 10
 ROBOTS = {}
 LAST = {}
 
@@ -24,12 +35,31 @@ def stamp():
 
 def safe_url(url):
     p = urllib.parse.urlsplit(url)
-    if p.scheme != "https" or not p.hostname or p.username or p.password or p.port not in (None, 443):
+    if any(c.isspace() or ord(c)<32 or c==chr(92) for c in url) or "@" in p.netloc or p.scheme != "https" or not p.hostname or p.username or p.password or p.port not in (None, 443):
         raise ValueError("not a public HTTPS URL")
     addresses = socket.getaddrinfo(p.hostname, 443, type=socket.SOCK_STREAM)
-    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
+    if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global or ipaddress.ip_address(a[4][0]).is_multicast for a in addresses):
         raise ValueError("non-public address")
     return p
+
+class PublicConnection(http.client.HTTPSConnection):
+    # Connect to the checked numeric address, retain TLS hostname verification.
+    def connect(self):
+        for info in socket.getaddrinfo(self.host, self.port, type=socket.SOCK_STREAM):
+            addr = ipaddress.ip_address(info[4][0])
+            if not addr.is_global or addr.is_multicast:
+                raise ValueError("private address")
+            try:
+                self.sock = socket.create_connection((str(addr), self.port), self.timeout)
+            except OSError:
+                continue
+            self.sock = self._context.wrap_socket(self.sock, server_hostname=self.host)
+            return
+        raise OSError("no public connection")
+
+class PublicHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(PublicConnection, req)
 
 class SameHostRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -37,20 +67,46 @@ class SameHostRedirect(urllib.request.HTTPRedirectHandler):
         new = safe_url(newurl)
         if old.hostname != new.hostname:
             raise ValueError("cross-host redirect")
+        if old.path != "/robots.txt":
+            allowed, delay = permission(newurl)
+            if not allowed:
+                raise ValueError("robots denied")
+            time.sleep(delay)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 def download(url, delay=2):
+    host = safe_url(url).hostname
+    with LOCKS[host]:
+        with GUARD:
+            if url in CACHE:
+                return CACHE[url]
+            if COUNTS[host] >= 40 or sum(COUNTS.values()) >= 420:
+                raise ValueError("request limit")
+            COUNTS[host] += 1
+        data = request(url, delay)
+        with GUARD:
+            CACHE[url] = data
+            while sum(len(v[0]) for v in CACHE.values()) > 48_000_000:
+                CACHE.popitem(last=False)
+        return data
+
+def request(url, delay=2):
     host = safe_url(url).hostname
     wait = delay - (time.monotonic() - LAST.get(host, -10000))
     if wait > 0:
         time.sleep(wait)
     LAST[host] = time.monotonic()
-    op = urllib.request.build_opener(SameHostRedirect())
+    op = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicHandler(), SameHostRedirect())
     req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "text/html,application/pdf,text/plain;q=0.9,*/*;q=0.1"})
     with op.open(req, timeout=TIMEOUT) as resp:
         data = resp.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise ValueError("document too large")
+        if data.startswith(b"\x1f\x8b"):
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+                data = stream.read(MAX_BYTES+1)
+        if not data or len(data)>MAX_BYTES:
+            raise ValueError("bad length")
         return data, resp.headers.get_content_type(), resp.headers.get_content_charset()
 
 def permission(url):
@@ -133,7 +189,7 @@ def run(catalog, previous):
     when = stamp()
     out = {}
     seen = previous.get("entries", {})
-    for item in catalog["items"]:
+    def check(item):
         # Keep checking existing campaigns until the declared overall end.
         # If overall end is unknown, allow a conservative 90-day post-registration window.
         end = item.get("end")
@@ -142,7 +198,7 @@ def run(catalog, previous):
         if end and item["id"].startswith("auto-"):
             end = (dt.date.fromisoformat(end) + dt.timedelta(days=90)).isoformat()
         if end and end < dt.date.today().isoformat():
-            continue
+            return
         for kind in ("rules", "results"):
             url = item.get(kind)
             if not url:
@@ -157,10 +213,12 @@ def run(catalog, previous):
                     status = "ok"
                 else:
                     status = "blocked"
-            except (OSError, ValueError, UnicodeError, LookupError) as err:
+            except (OSError, ValueError, EOFError, http.client.HTTPException, LookupError) as err:
                 print(f"{key}: unavailable ({type(err).__name__})")
             out[key] = observation(seen.get(key, {}), url, kind, when, status, digest)
             print(f"{key}: {status}")
+    with ThreadPoolExecutor(5) as pool:
+        list(pool.map(check, catalog["items"]))
     return {"version": 1, "updated": when, "entries": out}
 
 def main():

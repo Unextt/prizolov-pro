@@ -89,5 +89,19 @@ class Discovery(unittest.TestCase):
         self.assertIsNone(card("5ka","Пятёрочка","https://actions.5ka.ru/new","1 декабря 2026 — 10 января 2027","<p>Розыгрыш</p>",dt.date(2027,2,1)))
         self.assertEqual(purchase_dates("Период совершения покупки с 01 октября по 30 ноября 2026 г."),(dt.date(2026,10,1),dt.date(2026,11,30)))
         self.assertIsNone(card("5ka","Пятёрочка","https://actions.5ka.ru/old","1 октября — 13 декабря","<p>Розыгрыш. Общий срок проведения акции с 01 октября по 30 декабря 2026 г. Период совершения покупки с 01 октября по 30 ноября 2026 г.</p>",dt.date(2026,12,16)))
+    def test_registration_only_and_dedup(self):
+        from discover import duplicate
+        html="<title>Акция</title>Розыгрыш. Период покупки: 01.12.2026 — 10.12.2026. Чеки принимаются с 01.12.2026 по 17.12.2026."
+        a=card("test","Сеть","https://example.com/one","",html,dt.date(2026,12,16))
+        self.assertEqual((a["buyEnd"],a["regEnd"]),("2026-12-10","2026-12-17"))
+        self.assertTrue(duplicate(a,dict(a,site=a["site"]+"/?utm_source=x")))
+        self.assertFalse(duplicate(a,dict(a,site="https://example.com/two",end="2026-12-20")))
+        self.assertIsNone(card("test","Сеть",a["site"],"",html,dt.date(2026,12,18)))
+        self.assertIsNone(registration_dates("Регистрация чеков. Публикация результатов 01.12.2026 — 10.12.2026."))
+    def test_structured(self):
+        from discover import structured
+        self.assertEqual(list(structured(b'<feed><entry><link href="/a"/><title>A</title></entry></feed>',"atom",{})),[("/a","A")])
+        self.assertEqual(list(structured(b'{"itemListElement":[{"item":{"url":"/a","name":"A"}}]}',"json",{})),[("/a","A")])
+        self.assertEqual(list(structured(b'{"rows":[{"href":"/b"}]}',"api",{"itemsPath":["rows"],"urlField":"href"})),[("/b","")])
 if __name__=="__main__":
     unittest.main()

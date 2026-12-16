@@ -1,0 +1,320 @@
+[
+  {
+    "id": "nado",
+    "store": "",
+    "url": "https://promo-nado.ru/actions",
+    "pattern": "/[a-zA-Z0-9_-]+/?",
+    "type": "html",
+    "brand": "Арнест ЮниРусь"
+  },
+  {
+    "id": "fix-specials",
+    "store": "Fix Price",
+    "url": "https://fix-price.com/specials",
+    "pattern": "/specials/[0-9]+/?",
+    "type": "html"
+  },
+  {
+    "id": "dobry",
+    "store": "",
+    "url": "https://dobrycola-promo.ru/",
+    "pattern": "/(?:5ka|magnit|lenta|spar|dixy)/?",
+    "type": "html",
+    "brand": "Добрый"
+  },
+  {
+    "id": "5ka",
+    "store": "Пятёрочка",
+    "url": "https://actions.5ka.ru/",
+    "pattern": "/[a-zA-Z0-9_-]+/?",
+    "type": "html"
+  },
+  {
+    "id": "fix",
+    "store": "Fix Price",
+    "url": "https://fix-price.com/rules",
+    "pattern": "/doc/[a-zA-Z0-9_-]+/?",
+    "type": "html",
+    "limit": 5
+  },
+  {
+    "id": "magnit",
+    "store": "Магнит",
+    "url": "https://magnit.ru/promo-catalog",
+    "pattern": "/(?:promo-product|anons|popular)/[a-zA-Z0-9_-]+/?",
+    "type": "html",
+    "match": "приз|выигр|розыгрыш|новогод|разыгр",
+    "limit": 5
+  },
+  {
+    "id": "lenta",
+    "store": "Лента",
+    "url": "https://lenta.com/action/",
+    "pattern": "/(?:action/detail/\\d+|landings/[a-zA-Z0-9_-]+)/?",
+    "type": "html"
+  },
+  {
+    "id": "perekrestok",
+    "store": "Перекрёсток",
+    "url": "https://www.perekrestok.ru/promotions",
+    "pattern": "/promotions/[a-zA-Z0-9_-]+/?",
+    "type": "html"
+  },
+  {
+    "id": "dixy-map",
+    "store": "Дикси",
+    "url": "https://dixy.ru/sitemap.xml",
+    "pattern": "/(?:promo|promotions|actions|akcii|aktsii)/[^/]+/?",
+    "type": "sitemap"
+  },
+  {
+    "id": "spar",
+    "store": "SPAR",
+    "url": "https://promo-myspar.ru/",
+    "type": "html",
+    "limit": 10,
+    "pattern": "/[a-z0-9-]+/?"
+  },
+  {
+    "id": "cg",
+    "store": "",
+    "url": "https://chernogolovka.com/actions/",
+    "type": "html",
+    "brand": "Черноголовка",
+    "limit": 4,
+    "pattern": "/actions/\\d+/"
+  },
+  {
+    "id": "gala",
+    "store": "Галамарт",
+    "url": "https://galamart.ru/offers/",
+    "type": "html",
+    "pattern": "/offers/[^/]+/",
+    "match": "rozygrysh|vyigr|приз|розыгрыш"
+  },
+  {
+    "id": "semi",
+    "store": "Семишагофф",
+    "url": "https://semishagoff.org/sales/",
+    "type": "html",
+    "limit": 4,
+    "pattern": "/sales/[^/]+/",
+    "match": "призы|выигр|розыгрыш|призов"
+  },
+  {
+    "id": "pod",
+    "store": "Подружка",
+    "url": "https://www.podrygka.ru/actions/",
+    "type": "html",
+    "pattern": "/actions/[^/]+/",
+    "match": "приз|разыгр|розыгр|выигр"
+  },
+  {
+    "id": "hoch",
+    "store": "",
+    "url": "https://hochland.ru/promotions/",
+    "type": "html",
+    "brand": "Hochland",
+    "pattern": "/promotions/[^/]+/"
+  },
+  {
+    "id": "smile",
+    "store": "Улыбка радуги",
+    "url": "https://www.r-ulybka.ru/",
+    "type": "html",
+    "pattern": "/news/\\d+/",
+    "match": "розыгр|призы|выигр"
+  },
+  {
+    "id": "aura",
+    "store": "ТРЦ Аура",
+    "url": "https://aura.planeta-mall.ru/promo-offers",
+    "type": "html",
+    "region": "Новосибирск",
+    "pattern": "/promo-offers/\\d+",
+    "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков",
+    "zone": "Asia/Novosibirsk"
+  },
+  {
+    "id": "nkz",
+    "store": "ТРЦ Планета",
+    "url": "https://nkz.planeta-mall.ru/promo-offers",
+    "type": "html",
+    "region": "Новокузнецк",
+    "pattern": "/promo-offers/\\d+",
+    "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков",
+    "zone": "Asia/Krasnoyarsk"
+  },
+  {
+    "id": "krs",
+    "store": "ТРЦ Планета",
+    "url": "https://krs.planeta-mall.ru/promo-offers",
+    "type": "html",
+    "region": "Красноярск",
+    "pattern": "/promo-offers/\\d+",
+    "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков",
+    "zone": "Asia/Krasnoyarsk"
+  },
+  {
+    "id": "ufa",
+    "store": "ТРЦ Планета",
+    "url": "https://ufa.planeta-mall.ru/promo-offers",
+    "type": "html",
+    "region": "Уфа",
+    "pattern": "/promo-offers/\\d+",
+    "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков"
+  },
+  {
+    "id": "afi",
+    "store": "Афимолл",
+    "url": "https://afimall.ru/events/",
+    "type": "html",
+    "region": "Москва",
+    "limit": 5,
+    "pattern": "/(?:ny\\d+|events/rozygrysh[^/]*)/?"
+  },
+  {
+    "id": "butovo",
+    "store": "Бутово Молл",
+    "url": "https://www.butovomall.ru/events/",
+    "type": "html",
+    "region": "Москва",
+    "pattern": "/events/[^/]+/",
+    "match": "розыгр|выигр"
+  },
+  {
+    "id": "element",
+    "store": "",
+    "url": "https://my-element.ru/",
+    "type": "page",
+    "brand": "MY ELEMENT"
+  },
+  {
+    "id": "sushi",
+    "store": "ПроСуши",
+    "url": "https://winprize.prosushi.ru/",
+    "type": "page"
+  },
+  {
+    "id": "family",
+    "store": "Семья",
+    "url": "https://7yamag.ru/promo",
+    "type": "page",
+    "rules": "https://7yamag.ru/pravilapromo",
+    "zone": "Europe/Moscow"
+  },
+  {
+    "id": "ambar",
+    "store": "Народный амбар",
+    "url": "https://xn--80aaadmznsmjog.xn--p1ai/",
+    "type": "page"
+  },
+  {
+    "id": "kinder",
+    "store": "",
+    "url": "https://xn--g1abudbd5g.xn--d1achhqu.xn--p1ai/",
+    "type": "page",
+    "brand": "Kinder"
+  },
+  {
+    "id": "lotos",
+    "store": "Лотос Plaza",
+    "url": "https://www.lotosplazaptz.ru/about/events/meropriyatiya/darim-podarki/",
+    "type": "page",
+    "region": "Петрозаводск"
+  },
+  {
+    "id": "oblaka",
+    "store": "Облака Сити",
+    "url": "https://oblaka-tc.ru/bolshaya-akcziya-%C2%ABxvatuchka%C2%BB",
+    "type": "page"
+  },
+  {
+    "id": "pushkino",
+    "store": "Пушкино Парк",
+    "url": "https://promo.pushkinopark.ru/",
+    "type": "page",
+    "region": "Пушкино"
+  },
+  {
+    "id": "eco",
+    "store": "ЭкоПарк",
+    "url": "https://ecopark.spb.ru/parnas/news/news/new-year-2027/",
+    "type": "page"
+  },
+  {
+    "id": "gallery",
+    "store": "Галерея",
+    "url": "https://www.galeria.spb.ru/ny27",
+    "type": "page",
+    "region": "Санкт-Петербург"
+  },
+  {
+    "id": "fest",
+    "store": "ТРЦ Фестиваль",
+    "url": "https://xn--80aaafhivvfv9adje1a9k.xn--p1ai/festival-chudesnykh-podarkov/",
+    "type": "page"
+  },
+  {
+    "id": "dekor",
+    "store": "Декоратор",
+    "url": "https://tcdekorator.ru/r300/",
+    "type": "page"
+  },
+  {
+    "id": "karo",
+    "store": "КАРО",
+    "url": "https://karofilm.ru/news/740",
+    "type": "page"
+  },
+  {
+    "id": "fuji",
+    "store": "Фудзи",
+    "url": "https://fuji.ru/novokujbyshevsk/november-raffle-rules",
+    "type": "page",
+    "zone": "Europe/Samara",
+    "region": "Новокуйбышевск"
+  },
+  {
+    "id": "tsum",
+    "store": "ТРЦ ЦУМ",
+    "url": "https://xn--l1ahffoa.xn--p1ai/ruls_new_year",
+    "type": "page"
+  },
+  {
+    "id": "n1",
+    "store": "Торговый парк №1",
+    "url": "https://n1park.ru/news/bolshoy-rozygrysh-podarkov-v-torgovom-parke-n1/",
+    "type": "page"
+  },
+  {
+    "id": "mega",
+    "store": "МЕГА",
+    "url": "https://megatrc.ru/new-year-promo/",
+    "type": "page",
+    "zone": "Asia/Yakutsk",
+    "region": "Благовещенск"
+  },
+  {
+    "id": "happy",
+    "store": "ТРЦ Счастье",
+    "url": "https://trc-schastye.ru/tpost/538yhzvn21-aktsiya-prazdnik-schastya",
+    "type": "page"
+  },
+  {
+    "id": "bekker",
+    "store": "BekkerJoy",
+    "url": "https://bekkerjoy.ru/promo",
+    "type": "html",
+    "pattern": "/[a-z0-9_-]+",
+    "match": "подарков|выигр|розыгрыш",
+    "limit": 4
+  },
+  {
+    "id": "gurman",
+    "store": "Мясной Гурман",
+    "url": "https://shopgurman.ru/iphonezakolbasu/",
+    "type": "page",
+    "rules": "https://shopgurman.ru/iphonezakolbasu/rules.html"
+  }
+]
