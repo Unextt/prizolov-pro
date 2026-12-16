@@ -398,5 +398,38 @@
     "store": "Мегахенд",
     "limit": 5,
     "context": "назад к акциям"
+  },
+  {
+    "id": "lenta-season",
+    "store": "Лента",
+    "url": "https://lenta.com/landings/new-year2027/",
+    "type": "html",
+    "pattern": "/landings/[^/]+/?",
+    "match": "розыгрыш|выигр|приз"
+  },
+  {
+    "id": "lenta-felix",
+    "store": "Лента",
+    "url": "https://lenta.com/landings/felix/",
+    "type": "page"
+  },
+  {
+    "id": "lenta-toxis",
+    "store": "Лента",
+    "url": "https://lenta.com/landings/toxis/",
+    "type": "page",
+    "region": "Москва и Московская область"
+  },
+  {
+    "id": "perek-x5",
+    "store": "Перекрёсток",
+    "url": "https://x5club.ru/perekpromo",
+    "type": "page"
+  },
+  {
+    "id": "perek-danissimo",
+    "store": "Перекрёсток",
+    "url": "https://x5club.ru/danissimo_sparkle",
+    "type": "page"
   }
 ]
