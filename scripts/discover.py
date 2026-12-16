@@ -13,6 +13,8 @@ from monitor import permission, download, TextOnly, stamp
 MONTHS = dict(zip("января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split(), range(1,13)))
 MONTH = "|".join(MONTHS)
 DIRECTORIES = [
+    ("nado", "Промонадо", "https://promo-nado.ru/actions", r"/[a-zA-Z0-9_-]+/?"),
+    ("fix-specials", "Fix Price", "https://fix-price.com/specials", r"/specials/\d+/?"),
     ("dobry", "Разные сети", "https://dobrycola-promo.ru/", r"/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)?/?"),
     ("5ka", "Пятёрочка", "https://actions.5ka.ru/", r"/[a-zA-Z0-9_-]+/?"),
     ("fix", "Fix Price", "https://fix-price.com/rules", r"/doc/[a-zA-Z0-9_-]+/?"),
@@ -153,7 +155,7 @@ def candidates(raw, url, path_pattern, key):
         p = urllib.parse.urlsplit(urllib.parse.urljoin(url,href))
         if p.scheme != "https" or p.netloc != urllib.parse.urlsplit(url).netloc or not re.fullmatch(path_pattern,p.path):
             continue
-        if key in ("fix","lenta","perekrestok") and not re.search(r"розыгрыш|приз|чек|выигр|подар", label, re.I):
+        if key in ("fix","lenta","perekrestok","nado") and not re.search(r"розыгрыш|приз|чек|выигр|подар|стимулирующ|участвовать", label, re.I):
             continue
         clean = urllib.parse.urlunsplit(("https",p.netloc,p.path.rstrip("/"),"",""))
         if clean not in seen:
@@ -207,18 +209,25 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
         return None
     if reg and not reg[0] <= day <= reg[1]:
         return None
-    period = dates(label) or reg or purchase or dates(body) or dates(rules_text)
+    period = reg or purchase or dates(label) or dates(body) or dates(rules_text)
     if not period or not period[0] <= day <= period[1]:
         return None
     slug = urllib.parse.urlsplit(url).path.rstrip("/").split("/")[-1]
     ident = "auto-" + hashlib.sha256(url.encode()).hexdigest()[:20]
-    row = {"id":ident,"title":store+" · "+slug.replace("-"," ")[:95],"store":store,"region":"Россия",
+    title_match = re.search(r"<title[^>]*>([^<]{2,180})</title>",html,re.I)
+    from html import unescape
+    title = " ".join(unescape(title_match[1]).split()) if title_match else ""
+    if not title or title.lower() in ("главная","акции","fix price"):
+        title = store+" · "+slug.replace("-"," ")[:95]
+    row = {"id":ident,"title":title[:120],"store":store,"region":"Россия",
             "kind":"Найдена автоматически","zone":"Europe/Moscow","site":url,"source":url,
             "registration":url,"checked":day.isoformat(),"start":period[0].isoformat(),"end":period[1].isoformat(),
             "summary":"Акция найдена на сайте организатора. Указан обнаруженный период; сроки регистрации, покупки и итогов требуют сверки.",
             "point":"Автоматическое обнаружение; не проверено редактором.","stages":[]}
     if rules_url:
         row["rules"] = rules_url
+    if re.search(r"регистрируйте\s+чек|зарегистрируйте\s+чек|регистраци[яию]\s+чек",body+" "+rules_text,re.I):
+        row["kind"] = "Чек"
     if purchase and purchase[0] >= period[0] and purchase[1] <= period[1]:
         row.update(buyStart=purchase[0].isoformat(),buyEnd=purchase[1].isoformat())
     if re.search(r"список\s+победителей|результаты\s+розыгрыш|публикация\s+результат",body,re.I):
@@ -295,7 +304,9 @@ def discover(catalog, previous):
             found = [x for x in old.get("items",[]) if x.get("store")==store and still_active(x,day.isoformat())]
             sources[key] = {"status":"unavailable","reason":error_code(exc),"count":len(found),"checkedAt":stamp(),"cursor":old.get("sources",{}).get(key,{}).get("cursor",0)}
         rows.extend(x for x in found if official_path(x["site"]) not in known)
-    items = list({x["id"]:x for x in rows if still_active(x,day.isoformat())}.values())
+    items = list({official_path(x["site"]):x for x in rows if still_active(x,day.isoformat())}.values())
+    items.sort(key=lambda x:(x.get("kind")!="Чек",x.get("regEnd") or x["end"],x["id"]))
+    items=items[:100]
     # Keep previously public result URLs on the watch list for 90 days after the
     # last observed campaign period, without showing them as new opportunities.
     cutoff = (day - dt.timedelta(days=90)).isoformat()

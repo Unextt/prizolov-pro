@@ -40,6 +40,13 @@ class Discovery(unittest.TestCase):
     def test_links(self):
         raw='<a href="/new">New</a><a href="/new?x=1">Duplicate</a><a href="https://evil.example/x">External</a>'
         self.assertEqual(list(candidates(raw,"https://actions.5ka.ru/",r"/[a-z]+","5ka")),[("https://actions.5ka.ru/new","New")])
+    def test_nado_and_specials(self):
+        raw='<a href="/missiya100-5ka">Регистрируйте чек и выиграйте призы</a><a href="/faq">Вопросы</a>'
+        self.assertEqual(list(candidates(raw,"https://promo-nado.ru/actions",r"/[a-z0-9_-]+/?","nado")),[("https://promo-nado.ru/missiya100-5ka","Регистрируйте чек и выиграйте призы")])
+        self.assertEqual(len(list(candidates('<a href="/specials/1308">Акция</a>',"https://fix-price.com/specials",r"/specials/\d+/?","fix-specials"))),1)
+        row=card("nado","Промонадо","https://promo-nado.ru/missiya100-5ka","","<title>Миссия выполнима</title><p>02.11.2026 - 28.12.2026. Регистрируйте чеки и участвуйте в розыгрыше.</p>",dt.date(2026,12,16))
+        self.assertEqual(row["title"],"Миссия выполнима")
+        self.assertEqual(row["kind"],"Чек")
     def test_dates(self):
         self.assertEqual(dates("1 декабря 2026 — 10 января 2027"),(dt.date(2026,12,1),dt.date(2027,1,10)))
         self.assertIsNone(dates("1 декабря — 10 января"))
