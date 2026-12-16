@@ -1,1 +1,348 @@
-{"version":1,"updated":"","entries":{}}
+{
+  "version": 1,
+  "updated": "2026-12-16T01:27:54Z",
+  "entries": {
+    "winter-combo-26:rules": {
+      "url": "https://winter-combo.storage.yandexcloud.net/6-adv-vkusno-i-tochka-4/documents/rules_1795680346_49ee6b30.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "3c5dc2bf5e581aea8fcff71e2ba4844e3271d47765c508c3e4f317d1f0246c67",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "magnit-ny-26:rules": {
+      "url": "https://magnit-api-cdn.prod.ya.magnit.ru/cms-media/cms-hub/3c/qb/i6i32sy2orhnwuxsfsaxedprhlr3qb3c.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "babd36b3432dd9980091541b85c829fd6927e75548062f6c28bd9532b4fa4e29",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "skittles-fix-26:rules": {
+      "url": "https://fix-price.com/doc/pravila-provedeniya-akcii-promo-skittles-v-fix-price",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "8ef4b812b12205532ff22374b139961f6fa44f1278e050eaaf43eceefd87b708",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "skittles-fix-26:results": {
+      "url": "https://skittles-fixprice.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "68066769441ba8a2b0a77129264a84e3db626b57802b4c8081718321845ea385",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "dobry-fix-26:rules": {
+      "url": "https://fix-price.com/doc/pravila-provedeniya-i-uchastiya-v-stimuliruushchem-meropriyatii-ispolnyaite-mechty-vmeste-s-dobryi",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "10475ec950ffd4edbb9851beaf5b9a31c27aa87a1ef9e40670c5b1519dbb5a8d",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "dobry-fix-26:results": {
+      "url": "https://dobrycola-fixprice.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "61568edf8de8b8fc87fff6009aff9f5cf3d5b4294a7685e0f3a0f359295e38dd",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "dobry-5ka-26:rules": {
+      "url": "https://dobrycola-promo.ru/5ka/rules.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "710e967cc4696101ea5f13125c814af21def60a26d12db823d60012eb52c9a9f",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "dobry-5ka-26:results": {
+      "url": "https://dobrycola-promo.ru/5ka/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "9f4ffd9a7874e38434a480fb97bb90390356ddb39e4a06e24a3f228738cf4664",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "dobry-monetka-26:results": {
+      "url": "https://xmas.monetka.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "404b7dbf867cf8fac1ac9e643a1cd415092e7d037cb03e1d231b3991b23b12d9",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "zollider-5ka-26:rules": {
+      "url": "https://5ka-media.x5static.net/media/hosting/file/Pravila_reklamnoi_aktsii_Zollider.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "fe089936d21662899ccf4b7d1f295c6a5f8e34d96e1eb60062aec4056f915f89",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "zollider-5ka-26:results": {
+      "url": "https://actions.5ka.ru/zollider",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "89c0adc51527894431252e9a2ae2f332df71605f0e0f4621b22956645dca74e7",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "viola-5ka-26:rules": {
+      "url": "https://5ka-media.x5static.net/media/hosting/file/9c021981-f775-40a5-ae77-d28ea821730b.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "da4ea9a4b44617c352c9dc37e9d0a3f121ffec27d96fb27767e0bfea35e0579f",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "viola-5ka-26:results": {
+      "url": "https://actions.5ka.ru/viola",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "6844c9798cb878ca484d5169c2392f808bd5f012a2a5086d1b14ce98fdedba20",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "borjomi-5ka-26:results": {
+      "url": "https://actions.5ka.ru/borjomi",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "a51d8bb157979f1645edfe2917ff1ebef0a4ce3d5bb549e0ceac6bf343760613",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "dobry-lenta-26:results": {
+      "url": "https://dobry.lenta.com/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "blocked",
+      "digest": "",
+      "changedAt": "",
+      "lastSuccess": ""
+    },
+    "lays-5ka-26:results": {
+      "url": "https://actions.5ka.ru/vkusneevmeste",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "f4546aa3f0deefecf4c021ee81a3e5f9eba8d9bc5a79b8807f22a1992e1cdc85",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "greenfield-club-26:rules": {
+      "url": "https://api.greenfield-club.ru/api/main/rules",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "332db5ef2aa44ed137de920ed84c40410e87fcdcab44d6ab242089481c829519",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "greenfield-club-26:results": {
+      "url": "https://greenfield-club.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "fb010f127e72949791ff6d446147d105d49f78720d3a3f332a0dfe946d484982",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "gastro-magnit-26:results": {
+      "url": "https://xn----7sbi9bjcdidk.xn--p1ai/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "blocked",
+      "digest": "",
+      "changedAt": "",
+      "lastSuccess": ""
+    },
+    "dove-gifts-26:results": {
+      "url": "https://promo-nado.ru/podarki-5ka",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "c362f52ac89d6a16f06ecd1185f199026ce20baa0309943ec505b42be2df39b3",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "ferrero-newyear-26:results": {
+      "url": "https://newyearmagic.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "52223db6df515b4d710af9ea1ac3133b2380e3da92b2068ccf2c8d5fc886ed67",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "dobry-edadeal-26:rules": {
+      "url": "https://promo.edadeal.com/dobry_new_year_rules",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "ede335f0b602d65aacb2ad89a879295ecced1bd077e8a562ccfa1c6b074a958e",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "astoria-bk-26:rules": {
+      "url": "https://astoria.online/rules.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "abad6a1217c763c5dc631655d9aa1e885deb194e2c44df6eb28f04ca5c8736ca",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "mms-newyear-26:rules": {
+      "url": "https://www.mms-promo.ru/files/files/files/rules.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "unavailable",
+      "digest": "",
+      "changedAt": "",
+      "lastSuccess": ""
+    },
+    "mms-newyear-26:results": {
+      "url": "https://www.mms-promo.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "unavailable",
+      "digest": "",
+      "changedAt": "",
+      "lastSuccess": ""
+    },
+    "whiskas-5ka-newyear-26:results": {
+      "url": "https://whiskas-newyear.x5.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "cb468abe6942f7ff946a3c55b53e2004eca20b4808d527339918de1fddaa69e2",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "felix-lenta-26:results": {
+      "url": "https://lenta.com/landings/felix/",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "unavailable",
+      "digest": "",
+      "changedAt": "",
+      "lastSuccess": ""
+    },
+    "x5-lovi-moment-26:results": {
+      "url": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "blocked",
+      "digest": "",
+      "changedAt": "",
+      "lastSuccess": ""
+    },
+    "auto-4699eea5712a388319fb:rules": {
+      "url": "https://5ka-media.x5static.net/media/hosting/file/5f622e6a-93ba-4985-912a-3adc22482e34.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "e93c304c1d0ead6968e4b0b846685b6e9bbbf710be87eb0e96359cca5596e3a9",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    },
+    "auto-4699eea5712a388319fb:results": {
+      "url": "https://actions.5ka.ru/noviygod",
+      "kind": "results",
+      "checkedAt": "2026-12-16T01:27:54Z",
+      "status": "ok",
+      "digest": "788d944cc278dc48598d7ad1cecf7ab0ba4e6590f9e839230e0b651040920d3a",
+      "changedAt": "",
+      "lastSuccess": "2026-12-16T01:27:54Z"
+    }
+  },
+  "discovery": {
+    "updated": "2026-12-16",
+    "items": [
+      {
+        "id": "auto-4699eea5712a388319fb",
+        "title": "Пятёрочка · noviygod",
+        "store": "Пятёрочка",
+        "region": "Россия",
+        "kind": "Найдена автоматически",
+        "zone": "Europe/Moscow",
+        "site": "https://actions.5ka.ru/noviygod",
+        "source": "https://actions.5ka.ru/noviygod",
+        "registration": "https://actions.5ka.ru/noviygod",
+        "checked": "2026-12-16",
+        "start": "2026-12-01",
+        "end": "2027-01-11",
+        "summary": "Акция найдена на сайте организатора. Указан обнаруженный период; сроки регистрации, покупки и итогов требуют сверки.",
+        "point": "Автоматическое обнаружение; не проверено редактором.",
+        "stages": [],
+        "rules": "https://5ka-media.x5static.net/media/hosting/file/5f622e6a-93ba-4985-912a-3adc22482e34.pdf",
+        "results": "https://actions.5ka.ru/noviygod"
+      }
+    ],
+    "sources": {
+      "5ka": {
+        "status": "ok",
+        "count": 1,
+        "checkedAt": "2026-12-16T01:27:36Z"
+      },
+      "fix": {
+        "status": "ok",
+        "count": 0,
+        "checkedAt": "2026-12-16T01:27:47Z"
+      },
+      "magnit": {
+        "status": "unavailable",
+        "count": 0,
+        "checkedAt": "2026-12-16T01:27:50Z"
+      },
+      "lenta": {
+        "status": "unavailable",
+        "count": 0,
+        "checkedAt": "2026-12-16T01:27:52Z"
+      },
+      "perekrestok": {
+        "status": "unavailable",
+        "count": 0,
+        "checkedAt": "2026-12-16T01:27:54Z"
+      }
+    },
+    "tracked": [
+      {
+        "id": "auto-4699eea5712a388319fb",
+        "title": "Пятёрочка · noviygod",
+        "store": "Пятёрочка",
+        "region": "Россия",
+        "kind": "Найдена автоматически",
+        "zone": "Europe/Moscow",
+        "site": "https://actions.5ka.ru/noviygod",
+        "source": "https://actions.5ka.ru/noviygod",
+        "registration": "https://actions.5ka.ru/noviygod",
+        "checked": "2026-12-16",
+        "start": "2026-12-01",
+        "end": "2027-01-11",
+        "summary": "Акция найдена на сайте организатора. Указан обнаруженный период; сроки регистрации, покупки и итогов требуют сверки.",
+        "point": "Автоматическое обнаружение; не проверено редактором.",
+        "stages": [],
+        "rules": "https://5ka-media.x5static.net/media/hosting/file/5f622e6a-93ba-4985-912a-3adc22482e34.pdf",
+        "results": "https://actions.5ka.ru/noviygod"
+      }
+    ]
+  }
+}
