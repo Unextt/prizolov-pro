@@ -328,8 +328,8 @@ function results() {
 function browse() {
   const filtered = Object.keys(filters).some((k) => k !== 'q' && filters[k])
   return `<h1>${tabs[tab]}${tab === 1 ? ' · ' + catalog().filter(a => remaining(a) >= 0 && (participationEnd(a) || !a.end || a.end >= today(a.zone))).length : ''}</h1><div class="row tools"><label class="search">${icon('search')}<input id="query" type="search" aria-label="Поиск" placeholder="Название, бренд или товар" value="${esc(filters.q)}"></label>${btn('filters', icon('filter'), 'round ' + (filtered ? 'primary' : ''), '', 'Фильтры')}</div>
- <div class="actions">${btn('clear', 'Все', filtered ? 'chip' : 'chip active')}${btn('favorites', icon('book', 17) + 'Избранное', filters.fav ? 'chip active' : 'chip')}${tab === 1 ? btn('unseen','Непросмотренные',filters.new?'chip active':'chip') + btn('onlyReceipts','Чеки',filters.kind === 'Чек' ? 'chip active' : 'chip') + btn('onlyAuto','Найдены автоматически',filters.auto ? 'chip active' : 'chip') : ''}${filtered ? btn('clear', 'Сбросить', 'text') : ''}</div>
- ${tab === 1 ? '<div class="actions">' + btn('soon','До 7 дней',filters.soon?'chip active':'chip') + btn('cash','Денежные призы',filters.cash?'chip active':'chip') + btn('unjoined','Не участвую',filters.unjoined?'chip active':'chip') + btn('sources','Источники','chip') + '</div>' : ''}
+ <div class="catalog-tabs ${tab === 1 ? 'three' : ''}">${btn('clear','Все',!filters.fav&&!filters.new?'chip active':'chip')}${tab === 1 ? btn('unseen','Новые',filters.new?'chip active':'chip') : ''}${btn('favorites','Избранное',filters.fav?'chip active':'chip')}</div>
+ ${Object.keys(filters).some(k=>!['q','fav','new'].includes(k)&&filters[k]) ? '<div class="row catalog-filter-summary"><small>Дополнительные фильтры включены</small>'+btn('clear','Сбросить','text')+'</div>' : ''}
  ${tab === 1 && filters.new ? btn('markAllViewed','Отметить все просмотренными','text') : ''}<section id="results">${results()}</section>${tab === 1 ? head('Другие источники', btn('sources','Открыть','text')) + '<p class="muted">PROACTIONS, ПрофПризолов и PromoBills · внешние каталоги, не синхронизируются автоматически.</p>' + feedInfo() : ''}`
 }
 function calendar() {
@@ -360,7 +360,7 @@ function profile() {
  ${head('Напоминания')}<form id="settings" class="panel">${field('intervals', 'За сколько дней до конца регистрации', data.intervals.join(', '), 'text', '7, 3, 1')}<p class="muted">До 10 чисел через запятую. В день окончания напомним всегда. Напоминания видны в открытом приложении.</p><button class="soft">Сохранить</button></form></section>
  <section>${head('Данные на устройстве')}<div class="panel"><p>Копия JSON содержит личные сведения. Храните её в безопасном месте. Очистка данных браузера может удалить записи.</p><div class="actions">${btn('backup', 'Скачать JSON', 'primary')}${btn('restore', 'Импорт', 'soft')}</div><input hidden type="file" id="file" accept=".json,application/json">${btn('erase', 'Удалить мои данные', 'text danger')}</div>
  ${head('Каталог', btn('sync', icon('refresh', 17) + 'Обновить', 'text'))}<div class="panel">${feedInfo()}<p>Загружен успешно — ${feed.success ? dateLocal(feed.success) : 'ещё не загружен'}</p><small>Каталог обновляется из общей базы. ${feed.monitor?.updated ? 'Проверка официальных источников: ' + esc(dateLocal(feed.monitor.updated)) + '. Доступных проверок: ' + Object.values(feed.monitor.entries).filter(e => e.status === 'ok').length + '. Остальные требуют ручной сверки.' : 'Автоматических проверок источников пока нет.'}</small>${block('Для разработчика', btn('sourceHealth','Диагностика автопоиска','text'))}${block('Журнал загрузок', feed.log.map((l) => '<p>' + dateLocal(l.at) + ' · ' + (l.ok ? 'Акций — ' + l.count : 'Ошибка') + '</p>').join(''))}</div>
- <p class="muted">Призолов PRO · 0.3-dev · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
+ <p class="muted">Призолов PRO · 0.3.1 · ${ready ? 'Офлайн-режим готов' : 'Офлайн-режим пока не подтверждён'}</p></section></div>`
 }
 let formType = '',
   childId = '',
@@ -502,6 +502,7 @@ function openFilters() {
   formType = 'filters'
   modal(
     'Фильтры',
+    (tab === 1 ? '<div class="filter-options">' + [['onlyReceipts','Чеки',filters.kind==='Чек'],['onlyAuto','Автопоиск',filters.auto],['soon','До 7 дней',filters.soon],['cash','Денежные призы',filters.cash],['unjoined','Не участвую',filters.unjoined]].map(([action,label,on])=>btn(action,label,on?'chip active':'chip')).join('') + '</div>' : '') +
     Object.entries(fNames)
       .map(([k, l]) =>
         select(k, l, filters[k], [

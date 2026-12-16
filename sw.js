@@ -1,5 +1,5 @@
 const prefix = 'prizolov-pro-shell-',
-  key = prefix + '0.3.0-dev.4'
+  key = prefix + '0.3.1-dev.1'
 const shell = [
   './',
   './index.html',
