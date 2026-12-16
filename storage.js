@@ -82,9 +82,9 @@ export const signature = (a) =>
   ])
 async function refreshMonitor(old) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 6500)
+  const timer = setTimeout(() => controller.abort(), 18000)
   try {
-    const response = await fetch('https://raw.githubusercontent.com/Unextt/prizolov-pro/monitor-data/monitor.json', {
+    const response = await fetch('https://raw.githubusercontent.com/Unextt/prizolov-pro/refs/heads/monitor-data/monitor.json', {
       signal: controller.signal, credentials: 'omit', cache: 'no-store', redirect: 'error',
     })
     if (!response.ok) throw Error()

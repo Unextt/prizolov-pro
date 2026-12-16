@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROME') or None,args=['--disable-gpu','--disable-dev-shm-usage'])
     ctx=browser.new_context(viewport=dict(width=393,height=852),is_mobile=True,has_touch=True,timezone_id='Asia/Vladivostok')
     monitor = {'version':1,'updated':'2026-12-16T00:00:00Z','entries':{}}
-    ctx.route('https://raw.githubusercontent.com/Unextt/prizolov-pro/monitor-data/monitor.json',lambda route:route.fulfill(json=monitor,headers={'Access-Control-Allow-Origin':'*'}))
+    ctx.route('https://raw.githubusercontent.com/Unextt/prizolov-pro/refs/heads/monitor-data/monitor.json',lambda route:route.fulfill(json=monitor,headers={'Access-Control-Allow-Origin':'*'}))
     p=ctx.new_page()
     p.set_default_timeout(8000)
     p.on('pageerror',lambda e: errors.append(str(e)))
@@ -122,7 +122,7 @@ with sync_playwright() as pw:
         nav(1);act('filters');act('onlyAuto');p.locator('.card').filter(has_text='Тест автопоиска').locator('[data-a=join]').click()
         nav(0);act('prizeCenter');p.wait_for_selector('dialog:has-text("Тест автопоиска")');act('close')
         nav(3);p.wait_for_selector('.event:has-text("Тест автопоиска")')
-        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.4.0','0.4.1-test'))
+        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.4.0-r2','0.4.1-test'))
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
         p.goto('about:blank');p.wait_for_timeout(250);p.goto(url)
