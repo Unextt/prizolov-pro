@@ -232,7 +232,7 @@ function shopping() {
     ).join('')+'</div></details>'
   ).join('')
   const matches = overlapGroups.length ? '<details class="shop-overlaps"><summary>Возможные пересечения <small>'+overlapGroups.length+'</small></summary><p class="muted shop-note">Совпадают бренды и допустимые магазины. Сверьте товары и правила каждой акции: один чек не обязательно подходит для всех.</p>'+overlapGroups.map(({brand,items}) =>
-    '<div class="shop-match"><strong>'+esc(brand)+' <small>· '+items.length+' акц.'</small></strong>'+items.map(a=>'<button type="button" class="shop-row" data-a="detail" data-k="'+esc(a.id)+'"><span class="shop-copy"><span>'+esc(a.title)+'</span><small>'+esc(a.store || 'Магазин уточнить')+'</small></span>'+icon('right',16)+'</button>').join('')+'</div>'
+    '<div class="shop-match"><strong>'+esc(brand)+' <small>· '+items.length+' акц.</small></strong>'+items.map(a=>'<button type="button" class="shop-row" data-a="detail" data-k="'+esc(a.id)+'"><span class="shop-copy"><span>'+esc(a.title)+'</span><small>'+esc(a.store || 'Магазин уточнить')+'</small></span>'+icon('right',16)+'</button>').join('')+'</div>'
   ).join('')+'</details>' : ''
   return '<div class="shopping-menu"><p class="muted shop-note">Выберите магазин. Перед покупкой проверьте условия акции.</p><div class="shop-heading"><h3>Что купить сейчас</h3><small>'+count+' акций</small></div>'+ (rows || empty('Нет подходящих акций с данными о покупке.'))+matches+'</div>'
 }
