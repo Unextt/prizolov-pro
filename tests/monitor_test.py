@@ -35,5 +35,22 @@ class Monitoring(unittest.TestCase):
             with self.assertRaises(ValueError):
                 safe_url(url)
 
+    def test_receipt_dates_with_time_and_new_year(self):
+        import datetime as dt
+        from discover import registration_dates
+        self.assertEqual(
+            registration_dates("Период совершения покупок с Картой №1 и регистрации чеков для участия в акции с 00 часов 01 мин 00 сек «1» декабря 2026 года по 23 час 59 мин 59 сек «15» января 2027 года"),
+            (dt.date(2026, 12, 1), dt.date(2027, 1, 15)))
+        self.assertEqual(
+            registration_dates("Период регистрации участниками кассовых чеков: с 18.11.2026 г. по 31.12.2026 г."),
+            (dt.date(2026, 11, 18), dt.date(2026, 12, 31)))
+        self.assertIsNone(registration_dates("Регистрация чеков завершена. Выдача призов с 01.01.2027 по 31.01.2027."))
+
+    def test_invalid_calendar_date_does_not_hide_next_valid_range(self):
+        import datetime as dt
+        from discover import dates
+        self.assertEqual(dates("31.11.2026 по 05.12.2026; 01.12.2026 по 15.01.2027"),
+                         (dt.date(2026, 12, 1), dt.date(2027, 1, 15)))
+
 if __name__ == "__main__":
     unittest.main()
