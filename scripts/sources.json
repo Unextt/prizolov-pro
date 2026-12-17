@@ -543,5 +543,39 @@
     "url": "https://promo.nefco.ru/",
     "type": "page",
     "htmlRules": true
+  },
+  {
+    "id": "x5club-discover",
+    "store": "Пятёрочка, Перекрёсток",
+    "url": "https://x5club.ru/",
+    "type": "html",
+    "pattern": "/[a-z][a-z0-9_-]{2,}/?",
+    "match": "розыгрыш|приз|выигр|подробнее|участв|milka|danissimo",
+    "limit": 12,
+    "htmlRules": true
+  },
+  {
+    "id": "x5club-milka",
+    "store": "Пятёрочка, Перекрёсток",
+    "brand": "Milka, Alpen Gold, Oreo, 7Days, Dirol, Picnic, Halls",
+    "url": "https://x5club.ru/milka_newyear",
+    "type": "page",
+    "htmlRules": true
+  },
+  {
+    "id": "rotfront-baza",
+    "store": "",
+    "brand": "Рот Фронт",
+    "url": "https://xn--80aabz1afaobtdu.xn--p1ai/",
+    "type": "page",
+    "htmlRules": true
+  },
+  {
+    "id": "fishhouse-x5",
+    "store": "Пятёрочка",
+    "brand": "Fish House",
+    "url": "https://ulov-fish-house.x5.ru/",
+    "type": "page",
+    "htmlRules": true
   }
 ]
