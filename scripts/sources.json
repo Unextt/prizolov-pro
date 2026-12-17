@@ -491,5 +491,57 @@
     "type": "html",
     "pattern": "/[a-zA-Z0-9_-]+/?",
     "limit": 12
+  },
+  {
+    "id": "seven-market",
+    "brand": "SEVEN",
+    "store": "Ozon, Wildberries, Яндекс Маркет, GMA",
+    "url": "https://promo-seven.ru/",
+    "type": "page",
+    "htmlRules": true
+  },
+  {
+    "id": "miratorg-homyachiki",
+    "brand": "Мираторг",
+    "store": "Любой магазин по правилам акции",
+    "url": "https://homyachiki.ru/",
+    "type": "page",
+    "htmlRules": true
+  },
+  {
+    "id": "miratorg-news",
+    "brand": "Мираторг",
+    "store": "",
+    "url": "https://miratorg.ru/press/news/",
+    "type": "html",
+    "pattern": "/press/news/[^/]+/?",
+    "match": "акци|розыгрыш|промо",
+    "limit": 12,
+    "context": "акция проводится на территории Российской Федерации",
+    "htmlRules": true
+  },
+  {
+    "id": "monarch-magnit",
+    "brand": "MONARCH",
+    "store": "Магнит",
+    "url": "https://jdecoffee-ny.ru/",
+    "type": "page",
+    "htmlRules": true
+  },
+  {
+    "id": "red-october-lenta",
+    "brand": "Красный Октябрь",
+    "store": "Лента",
+    "url": "https://krasniy-oktyabr.ru/",
+    "type": "page",
+    "htmlRules": true
+  },
+  {
+    "id": "nefco",
+    "brand": "Нэфис Косметик",
+    "store": "",
+    "url": "https://promo.nefco.ru/",
+    "type": "page",
+    "htmlRules": true
   }
 ]
