@@ -103,5 +103,19 @@ class Discovery(unittest.TestCase):
         self.assertEqual(list(structured(b'<feed><entry><link href="/a"/><title>A</title></entry></feed>',"atom",{})),[("/a","A")])
         self.assertEqual(list(structured(b'{"itemListElement":[{"item":{"url":"/a","name":"A"}}]}',"json",{})),[("/a","A")])
         self.assertEqual(list(structured(b'{"rows":[{"href":"/b"}]}',"api",{"itemsPath":["rows"],"urlField":"href"})),[("/b","")])
+    def test_receipt_candidate_priority_without_losing_rotation(self):
+        from discover import discover
+        day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
+        start=day.strftime("%d.%m.%Y")
+        end=(day+dt.timedelta(days=20)).strftime("%d.%m.%Y")
+        root="https://actions.5ka.ru/"
+        listing='<a href="/low">Акция %s — %s</a><a href="/high">Регистрация чеков %s — %s</a>'%(start,end,start,end)
+        def fetch(url):
+            return listing if url==root else "<p>Розыгрыш призов</p>"
+        with patch("discover.DIRECTORIES",[("5ka","Пятёрочка",root,r"/(?:low|high)")]),patch("discover.SITEMAPS",[]),patch("discover.fetch_html",side_effect=fetch),patch.dict("discover.CONFIG",{"5ka":{"type":"html","limit":1}}):
+            first=discover({"items":[]},{})
+            second=discover({"items":[]},{"discovery":first})
+        self.assertEqual(first["items"][0]["site"],root+"high")
+        self.assertEqual({x["site"] for x in second["items"]},{root+"high",root+"low"})
 if __name__=="__main__":
     unittest.main()
