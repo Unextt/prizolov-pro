@@ -52,5 +52,16 @@ class Monitoring(unittest.TestCase):
         self.assertEqual(dates("31.11.2026 по 05.12.2026; 01.12.2026 по 15.01.2027"),
                          (dt.date(2026, 12, 1), dt.date(2027, 1, 15)))
 
+    def test_local_recommendations(self):
+        from discover import eligible_offer, DIRECTORIES, SITEMAPS
+        self.assertFalse(eligible_offer({"site": "https://afimall.ru/ny2027/", "store": "Афимолл", "region": "Москва"}))
+        self.assertFalse(eligible_offer({"site": "https://example.org/promo", "store": "ТРЦ Новый", "region": "Москва"}))
+        self.assertFalse(eligible_offer({"site": "https://example.org/promo", "store": "Магнит", "region": "Новосибирск"}))
+        self.assertFalse(eligible_offer({"site": "https://semishagoff.org/sales/promo/", "store": "Семишагофф"}))
+        self.assertTrue(eligible_offer({"site": "https://winprize.prosushi.ru/", "store": "Магнит, Перекрёсток, Ozon Fresh"}))
+        self.assertTrue(eligible_offer({"site": "https://lenta.com/landings/toxis/", "store": "Лента", "region": "Москва и Московская область"}))
+        self.assertNotIn("aura", [row[0] for row in DIRECTORIES + SITEMAPS])
+        self.assertIn("sushi", [row[0] for row in DIRECTORIES + SITEMAPS])
+
 if __name__ == "__main__":
     unittest.main()
