@@ -26,6 +26,8 @@ import http.client
 CONFIG = {o["id"]: o for o in json.loads(pathlib.Path(__file__).with_name("sources.json").read_text())}
 DIRECTORIES, SITEMAPS = [], []
 for k, o in CONFIG.items():
+    if o.get("enabled") is False:
+        continue
     target = SITEMAPS if o["type"] == "sitemap" else DIRECTORIES
     target.append((k, o.get("store", ""), o["url"], o.get("pattern", "")))
 
@@ -566,6 +568,26 @@ def official_path(url):
     )
 
 
+def eligible_offer(row):
+    # Exclude disabled sources even when a previous run cached their cards.
+    blocked_hosts = {
+        urllib.parse.urlsplit(o["url"]).hostname.removeprefix("www.")
+        for o in CONFIG.values() if o.get("enabled") is False
+    }
+    host = (urllib.parse.urlsplit(row.get("site", "")).hostname or "").removeprefix("www.")
+    if any(host == h or host.endswith("." + h) for h in blocked_hosts):
+        return False
+    if re.search(r"\b(?:ТРЦ|ТЦ|ТК|торговый центр|торговый парк)\b", row.get("store", ""), re.I):
+        return False
+    region = (row.get("region") or "").strip().casefold()
+    if region and region not in {
+        "россия", "рф", "вся россия", "москва", "московская область",
+        "москва и московская область", "подмосковье", "люберцы", "котельники",
+    }:
+        return False
+    return True
+
+
 def still_active(row, day):
     return (
         row.get("start", "") <= day <= row.get("end", "")
@@ -728,7 +750,7 @@ def discover(catalog, previous):
     prior = {
         official_path(x["site"]): x
         for x in old.get("items", [])
-        if still_active(x, str(day)) and official_path(x["site"]) not in known
+        if eligible_offer(x) and still_active(x, str(day)) and official_path(x["site"]) not in known
     }
 
     def scan(spec):
@@ -784,7 +806,7 @@ def discover(catalog, previous):
                             )
                         ) or re.search("акция (?:уже )?завершена|подвели итоги акции", evidence, re.I):
                             closed.add(official_path(link))
-                    if row and official_path(rules or "") not in known:
+                    if row and eligible_offer(row) and official_path(rules or "") not in known:
                         fresh.append(
                             (
                                 row,
