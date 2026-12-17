@@ -528,13 +528,27 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
         )
         if products:
             row["product"] = products[1]
+    if not row.get("product"):
+        # Extract only an explicitly labelled short product list; never infer SKU eligibility.
+        for m in re.finditer(r"(?:товары, участвующие в акции|акционные товары|в акции участвуют следующие товары|перечень акционных товаров)\s*[:—–-]\s*([^.!?;]{3,160})(?=[.!?;]|$)", body, re.I):
+            value = m[1].strip()
+            if not re.search(r"https?://|@|правил|сайт|персональн|победител|зарегистрир|розыгрыш", value, re.I):
+                row["product"] = value
+                break
     if opt.get("bodyStart") and opt["bodyStart"] in body:
         body = body[body.index(opt["bodyStart"]) :]
-    minimum = re.search(
-        r"(?:покупк[аиуе]|чек[аи]?|сумму) (?:от|не менее) (\d[\d ]{0,8})\s*(?:₽|руб)", body, re.I
-    )
-    if minimum:
-        row["min"] = minimum[1].replace(" ", "")
+    # A minimum spend is not the same as a prize value or a product price.
+    minimums = set()
+    for m in re.finditer(
+        r"(?:покупк[аиуе]|чек[аи]?|сумму) (?:от|не менее)\s+(\d{1,9}|\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,2})(?:[,.](\d{2}))?\s*(?:₽|руб(?:лей|ля)?\b)", body, re.I
+    ):
+        value = re.sub(r"\s+", "", m[1])
+        if m[2]:
+            value += "." + m[2]
+        if float(value) > 0:
+            minimums.add(value)
+    if len(minimums) == 1:
+        row["min"] = next(iter(minimums))
     if key == "gallery":
         total = re.search(r"совершайте покупки от (\d[.]\d{3})₽", body, re.I)
         if total:
