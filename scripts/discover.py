@@ -287,6 +287,28 @@ def rules_pdf_link(html, page):
     return None
 
 
+def rules_html_link(html, page):
+    """Only explicit campaign rules on the same HTTPS host, not account or privacy links."""
+    parser = Links()
+    parser.feed(html)
+    host = urllib.parse.urlsplit(page).hostname
+    for href, label in parser.links:
+        url = urllib.parse.urljoin(page, href)
+        p = urllib.parse.urlsplit(url)
+        if p.scheme != "https" or p.hostname != host or p.username or p.password or p.query or p.port not in (None, 443):
+            continue
+        if official_path(url) == official_path(page) or p.path.lower().endswith(".pdf"):
+            continue
+        if not re.search(r"правила\s+(?:проведения\s+)?акции|условия\s+(?:участия|акции)|правила\s+розыгрыша", label, re.I):
+            continue
+        if re.search(r"персональн|политик|согласи|лояльности", label, re.I):
+            continue
+        if not re.search(r"rules|terms|pravila|услов|правил", urllib.parse.unquote(p.path), re.I):
+            continue
+        return urllib.parse.urlunsplit(("https", p.netloc, p.path, "", ""))
+    return None
+
+
 def read_pdf(url):
     allowed, delay = permission(url)
     if not allowed:
@@ -771,6 +793,11 @@ def discover(catalog, previous):
             if not links:
                 raise ValueError("directory empty")
             links = [(u, l) for u, l in links if official_path(u) not in known]
+            # Keep stable ordering within each tier so successive runs rotate normally.
+            links.sort(key=lambda pair: not bool(re.search(
+                r"регистрир\w*\s+(?:кассов\w+\s+)?чек|загруз\w*\s+(?:кассов\w+\s+)?чек|регистраци\w*\s+(?:кассов\w+\s+)?чек",
+                pair[1], re.I
+            )))
             n = len(links)
             off = cursor % max(1, n)
             batch = (links[off:] + links[:off])[: min(16, opt.get("limit", 16))]
@@ -781,6 +808,8 @@ def discover(catalog, previous):
                     rules = opt.get("rules") if link == opt.get("rulesFor") else None
                     if not rules and not opt.get("ignorePdf"):
                         rules = rules_pdf_link(html, link)
+                    if not rules and opt.get("htmlRules"):
+                        rules = rules_html_link(html, link)
                     extracted = ""
                     if rules:
                         try:
