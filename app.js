@@ -20,6 +20,7 @@ import {
   tasks,
   statistics,
   quickReceipt,
+  shoppingPlan,
 } from './core.js'
 import { connect, save, manual, signature, refresh } from './storage.js'
 import { ics } from './calendar.js'
@@ -217,6 +218,18 @@ function prizeCenter() {
     head('Дата неизвестна · '+unknown.length)+unknown.map(a=>'<div class="panel">'+detailButton(a,esc(a.title))+link(a.results || a.site || a.source,'Уточнить у организатора')+'</div>').join('')+
     '<p class="muted">Напоминание не означает публикацию победителей. Проверяйте оригинальный источник.</p>'
 }
+function shopping() {
+  const {groups, overlaps} = shoppingPlan(all())
+  const rows = groups.map(({store,items}) => '<section>' + head(store) + items.map(a =>
+    '<article class="card"><strong>'+esc(a.product || a.brand || a.title)+'</strong><p class="muted">'+esc(a.title)+'</p><small>'+esc(a.min ? 'Минимум по условиям: '+a.min+' ₽ · ' : '')+
+    (a.buyEnd ? 'Купить до '+fmt(a.buyEnd) : 'Срок покупки уточнить')+
+    (a.regEnd ? ' · Регистрация до '+fmt(a.regEnd) : '')+'</small><div class="actions">'+detailButton(a,'Условия акции')+'</div></article>'
+  ).join('')+'</section>').join('')
+  const matches = overlaps.length ? head('Возможные пересечения') + overlaps.map(({a,b,brands}) =>
+    '<article class="card"><strong>'+esc(brands.join(', '))+'</strong><p class="muted">Совпадают бренд и магазин. Сверьте конкретные товары, даты и разрешение использовать один чек.</p>'+detailButton(a,esc(a.title))+detailButton(b,esc(b.title))+'</article>'
+  ).join('') : ''
+  return '<p class="muted">Подборка по актуальным акциям. Не гарантирует наличие товаров, доставку или право на участие. Проверяйте условия перед покупкой.</p>'+matches+(rows || empty('Нет подходящих акций с данными о покупке.'))
+}
 function home() {
   const local = data.items,
     news = all().filter(
@@ -249,7 +262,7 @@ function home() {
   const start = !local.length
   return `<div class="row intro"><h1>Обзор</h1>${btn('nav', icon('calendar', 17) + date[0].toUpperCase() + date.slice(1), 'date', 3)}</div>
  <div class="dashboard"><section><div class="hero"><img src="./gift.webp" alt=""><div><h2>${start ? 'Добавьте первую акцию' : 'Мои участия'}</h2><p>${start ? 'Храните чеки и даты розыгрышей под рукой.' : 'Чеков — ' + statistics(data).rs + '<br>Выигрышей — ' + statistics(data).ps}</p>${addButton()}</div></div>
- <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${attention()}</section>
+ <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${btn('shopping', 'Список покупок '+icon('right',17), 'soft wide')}${attention()}</section>
  <section>${news.length ? head('Новые акции', btn('nav', 'Все акции ' + icon('right', 15), 'text', 1)) + cards(news.slice(0, 3)) : local.length ? head('Мои акции', btn('nav', 'Все', 'text', 2)) + cards(local.slice(0, 3)) : empty(fetching ? 'Загружаем каталог…' : 'Каталог недоступен. Добавьте акцию вручную.')}${feedInfo()}</section></div>`
 }
 function sourceHealth() {
@@ -794,6 +807,8 @@ async function action(act, id, el) {
       return go(0)
     case 'close':
       return dialog.close()
+    case 'shopping':
+      return modal('Список покупок', shopping())
     case 'prizeCenter':
       return modal('Проверка выигрышей',prizeCenter())
     case 'resultTomorrow': {

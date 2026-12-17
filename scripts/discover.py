@@ -26,6 +26,8 @@ import http.client
 CONFIG = {o["id"]: o for o in json.loads(pathlib.Path(__file__).with_name("sources.json").read_text())}
 DIRECTORIES, SITEMAPS = [], []
 for k, o in CONFIG.items():
+    if o.get("enabled") is False:
+        continue
     target = SITEMAPS if o["type"] == "sitemap" else DIRECTORIES
     target.append((k, o.get("store", ""), o["url"], o.get("pattern", "")))
 
@@ -115,6 +117,7 @@ class Links(html.parser.HTMLParser):
 def dates(text):
     """Accept only explicit four-digit years; share a year/month when unambiguous."""
     text = re.sub(r"«(\d{1,2})»", r"\1", " ".join(text.split()))
+    text = re.sub(r"(?<=\d)\s*г\.(?=\s*(?:по|до|[—–-]))", "", text, flags=re.I)
     sep = r"\s*(?:по|до|[—–-])\s*"
     tail = r"(?:\s*(?:года|г\.?))?"
     full = r"(\d{1,2})\s+(" + MONTH + r")\s+(20\d{2})" + tail
@@ -133,21 +136,19 @@ def dates(text):
         (short + sep + full, 1),
         (r"(\d{1,2})" + sep + full, 2),
     ]:
-        m = re.search(pattern, text, re.I)
-        if not m:
-            continue
-        try:
-            g = m.groups()
-            if mode == 0:
-                a, b = date(*g[:3]), date(*g[3:])
-            elif mode == 1:
-                a, b = date(g[0], g[1], g[4]), date(g[2], g[3], g[4])
-            else:
-                a, b = date(g[0], g[2], g[3]), date(g[1], g[2], g[3])
-        except ValueError:
-            continue
-        if a <= b and (b - a).days <= 180:
-            return a, b
+        for m in re.finditer(pattern, text, re.I):
+            try:
+                g = m.groups()
+                if mode == 0:
+                    a, b = date(*g[:3]), date(*g[3:])
+                elif mode == 1:
+                    a, b = date(g[0], g[1], g[4]), date(g[2], g[3], g[4])
+                else:
+                    a, b = date(g[0], g[2], g[3]), date(g[1], g[2], g[3])
+            except ValueError:
+                continue
+            if a <= b and (b - a).days <= 180:
+                return a, b
     return None
 
 
@@ -165,6 +166,7 @@ def clean_times(text):
 
 def scoped(text, pattern):
     # Stay in the same clause. Never borrow dates from the next paragraph.
+    text = clean_times(text)
     for m in re.finditer(pattern, text, re.I):
         tail = re.sub(r"«(\d{1,2})»", r"\1", text[m.end() : m.end() + 260])
         start = re.match(r"[^0-9;.!?]{0,135}(?=[0-9])", tail)
@@ -185,7 +187,7 @@ def scoped(text, pattern):
 def registration_dates(text):
     return scoped(
         text,
-        r"регистраци[ия]\s+(?:кассовых )?чек(?:ов|а)\b|при[её]м[а]? чеков\b|чеки принимаются|чек нужно зарегистрировать|зарегистрируй(?:те)? чек(?:и|\(-и\))? (?:в мобильном приложении|в приложении)",
+        r"регистраци[ия]\s+(?:(?:участниками|участником)\s+)?(?:кассовых )?чек(?:ов|а)\b|при[её]м[а]? чеков\b|чеки принимаются|чек нужно зарегистрировать|зарегистрируй(?:те)? чек(?:и|\(-и\))? (?:в мобильном приложении|в приложении)",
     )
 
 
@@ -282,6 +284,28 @@ def rules_pdf_link(html, page):
             and not re.search("посещени|персональн|сайтом|политик|лояльности", label, re.I)
         ):
             return urllib.parse.urlunsplit(("https", p.netloc, p.path, "", ""))
+    return None
+
+
+def rules_html_link(html, page):
+    """Only explicit campaign rules on the same HTTPS host, not account or privacy links."""
+    parser = Links()
+    parser.feed(html)
+    host = urllib.parse.urlsplit(page).hostname
+    for href, label in parser.links:
+        url = urllib.parse.urljoin(page, href)
+        p = urllib.parse.urlsplit(url)
+        if p.scheme != "https" or p.hostname != host or p.username or p.password or p.query or p.port not in (None, 443):
+            continue
+        if official_path(url) == official_path(page) or p.path.lower().endswith(".pdf"):
+            continue
+        if not re.search(r"правила\s+(?:проведения\s+)?акции|условия\s+(?:участия|акции)|правила\s+розыгрыша", label, re.I):
+            continue
+        if re.search(r"персональн|политик|согласи|лояльности", label, re.I):
+            continue
+        if not re.search(r"rules|terms|pravila|услов|правил", urllib.parse.unquote(p.path), re.I):
+            continue
+        return urllib.parse.urlunsplit(("https", p.netloc, p.path, "", ""))
     return None
 
 
@@ -566,6 +590,26 @@ def official_path(url):
     )
 
 
+def eligible_offer(row):
+    # Exclude disabled sources even when a previous run cached their cards.
+    blocked_hosts = {
+        urllib.parse.urlsplit(o["url"]).hostname.removeprefix("www.")
+        for o in CONFIG.values() if o.get("enabled") is False
+    }
+    host = (urllib.parse.urlsplit(row.get("site", "")).hostname or "").removeprefix("www.")
+    if any(host == h or host.endswith("." + h) for h in blocked_hosts):
+        return False
+    if re.search(r"\b(?:ТРЦ|ТЦ|ТК|торговый центр|торговый парк)\b", row.get("store", ""), re.I):
+        return False
+    region = (row.get("region") or "").strip().casefold()
+    if region and region not in {
+        "россия", "рф", "вся россия", "москва", "московская область",
+        "москва и московская область", "подмосковье", "люберцы", "котельники",
+    }:
+        return False
+    return True
+
+
 def still_active(row, day):
     return (
         row.get("start", "") <= day <= row.get("end", "")
@@ -728,7 +772,7 @@ def discover(catalog, previous):
     prior = {
         official_path(x["site"]): x
         for x in old.get("items", [])
-        if still_active(x, str(day)) and official_path(x["site"]) not in known
+        if eligible_offer(x) and still_active(x, str(day)) and official_path(x["site"]) not in known
     }
 
     def scan(spec):
@@ -749,6 +793,11 @@ def discover(catalog, previous):
             if not links:
                 raise ValueError("directory empty")
             links = [(u, l) for u, l in links if official_path(u) not in known]
+            # Keep stable ordering within each tier so successive runs rotate normally.
+            links.sort(key=lambda pair: not bool(re.search(
+                r"регистрир\w*\s+(?:кассов\w+\s+)?чек|загруз\w*\s+(?:кассов\w+\s+)?чек|регистраци\w*\s+(?:кассов\w+\s+)?чек",
+                pair[1], re.I
+            )))
             n = len(links)
             off = cursor % max(1, n)
             batch = (links[off:] + links[:off])[: min(16, opt.get("limit", 16))]
@@ -759,6 +808,8 @@ def discover(catalog, previous):
                     rules = opt.get("rules") if link == opt.get("rulesFor") else None
                     if not rules and not opt.get("ignorePdf"):
                         rules = rules_pdf_link(html, link)
+                    if not rules and opt.get("htmlRules"):
+                        rules = rules_html_link(html, link)
                     extracted = ""
                     if rules:
                         try:
@@ -784,7 +835,7 @@ def discover(catalog, previous):
                             )
                         ) or re.search("акция (?:уже )?завершена|подвели итоги акции", evidence, re.I):
                             closed.add(official_path(link))
-                    if row and official_path(rules or "") not in known:
+                    if row and eligible_offer(row) and official_path(rules or "") not in known:
                         fresh.append(
                             (
                                 row,

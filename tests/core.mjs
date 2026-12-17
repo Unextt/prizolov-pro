@@ -12,6 +12,7 @@ import {
   states,
   statistics,
   quickReceipt,
+  shoppingPlan,
 } from '../core.js'
 import { ics } from '../calendar.js'
 import feed from '../catalog.json' with { type: 'json' }
@@ -83,3 +84,20 @@ assert.equal(statistics(d).actual, 200)
 console.log(
   'OK: dates, zones, events, reminders, URLs, schema, duplicates, prizes, ICS',
 )
+
+const shopBase = {title:'Акция',kind:'Чек',brand:'Добрый',store:'Пятёрочка',buyEnd:'2026-12-20',regEnd:'2026-12-22'}
+const plan = shoppingPlan([
+  {...shopBase,id:'a'},
+  {...shopBase,id:'b',store:'Любой магазин'},
+  {...shopBase,id:'c',store:'Магнит'},
+  {...shopBase,id:'expired',buyEnd:'2026-12-15'},
+  {...shopBase,id:'future',buyStart:'2026-12-17'},
+  {...shopBase,id:'closed',status:'Архив'},
+  {...shopBase,id:'unknown',store:''},
+  {...shopBase,id:'other',brand:'Другой бренд'},
+],clock)
+assert.equal(plan.groups.flatMap(g=>g.items).length,5)
+assert.equal(plan.overlaps.length,2)
+assert(plan.overlaps.every(p=>p.a.id==='b'||p.b.id==='b'))
+assert(plan.groups.some(g=>g.store==='Магазин уточнить'))
+console.log('OK: shopping plan, active purchase windows, conservative overlap hints')

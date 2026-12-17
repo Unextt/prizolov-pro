@@ -35,5 +35,43 @@ class Monitoring(unittest.TestCase):
             with self.assertRaises(ValueError):
                 safe_url(url)
 
+    def test_receipt_dates_with_time_and_new_year(self):
+        import datetime as dt
+        from discover import registration_dates
+        self.assertEqual(
+            registration_dates("Период совершения покупок с Картой №1 и регистрации чеков для участия в акции с 00 часов 01 мин 00 сек «1» декабря 2026 года по 23 час 59 мин 59 сек «15» января 2027 года"),
+            (dt.date(2026, 12, 1), dt.date(2027, 1, 15)))
+        self.assertEqual(
+            registration_dates("Период регистрации участниками кассовых чеков: с 18.11.2026 г. по 31.12.2026 г."),
+            (dt.date(2026, 11, 18), dt.date(2026, 12, 31)))
+        self.assertIsNone(registration_dates("Регистрация чеков завершена. Выдача призов с 01.01.2027 по 31.01.2027."))
+
+    def test_invalid_calendar_date_does_not_hide_next_valid_range(self):
+        import datetime as dt
+        from discover import dates
+        self.assertEqual(dates("31.11.2026 по 05.12.2026; 01.12.2026 по 15.01.2027"),
+                         (dt.date(2026, 12, 1), dt.date(2027, 1, 15)))
+
+    def test_local_recommendations(self):
+        from discover import eligible_offer, DIRECTORIES, SITEMAPS
+        self.assertFalse(eligible_offer({"site": "https://afimall.ru/ny2027/", "store": "Афимолл", "region": "Москва"}))
+        self.assertFalse(eligible_offer({"site": "https://example.org/promo", "store": "ТРЦ Новый", "region": "Москва"}))
+        self.assertFalse(eligible_offer({"site": "https://example.org/promo", "store": "Магнит", "region": "Новосибирск"}))
+        self.assertFalse(eligible_offer({"site": "https://semishagoff.org/sales/promo/", "store": "Семишагофф"}))
+        self.assertTrue(eligible_offer({"site": "https://winprize.prosushi.ru/", "store": "Магнит, Перекрёсток, Ozon Fresh"}))
+        self.assertTrue(eligible_offer({"site": "https://lenta.com/landings/toxis/", "store": "Лента", "region": "Москва и Московская область"}))
+        self.assertNotIn("aura", [row[0] for row in DIRECTORIES + SITEMAPS])
+        self.assertIn("sushi", [row[0] for row in DIRECTORIES + SITEMAPS])
+
+    def test_explicit_same_host_html_rules(self):
+        from discover import rules_html_link
+        page = "https://promo.example.org/"
+        html = ('<a href="https://other.example.org/rules">Правила акции</a>'
+                '<a href="/privacy">Политика персональных данных</a>'
+                '<a href="/rules?token=secret">Правила акции</a>'
+                '<a href="/rules">Правила проведения акции</a>')
+        self.assertEqual(rules_html_link(html, page), page + "rules")
+        self.assertIsNone(rules_html_link('<a href="/login">Правила акции</a>', page))
+
 if __name__ == "__main__":
     unittest.main()
