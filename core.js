@@ -430,5 +430,16 @@ export function shoppingPlan(items, now = new Date()) {
     const common = [...new Set(brands(a).filter(s => brands(b).includes(s)))]
     if (common.length) overlaps.push({a,b,brands:common})
   }
-  return {groups:[...groups].map(([store,items])=>({store,items})), overlaps}
+  // Group pairwise matches without pretending that all stores accept one receipt.
+  const overlapMap = new Map()
+  for (const {a,b,brands:common} of overlaps) for (const key of common) {
+    if (!overlapMap.has(key)) {
+      const original = String(a.brand || '').split(/[,;×]/).map(s=>s.trim().replace(/\s+и другие$/i,'')).find(s=>clean(s)===key) || key
+      overlapMap.set(key,{brand:original[0].toLocaleUpperCase('ru')+original.slice(1),items:new Map()})
+    }
+    const group = overlapMap.get(key)
+    for (const row of [a,b]) group.items.set(row.id,row)
+  }
+  const overlapGroups = [...overlapMap.values()].map(({brand,items})=>({brand,items:[...items.values()]})).sort((a,b)=>b.items.length-a.items.length || a.brand.localeCompare(b.brand,'ru'))
+  return {groups:[...groups].map(([store,items])=>({store,items})), overlaps, overlapGroups}
 }
