@@ -50,7 +50,15 @@ with sync_playwright() as pw:
             for i in [0,1,2,3,4]:nav(i);fits()
             act('add');fits();act('advancedAdd');fits()
             p.locator('dialog summary').first.click();fits();act('close')
-        nav(0);act('shopping');p.wait_for_selector('dialog:has-text("Список покупок")');fits();act('close')
+        nav(0);act('shopping');p.wait_for_selector('dialog:has-text("Список покупок")')
+        for w in [320,393,430]:
+            p.set_viewport_size(dict(width=w,height=810));fits()
+        assert p.locator('.shop-group').count()>0
+        assert p.locator('.shop-overlaps[open]').count()==0
+        group=p.locator('.shop-group').first
+        if group.get_attribute('open') is None:group.locator('summary').click()
+        fits();group.locator('.shop-row').first.click()
+        p.wait_for_selector('dialog [data-a=edit]');fits();act('close')
         nav(0);act('prizeCenter');p.wait_for_selector('dialog:has-text("Пора проверить")');fits();act('close')
         print('Layouts OK')
         nav(1);assert p.locator('.catalog-tabs button').count()==3;act('unseen')
@@ -123,7 +131,7 @@ with sync_playwright() as pw:
         nav(1);act('filters');act('onlyAuto');p.locator('.card').filter(has_text='Тест автопоиска').locator('[data-a=join]').click()
         nav(0);act('prizeCenter');p.wait_for_selector('dialog:has-text("Тест автопоиска")');act('close')
         nav(3);p.wait_for_selector('.event:has-text("Тест автопоиска")')
-        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.4.1-r1','0.4.1-test'))
+        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.4.1-r2','0.4.1-test'))
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
         p.goto('about:blank');p.wait_for_timeout(250);p.goto(url)
