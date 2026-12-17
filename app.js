@@ -219,16 +219,22 @@ function prizeCenter() {
     '<p class="muted">Напоминание не означает публикацию победителей. Проверяйте оригинальный источник.</p>'
 }
 function shopping() {
-  const {groups, overlaps} = shoppingPlan(all())
-  const rows = groups.map(({store,items}) => '<section>' + head(store) + items.map(a =>
-    '<article class="card"><strong>'+esc(a.product || a.brand || a.title)+'</strong><p class="muted">'+esc(a.title)+'</p><small>'+esc(a.min ? 'Минимум по условиям: '+a.min+' ₽ · ' : '')+
-    (a.buyEnd ? 'Купить до '+fmt(a.buyEnd) : 'Срок покупки уточнить')+
-    (a.regEnd ? ' · Регистрация до '+fmt(a.regEnd) : '')+'</small><div class="actions">'+detailButton(a,'Условия акции')+'</div></article>'
-  ).join('')+'</section>').join('')
-  const matches = overlaps.length ? head('Возможные пересечения') + overlaps.map(({a,b,brands}) =>
-    '<article class="card"><strong>'+esc(brands.join(', '))+'</strong><p class="muted">Совпадают бренд и магазин. Сверьте конкретные товары, даты и разрешение использовать один чек.</p>'+detailButton(a,esc(a.title))+detailButton(b,esc(b.title))+'</article>'
-  ).join('') : ''
-  return '<p class="muted">Подборка по актуальным акциям. Не гарантирует наличие товаров, доставку или право на участие. Проверяйте условия перед покупкой.</p>'+matches+(rows || empty('Нет подходящих акций с данными о покупке.'))
+  const {groups, overlapGroups} = shoppingPlan(all())
+  const count = groups.reduce((n,g)=>n+g.items.length,0)
+  const deadline = a => [
+    a.min ? 'От '+a.min+' ₽' : '',
+    a.buyEnd ? 'Купить до '+fmt(a.buyEnd,false) : 'Срок покупки уточнить',
+    a.regEnd ? 'Регистрация до '+fmt(a.regEnd,false) : '',
+  ].filter(Boolean).join(' · ')
+  const rows = groups.map(({store,items}) =>
+    '<details class="shop-group"'+(groups.length===1?' open':'')+'><summary><span>'+esc(store)+'</span><small>'+items.length+'</small></summary><div class="shop-rows">'+items.map(a =>
+      '<button type="button" class="shop-row" data-a="detail" data-k="'+esc(a.id)+'"><span class="shop-copy"><strong>'+esc(a.product || a.brand || a.title)+'</strong><span>'+esc(a.title)+'</span><small>'+esc(deadline(a))+'</small></span>'+icon('right',18)+'</button>'
+    ).join('')+'</div></details>'
+  ).join('')
+  const matches = overlapGroups.length ? '<details class="shop-overlaps"><summary>Возможные пересечения <small>'+overlapGroups.length+'</small></summary><p class="muted shop-note">Совпадают бренды и допустимые магазины. Сверьте товары и правила каждой акции: один чек не обязательно подходит для всех.</p>'+overlapGroups.map(({brand,items}) =>
+    '<div class="shop-match"><strong>'+esc(brand)+' <small>· '+items.length+' акц.</small></strong>'+items.map(a=>'<button type="button" class="shop-row" data-a="detail" data-k="'+esc(a.id)+'"><span class="shop-copy"><span>'+esc(a.title)+'</span><small>'+esc(a.store || 'Магазин уточнить')+'</small></span>'+icon('right',16)+'</button>').join('')+'</div>'
+  ).join('')+'</details>' : ''
+  return '<div class="shopping-menu"><p class="muted shop-note">Выберите магазин. Перед покупкой проверьте условия акции.</p><div class="shop-heading"><h3>Что купить сейчас</h3><small>'+count+' акций</small></div>'+ (rows || empty('Нет подходящих акций с данными о покупке.'))+matches+'</div>'
 }
 function home() {
   const local = data.items,
