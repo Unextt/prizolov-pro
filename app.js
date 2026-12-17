@@ -220,10 +220,10 @@ function prizeCenter() {
 }
 function shopping() {
   const {groups, overlaps} = shoppingPlan(all())
-  const rows = groups.map(({store,items}) => '<section>' + head(esc(store)) + items.map(a =>
+  const rows = groups.map(({store,items}) => '<section>' + head(store) + items.map(a =>
     '<article class="card"><strong>'+esc(a.product || a.brand || a.title)+'</strong><p class="muted">'+esc(a.title)+'</p><small>'+esc(a.min ? 'Минимум по условиям: '+a.min+' ₽ · ' : '')+
     (a.buyEnd ? 'Купить до '+fmt(a.buyEnd) : 'Срок покупки уточнить')+
-    (a.regEnd ? ' · Чек до '+fmt(a.regEnd) : '')+'</small><div class="actions">'+detailButton(a,'Условия акции')+'</div></article>'
+    (a.regEnd ? ' · Регистрация до '+fmt(a.regEnd) : '')+'</small><div class="actions">'+detailButton(a,'Условия акции')+'</div></article>'
   ).join('')+'</section>').join('')
   const matches = overlaps.length ? head('Возможные пересечения') + overlaps.map(({a,b,brands}) =>
     '<article class="card"><strong>'+esc(brands.join(', '))+'</strong><p class="muted">Совпадают бренд и магазин. Сверьте конкретные товары, даты и разрешение использовать один чек.</p>'+detailButton(a,esc(a.title))+detailButton(b,esc(b.title))+'</article>'
