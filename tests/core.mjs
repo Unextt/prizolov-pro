@@ -101,3 +101,7 @@ assert.equal(plan.overlaps.length,2)
 assert(plan.overlaps.every(p=>p.a.id==='b'||p.b.id==='b'))
 assert(plan.groups.some(g=>g.store==='Магазин уточнить'))
 console.log('OK: shopping plan, active purchase windows, conservative overlap hints')
+
+assert.equal(plan.overlapGroups.length,1)
+assert.equal(plan.overlapGroups[0].brand,'Добрый')
+assert.deepEqual(new Set(plan.overlapGroups[0].items.map(a=>a.id)),new Set(['a','b','c']))
