@@ -102,7 +102,8 @@
     "type": "html",
     "limit": 4,
     "pattern": "/sales/[^/]+/",
-    "match": "призы|выигр|розыгрыш|призов"
+    "match": "призы|выигр|розыгрыш|призов",
+    "enabled": false
   },
   {
     "id": "pod",
@@ -136,7 +137,8 @@
     "region": "Новосибирск",
     "pattern": "/promo-offers/\\d+",
     "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков",
-    "zone": "Asia/Novosibirsk"
+    "zone": "Asia/Novosibirsk",
+    "enabled": false
   },
   {
     "id": "nkz",
@@ -146,7 +148,8 @@
     "region": "Новокузнецк",
     "pattern": "/promo-offers/\\d+",
     "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков",
-    "zone": "Asia/Krasnoyarsk"
+    "zone": "Asia/Krasnoyarsk",
+    "enabled": false
   },
   {
     "id": "krs",
@@ -156,7 +159,8 @@
     "region": "Красноярск",
     "pattern": "/promo-offers/\\d+",
     "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков",
-    "zone": "Asia/Krasnoyarsk"
+    "zone": "Asia/Krasnoyarsk",
+    "enabled": false
   },
   {
     "id": "ufa",
@@ -165,7 +169,8 @@
     "type": "html",
     "region": "Уфа",
     "pattern": "/promo-offers/\\d+",
-    "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков"
+    "match": "смартфон|выигр|приз|розыгр|за чек|бонусом|подарков",
+    "enabled": false
   },
   {
     "id": "afi",
@@ -174,7 +179,8 @@
     "type": "html",
     "region": "Москва",
     "limit": 5,
-    "pattern": "/(?:ny\\d+|events/rozygrysh[^/]*)/?"
+    "pattern": "/(?:ny\\d+|events/rozygrysh[^/]*)/?",
+    "enabled": false
   },
   {
     "id": "butovo",
@@ -184,7 +190,8 @@
     "region": "Москва",
     "pattern": "/events/[^/]+/",
     "match": "розыгр|выигр",
-    "bodyStart": "стартует масштабный розыгрыш"
+    "bodyStart": "стартует масштабный розыгрыш",
+    "enabled": false
   },
   {
     "id": "element",
@@ -203,7 +210,8 @@
     "limit": 5,
     "hosts": [
       "winprize.prosushi.ru"
-    ]
+    ],
+    "enabled": false
   },
   {
     "id": "family",
@@ -213,13 +221,15 @@
     "rules": "https://7yamag.ru/pravilapromo",
     "zone": "Europe/Moscow",
     "pattern": "/promo[^/]*",
-    "rulesFor": "https://7yamag.ru/promo"
+    "rulesFor": "https://7yamag.ru/promo",
+    "enabled": false
   },
   {
     "id": "ambar",
     "store": "Народный амбар",
     "url": "https://xn--80aaadmznsmjog.xn--p1ai/",
-    "type": "page"
+    "type": "page",
+    "enabled": false
   },
   {
     "id": "kinder",
@@ -241,7 +251,8 @@
     "pattern": "/about/events/meropriyatiya/[^/]+/",
     "match": "podarki|rozygrysh|приз|выигр",
     "ignorePdf": true,
-    "context": "в каждом чеке"
+    "context": "в каждом чеке",
+    "enabled": false
   },
   {
     "id": "oblaka",
@@ -250,7 +261,8 @@
     "type": "html",
     "pattern": "/[^/]+",
     "match": "регистрируй|выигр|розыгр",
-    "limit": 5
+    "limit": 5,
+    "enabled": false
   },
   {
     "id": "pushkino",
@@ -258,7 +270,8 @@
     "url": "https://promo.pushkinopark.ru/",
     "type": "page",
     "region": "Пушкино",
-    "context": "магазинах и отделах ТРЦ"
+    "context": "магазинах и отделах ТРЦ",
+    "enabled": false
   },
   {
     "id": "eco",
@@ -266,7 +279,8 @@
     "url": "https://ecopark.spb.ru/parnas/news/news/new-year-2027/",
     "type": "page",
     "context": "сроки проведения акции",
-    "region": "Санкт-Петербург"
+    "region": "Санкт-Петербург",
+    "enabled": false
   },
   {
     "id": "gallery",
@@ -275,7 +289,8 @@
     "type": "html",
     "region": "Санкт-Петербург",
     "pattern": "/ny[0-9]+/?",
-    "upgrade": true
+    "upgrade": true,
+    "enabled": false
   },
   {
     "id": "fest",
@@ -284,7 +299,8 @@
     "type": "html",
     "pattern": "/[^/]+/",
     "match": "podark|розыгр|фестиваль чудес",
-    "context": "рублей с"
+    "context": "рублей с",
+    "enabled": false
   },
   {
     "id": "dekor",
@@ -294,7 +310,8 @@
     "context": "вшие в период",
     "pattern": "/r[0-9]+/",
     "match": "",
-    "limit": 5
+    "limit": 5,
+    "enabled": false
   },
   {
     "id": "karo",
@@ -312,14 +329,16 @@
     "url": "https://fuji.ru/novokujbyshevsk/november-raffle-rules",
     "type": "page",
     "zone": "Europe/Samara",
-    "region": "Новокуйбышевск"
+    "region": "Новокуйбышевск",
+    "enabled": false
   },
   {
     "id": "tsum",
     "store": "ТРЦ ЦУМ",
     "url": "https://xn--l1ahffoa.xn--p1ai/",
     "type": "html",
-    "pattern": "/ruls[^/]*"
+    "pattern": "/ruls[^/]*",
+    "enabled": false
   },
   {
     "id": "n1",
@@ -329,7 +348,8 @@
     "context": "сумму от [\\d ]+₽",
     "pattern": "/news/[^/]+/",
     "match": "розыгрыш|призы",
-    "limit": 5
+    "limit": 5,
+    "enabled": false
   },
   {
     "id": "mega",
@@ -338,7 +358,8 @@
     "type": "html",
     "zone": "Asia/Yakutsk",
     "region": "Благовещенск",
-    "pattern": "/[^/]*promo[^/]*/"
+    "pattern": "/[^/]*promo[^/]*/",
+    "enabled": false
   },
   {
     "id": "happy",
@@ -346,7 +367,8 @@
     "url": "https://trc-schastye.ru/",
     "type": "html",
     "pattern": "/tpost/[^/]+",
-    "match": "акци|приз|розыгр"
+    "match": "акци|приз|розыгр",
+    "enabled": false
   },
   {
     "id": "bekker",
@@ -356,7 +378,8 @@
     "pattern": "/[a-z0-9_-]+",
     "match": "подарков|выигр|розыгрыш",
     "limit": 4,
-    "context": "снегопад подарков[»] от BekkerJoy!"
+    "context": "снегопад подарков[»] от BekkerJoy!",
+    "enabled": false
   },
   {
     "id": "gurman",
@@ -378,7 +401,8 @@
     "region": "Москва",
     "limit": 4,
     "rules": "https://botanicamall.ru/terms/pravila-provedeniya-akcii-pryaniki-v-botanike",
-    "rulesFor": "https://botanicamall.ru/news-material/akciya-pryaniki-v-botanike"
+    "rulesFor": "https://botanicamall.ru/news-material/akciya-pryaniki-v-botanike",
+    "enabled": false
   },
   {
     "id": "lavka",
@@ -387,7 +411,8 @@
     "pattern": "/news/[^/]+/",
     "match": "розыгрыш|регистрируйте чеки|выигр",
     "store": "Лазаревская лавка",
-    "context": "сроки проведения конкурса"
+    "context": "сроки проведения конкурса",
+    "enabled": false
   },
   {
     "id": "megahand",
