@@ -63,5 +63,15 @@ class Monitoring(unittest.TestCase):
         self.assertNotIn("aura", [row[0] for row in DIRECTORIES + SITEMAPS])
         self.assertIn("sushi", [row[0] for row in DIRECTORIES + SITEMAPS])
 
+    def test_explicit_same_host_html_rules(self):
+        from discover import rules_html_link
+        page = "https://promo.example.org/"
+        html = ('<a href="https://other.example.org/rules">Правила акции</a>'
+                '<a href="/privacy">Политика персональных данных</a>'
+                '<a href="/rules?token=secret">Правила акции</a>'
+                '<a href="/rules">Правила проведения акции</a>')
+        self.assertEqual(rules_html_link(html, page), page + "rules")
+        self.assertIsNone(rules_html_link('<a href="/login">Правила акции</a>', page))
+
 if __name__ == "__main__":
     unittest.main()
