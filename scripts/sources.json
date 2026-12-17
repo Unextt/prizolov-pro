@@ -202,16 +202,9 @@
   },
   {
     "id": "sushi",
-    "store": "ПроСуши",
-    "url": "https://prosushi.ru/",
-    "type": "html",
-    "pattern": "/",
-    "match": "",
-    "limit": 5,
-    "hosts": [
-      "winprize.prosushi.ru"
-    ],
-    "enabled": false
+    "store": "Магнит, Перекрёсток, Ozon Fresh",
+    "url": "https://winprize.prosushi.ru/",
+    "type": "page"
   },
   {
     "id": "family",
