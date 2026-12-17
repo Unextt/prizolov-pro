@@ -115,6 +115,7 @@ class Links(html.parser.HTMLParser):
 def dates(text):
     """Accept only explicit four-digit years; share a year/month when unambiguous."""
     text = re.sub(r"«(\d{1,2})»", r"\1", " ".join(text.split()))
+    text = re.sub(r"(?<=\d)\s*г\.(?=\s*(?:по|до|[—–-]))", "", text, flags=re.I)
     sep = r"\s*(?:по|до|[—–-])\s*"
     tail = r"(?:\s*(?:года|г\.?))?"
     full = r"(\d{1,2})\s+(" + MONTH + r")\s+(20\d{2})" + tail
@@ -133,21 +134,19 @@ def dates(text):
         (short + sep + full, 1),
         (r"(\d{1,2})" + sep + full, 2),
     ]:
-        m = re.search(pattern, text, re.I)
-        if not m:
-            continue
-        try:
-            g = m.groups()
-            if mode == 0:
-                a, b = date(*g[:3]), date(*g[3:])
-            elif mode == 1:
-                a, b = date(g[0], g[1], g[4]), date(g[2], g[3], g[4])
-            else:
-                a, b = date(g[0], g[2], g[3]), date(g[1], g[2], g[3])
-        except ValueError:
-            continue
-        if a <= b and (b - a).days <= 180:
-            return a, b
+        for m in re.finditer(pattern, text, re.I):
+            try:
+                g = m.groups()
+                if mode == 0:
+                    a, b = date(*g[:3]), date(*g[3:])
+                elif mode == 1:
+                    a, b = date(g[0], g[1], g[4]), date(g[2], g[3], g[4])
+                else:
+                    a, b = date(g[0], g[2], g[3]), date(g[1], g[2], g[3])
+            except ValueError:
+                continue
+            if a <= b and (b - a).days <= 180:
+                return a, b
     return None
 
 
@@ -165,6 +164,7 @@ def clean_times(text):
 
 def scoped(text, pattern):
     # Stay in the same clause. Never borrow dates from the next paragraph.
+    text = clean_times(text)
     for m in re.finditer(pattern, text, re.I):
         tail = re.sub(r"«(\d{1,2})»", r"\1", text[m.end() : m.end() + 260])
         start = re.match(r"[^0-9;.!?]{0,135}(?=[0-9])", tail)
@@ -185,7 +185,7 @@ def scoped(text, pattern):
 def registration_dates(text):
     return scoped(
         text,
-        r"регистраци[ия]\s+(?:кассовых )?чек(?:ов|а)\b|при[её]м[а]? чеков\b|чеки принимаются|чек нужно зарегистрировать|зарегистрируй(?:те)? чек(?:и|\(-и\))? (?:в мобильном приложении|в приложении)",
+        r"регистраци[ия]\s+(?:(?:участниками|участником)\s+)?(?:кассовых )?чек(?:ов|а)\b|при[её]м[а]? чеков\b|чеки принимаются|чек нужно зарегистрировать|зарегистрируй(?:те)? чек(?:и|\(-и\))? (?:в мобильном приложении|в приложении)",
     )
 
 
