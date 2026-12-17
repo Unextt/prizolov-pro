@@ -395,3 +395,40 @@ export function statistics(data) {
     unknown: rs.filter((p) => !p.amount).length,
   }
 }
+
+
+/** Shopping suggestions are derived, never personal records or proof of eligibility. */
+export function shoppingPlan(items, now = new Date()) {
+  const clean = s => String(s || '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е').trim()
+  const brands = a => clean(a.brand).split(/[,;×]/).map(s => s.replace(/\s+и другие$/, '').trim()).filter(s => s.length >= 2 && !['другие', 'любой магазин'].includes(s))
+  const stores = a => clean(a.store).split(/[,;]/).map(s => s.trim()).filter(Boolean)
+  const anyStore = a => stores(a).includes('любой магазин')
+  const knownStore = a => stores(a).length && !anyStore(a)
+  const sameStore = (a,b) => (anyStore(a) && !!stores(b).length) || (anyStore(b) && !!stores(a).length) || stores(a).some(s => stores(b).includes(s))
+  const seen = new Set()
+  const rows = items.filter(a => {
+    if (!a.id || seen.has(a.id) || ['Архив', 'Жду итоги'].includes(a.status)) return false
+    const day = today(a.zone, now)
+    if (!a.buyEnd && !a.regEnd && !a.end) return false
+    if ([a.start,a.buyStart,a.regStart].some(v => v && v > day)) return false
+    if ([a.buyEnd,a.regEnd,a.end].some(v => v && v < day)) return false
+    if (!['Чек','Карта лояльности','Код с упаковки','Приложение','Промокод'].includes(a.kind)) return false
+    if (!a.product && !a.brand && !a.min) return false
+    seen.add(a.id)
+    return true
+  }).sort((a,b) => (a.buyEnd || a.regEnd || a.end).localeCompare(b.buyEnd || b.regEnd || b.end) || a.title.localeCompare(b.title,'ru'))
+  const groups = new Map()
+  for (const a of rows) {
+    const name = knownStore(a) ? a.store : anyStore(a) ? 'Любой магазин' : 'Магазин уточнить'
+    if (!groups.has(name)) groups.set(name, [])
+    groups.get(name).push(a)
+  }
+  const overlaps = []
+  for (let i=0;i<rows.length;i++) for (let j=i+1;j<rows.length;j++) {
+    const a=rows[i], b=rows[j]
+    if (!sameStore(a,b)) continue
+    const common = [...new Set(brands(a).filter(s => brands(b).includes(s)))]
+    if (common.length) overlaps.push({a,b,brands:common})
+  }
+  return {groups:[...groups].map(([store,items])=>({store,items})), overlaps}
+}
