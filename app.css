@@ -773,3 +773,29 @@ summary {
 .catalog-filter-summary {justify-content:space-between; margin:0 0 8px;}
 .filter-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;}
 .filter-options .chip {width:100%;min-width:0;justify-content:center;white-space:normal;text-align:center;}
+
+
+/* Shopping: store-first compact accordion, no repeated pair cards. */
+.shopping-menu { display:grid; gap:8px; padding-top:4px; }
+.shop-note { margin:2px 0 8px; font-size:13px; }
+.shop-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.shop-heading h3 { margin:5px 0; font-size:17px; }
+.shop-heading small { flex:none; }
+.shop-group, .shop-overlaps { border:1px solid var(--border); border-radius:14px; padding:0; overflow:hidden; }
+.shop-group > summary, .shop-overlaps > summary { display:flex; align-items:center; gap:8px; min-height:46px; padding:10px 12px; list-style:none; font-size:15px; }
+.shop-group > summary::-webkit-details-marker, .shop-overlaps > summary::-webkit-details-marker { display:none; }
+.shop-group > summary > small, .shop-overlaps > summary > small { margin-left:auto; background:#f5f5f9; padding:3px 8px; border-radius:10px; }
+.shop-group > summary::after, .shop-overlaps > summary::after { content:''; flex:none; width:7px; height:7px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:rotate(45deg); margin:0 3px 4px; }
+.shop-group[open] > summary::after, .shop-overlaps[open] > summary::after { transform:rotate(225deg); margin-bottom:0; }
+.shop-row { width:100%; min-height:50px; padding:10px 12px; text-align:left; justify-content:space-between; border-top:1px solid var(--border); }
+.shop-copy { display:grid; gap:3px; flex:1; overflow-wrap:anywhere; }
+.shop-copy > span { font-size:13px; font-weight:500; color:var(--ink); }
+.shop-copy small { font-size:12px; line-height:1.4; }
+.shop-row > svg { color:var(--muted); }
+.shop-overlaps { margin-top:8px; }
+.shop-overlaps > .shop-note { padding:0 12px; }
+.shop-match { border-top:1px solid var(--border); padding-top:8px; }
+.shop-match > strong { padding:4px 12px 8px; }
+.shop-match > strong small { display:inline; }
+dialog:has(.shopping-menu) .modalHead .round { box-shadow:none; background:#f5f5f9; border:0; }
+dialog:has(.shopping-menu) .modalHead .round:focus-visible { outline:2px solid #7361df; outline-offset:1px; }
