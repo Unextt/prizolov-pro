@@ -407,7 +407,7 @@ export function shoppingPlan(items, now = new Date()) {
   const sameStore = (a,b) => (anyStore(a) && !!stores(b).length) || (anyStore(b) && !!stores(a).length) || stores(a).some(s => stores(b).includes(s))
   const seen = new Set()
   const rows = items.filter(a => {
-    if (!a.id || seen.has(a.id) || ['Архив', 'Жду итоги'].includes(a.status)) return false
+    if (!a.id || seen.has(a.id) || states.slice(3).includes(a.status)) return false
     const day = today(a.zone, now)
     if (!a.buyEnd && !a.regEnd && !a.end) return false
     if ([a.start,a.buyStart,a.regStart].some(v => v && v > day)) return false
