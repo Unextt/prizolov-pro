@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for src in root.iterdir():
         if src.is_file():
             shutil.copy(src, site)
+    shutil.copytree(root / "vendor", site / "vendor")
     raw = json.loads((site / "catalog.json").read_text())
     row = {**raw["items"][0], "id": "mobile-multi", "kind": "Чек", "title": title,
            "start": day(-2), "end": day(12), "buyStart": day(-2), "buyEnd": day(6),

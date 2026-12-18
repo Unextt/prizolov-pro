@@ -29,7 +29,10 @@ def run(browser, devices, url, engine, w, h):
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth && document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth'), (engine,w)
     def shop(key):
         nav(0); act("shopping")
-        p.locator(f'.shop-group .shop-row[data-k="{key}"]').tap()
+        row=p.locator(f'.shop-group .shop-row[data-k="{key}"]')
+        group=p.locator('.shop-group').filter(has=p.locator(f'.shop-row[data-k="{key}"]'))
+        if group.get_attribute('open') is None: group.locator('summary').tap()
+        row.tap()
         act("scanReceipt"); fits()
     def mine(key):
         nav(2); p.locator(f'.card [data-a="detail"][data-k="{key}"]').first.tap()

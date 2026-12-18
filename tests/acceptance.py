@@ -12,6 +12,7 @@ site=out/'prizolov-pro'
 site.mkdir()
 for src in root.iterdir():
     if src.is_file():shutil.copy(src,site)
+shutil.copytree(root/'vendor',site/'vendor')
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(out),**kwargs)
     def log_message(self,*args):pass
