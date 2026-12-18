@@ -805,3 +805,8 @@ dialog:has(.shopping-menu) .modalHead .round:focus-visible { outline:2px solid #
 .receipt-scan [data-qr-report]:empty { display: none; }
 .receipt-scan [data-qr-report] { margin: .5rem 0 0; overflow-wrap: anywhere; }
 [data-fiscal-fields] { margin: .5rem 0; }
+
+.receipt-lookup textarea { display:block; min-height:8rem; width:100%; min-width:0; resize:vertical; }
+.receipt-lookup [data-lookup-status]:empty { display:none; }
+.receipt-lookup .receipt-evidence { overflow-wrap:anywhere; margin:.4rem 0; }
+.receipt-lookup details { margin:.6rem 0; }

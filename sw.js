@@ -1,5 +1,5 @@
 const prefix = 'prizolov-pro-shell-',
-  key = prefix + '0.4.2-r2'
+  key = prefix + '0.4.2-r3'
 const shell = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const shell = [
   './app.js',
   './core.js',
   './receipt-qr.js',
+  './receipt-match.js',
   './vendor/jsQR-1.4.0.js',
   './storage.js',
   './calendar.js',
@@ -18,6 +19,16 @@ const shell = [
   './icon512.png',
 ]
 const urls = shell.map((p) => new URL(p, self.registration.scope).href)
+const ocrCache = 'prizolov-pro-ocr-v1'
+const ocrAssets = [
+  './receipt-ocr.js',
+  './vendor/ocr-v1/worker.min.js',
+  './vendor/ocr-v1/tesseract-core-lstm.js',
+  './vendor/ocr-v1/tesseract-core-lstm.wasm',
+  './vendor/ocr-v1/rus.traineddata.gz',
+  './vendor/ocr-v1/eng.traineddata.gz',
+].map(path => new URL(path,self.registration.scope).href)
+
 self.addEventListener('install', (event) =>
   event.waitUntil(
     caches
@@ -38,6 +49,16 @@ self.addEventListener('activate', (event) =>
 )
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
+  if (ocrAssets.includes(event.request.url)) {
+    event.respondWith((async () => {
+      const cache=await caches.open(ocrCache), hit=await cache.match(event.request.url)
+      if (hit) return hit
+      const response=await fetch(event.request)
+      if (response.ok && response.type==='basic') await cache.put(event.request.url,response.clone()).catch(()=>{})
+      return response
+    })())
+    return
+  }
   const url = new URL(event.request.url)
   url.search = ''
   if (!urls.includes(url.href)) return

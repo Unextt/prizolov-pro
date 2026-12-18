@@ -1,3 +1,4 @@
+import { matchReceiptPromos, receiptStores } from './receipt-match.js'
 import {
   states,
   receiptStates,
@@ -101,6 +102,7 @@ function notify(msg) {
   toastTimer = setTimeout(() => (el.textContent = ''), 4500)
 }
 function modal(title, body, saveTitle = '') {
+  if (dialog.querySelector('[data-receipt-lookup]')) lookupController?.abort()
   if (!dialog.open) dialog.showModal()
   dialog.innerHTML = `<div class="row modalHead"><h2 id="modalTitle">${esc(title)}</h2>${btn('close', icon('close'), 'round', '', 'Закрыть')}</div><div role="alert" id="notice"></div>${saveTitle ? '<form autocomplete="off">' + body + '<button class="primary wide" type="submit">' + saveTitle + '</button></form>' : body}`
   dialog.scrollTop = 0
@@ -223,6 +225,80 @@ function prizeCenter() {
     head('Дата неизвестна · '+unknown.length)+unknown.map(a=>'<div class="panel">'+detailButton(a,esc(a.title))+link(a.results || a.site || a.source,'Уточнить у организатора')+'</div>').join('')+
     '<p class="muted">Напоминание не означает публикацию победителей. Проверяйте оригинальный источник.</p>'
 }
+let lookupController
+function receiptLookup() {
+  lookupController?.abort()
+  modal('Проверить чек',`<section class="receipt-lookup" data-receipt-lookup>
+    <p>Подберём возможные акции по товарам в чеке. Фото и текст не отправляются и не сохраняются.</p>
+    <div class="actions">${btn('pickLookupPhoto','Снять чек','soft','camera')}${btn('pickLookupPhoto','Фото из галереи','soft','gallery')}</div>
+    <input type="file" id="lookup-camera" data-lookup-photo accept="image/*" capture="environment" hidden>
+    <input type="file" id="lookup-gallery" data-lookup-photo accept="image/*" hidden>
+    <p data-lookup-status role="status" aria-live="polite"></p>
+    <label>Текст чека<textarea data-lookup-text rows="6" maxlength="16000" placeholder="Вставьте текст или напишите названия, каждый товар с новой строки" autocomplete="off" spellcheck="false"></textarea></label>
+    <details><summary>Уточнить магазин или дату покупки</summary>
+      ${select('lookupStore','Магазин','', [['','Определить по тексту'],...receiptStores])}
+      ${field('lookupDate','Дата покупки','','date')}
+    </details>
+    ${btn('matchReceipt','Найти акции','primary wide')}
+    <div data-lookup-results aria-live="polite"></div>
+  </section>`)
+}
+function compareReceipt() {
+  const panel=$('[data-receipt-lookup]')
+  if (!panel) return
+  const get = selector => panel.querySelector(selector).value
+  const value=get('[data-lookup-text]').trim()
+  const out=panel.querySelector('[data-lookup-results]')
+  if (!value) {
+    out.textContent='Добавьте фото или вставьте текст с товарами.'
+    return
+  }
+  const {matches,covered,receiptDate,receiptStore,rejected}=matchReceiptPromos(value,catalog(),{
+    date:get('[name=lookupDate]'),store:get('[name=lookupStore]'),
+  })
+  if (rejected) { out.textContent=rejected; return }
+  const info='Проверены товарные признаки для '+covered+' акций. Магазин: '+(receiptStore || 'не определён')+'. Дата покупки: '+(receiptDate || 'не определена')+'.'
+  out.innerHTML='<p class="muted">'+esc(info)+'</p>'+(!receiptDate ? '<p class="muted">Для более ранней покупки уточните дату.</p>' : '')+(matches.length
+    ? '<h3>Возможные совпадения</h3><p>Это подсказки, не подтверждение участия. Сверьте точный товар, количество, сумму по нужным позициям, сроки и условия в правилах.</p>'+
+      matches.map(({campaign:a,evidence})=>'<section class="panel"><h4>'+esc(a.title)+'</h4>'+
+        (a.product ? '<p><small>'+esc(a.product)+'</small></p>' : '')+
+        (a.min ? '<p><small>Порог из карточки: '+esc(amount(a.min))+'. Сверьте, к каким товарам он относится.</small></p>' : '')+
+        '<small>Найдено в строках чека:</small>'+
+        evidence.map(line=>'<p class="receipt-evidence">'+esc(line)+'</p>').join('')+
+        '<div class="actions">'+link(a.rules || a.site,a.rules ? 'Правила организатора' : 'Сайт организатора','soft')+detailButton(a,'Открыть акцию')+'</div></section>').join('')
+    : '<p>По проверенным товарам совпадений нет. Остальные акции пока не проверяются; проверьте текст или откройте каталог.</p>')
+}
+async function recogniseLookupPhoto(input) {
+  const file=input.files?.[0],panel=input.closest('[data-receipt-lookup]')
+  if (!file || !panel) return
+  input.value=''
+  lookupController?.abort()
+  const controller=lookupController=new AbortController()
+  const report=panel.querySelector('[data-lookup-status]'),area=panel.querySelector('[data-lookup-text]')
+  const draft=area.value, active=()=>dialog.open && panel.isConnected && !controller.signal.aborted
+  report.textContent='Читаем фото на устройстве…'
+  try {
+    const {readReceiptText}=await import('./receipt-ocr.js')
+    const value=await readReceiptText(file,{signal:controller.signal,onProgress:p=>{
+      if(active()) report.textContent='Читаем фото на устройстве… '+Math.round(Math.max(0,Math.min(1,p))*100)+'%'
+    }})
+    if (!active()) return
+    if (area.value!==draft) {
+      report.textContent='Ваши изменения оставлены. Чтобы прочитать фото, выберите его ещё раз.'
+      return
+    }
+    const recognised=String(value || '').trim().slice(0,16000)
+    if (!recognised) {
+      report.textContent='Текст не читается. Попробуйте другое фото или вставьте текст.'
+      return
+    }
+    area.value=recognised
+    panel.querySelector('[data-lookup-results]').textContent=''
+    report.textContent='Проверьте распознанный текст и нажмите «Найти акции».'
+  } catch {
+    if (active()) report.textContent='Фото не удалось прочитать. Попробуйте чёткий снимок или вставьте текст. Для первой загрузки распознавания нужен интернет.'
+  }
+}
 function shopping() {
   const {groups, count, overlapGroups} = shoppingPlan(all())
   const deadline = a => [
@@ -272,7 +348,7 @@ function home() {
   const start = !local.length
   return `<div class="row intro"><h1>Обзор</h1>${btn('nav', icon('calendar', 17) + date[0].toUpperCase() + date.slice(1), 'date', 3)}</div>
  <div class="dashboard"><section><div class="hero"><img src="./gift.webp" alt=""><div><h2>${start ? 'Добавьте первую акцию' : 'Мои участия'}</h2><p>${start ? 'Храните чеки и даты розыгрышей под рукой.' : 'Чеков — ' + statistics(data).rs + '<br>Выигрышей — ' + statistics(data).ps}</p>${addButton()}</div></div>
- <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${btn('shopping', 'Список покупок '+icon('right',17), 'soft wide')}${attention()}</section>
+ <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${btn('shopping', 'Список покупок '+icon('right',17), 'soft wide')}${btn('receiptLookup', 'Проверить чек '+icon('right',17), 'soft wide')}${attention()}</section>
  <section>${news.length ? head('Новые акции', btn('nav', 'Все акции ' + icon('right', 15), 'text', 1)) + cards(news.slice(0, 3)) : local.length ? head('Мои акции', btn('nav', 'Все', 'text', 2)) + cards(local.slice(0, 3)) : empty(fetching ? 'Загружаем каталог…' : 'Каталог недоступен. Добавьте акцию вручную.')}${feedInfo()}</section></div>`
 }
 function sourceHealth() {
@@ -883,6 +959,12 @@ async function action(act, id, el) {
       return go(0)
     case 'close':
       return dialog.close()
+    case 'receiptLookup':
+      return receiptLookup()
+    case 'matchReceipt':
+      return compareReceipt()
+    case 'pickLookupPhoto':
+      return $('#lookup-' + id)?.click()
     case 'shopping':
       return modal('Список покупок', shopping())
     case 'prizeCenter':
@@ -1212,9 +1294,20 @@ document.addEventListener(
   true,
 )
 document.addEventListener('change', e => {
+  if (e.target.matches('[data-lookup-photo]')) recogniseLookupPhoto(e.target)
   if (e.target.matches('[data-receipt-photo]')) scanDraft(e.target)
 })
+dialog.addEventListener('close', () => {
+  const panel=dialog.querySelector('[data-receipt-lookup]')
+  if (!panel || dialog.open) return
+  lookupController?.abort()
+  panel.remove()
+})
 document.addEventListener('cancel', e => {
+  if (e.target.matches('[data-lookup-photo]')) {
+    const report=e.target.closest('[data-receipt-lookup]')?.querySelector('[data-lookup-status]')
+    if (report) report.textContent='Фото не выбрано. Можно вставить текст.'
+  }
   if (e.target.matches('[data-receipt-photo]')) {
     const report = e.target.closest('form')?.querySelector('[data-qr-report]')
     if (report) report.textContent = 'Фото не выбрано. Можно заполнить чек вручную.'
