@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - 'dev/**'
     paths:
       - 'scripts/**'
@@ -24,7 +25,7 @@ jobs:
           python3 tests/discover_test.py
           python3 tests/rss_probe_test.py
   live-discovery:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -43,7 +44,7 @@ jobs:
               raise SystemExit('No live directory could be parsed')
           PY
   rss-diagnostic:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -51,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 scripts/rss_probe.py
   refresh:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'push'
+    if: github.ref == 'refs/heads/main'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
