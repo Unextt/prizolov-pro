@@ -86,6 +86,46 @@ class Discovery(unittest.TestCase):
         self.assertEqual(failed["items"],[])
         self.assertEqual(failed["sources"]["perek-danissimo"]["status"],"unavailable")
 
+    def test_bristol_requires_rules_and_rejects_discounts_and_other_stores(self):
+        from discover import bristol_card, bristol_rules_link
+        day = dt.date(2026, 12, 18)
+        link = "https://proactions.ru/actions/food/brand/bristol.html"
+        pdf = "https://prod-cdn.mobile.bristol.ru/images/4ae3pcopkz7zrog4hf4rvgc2jt8y"
+        text = (
+            "Правила рекламной акции «Отмечайте нежность» в торговой сети «Бристоль». "
+            "Сроки подачи заявок и приобретения продукции: с 00:00:00 часов "
+            "01 декабря 2026 г. по 23:59:59 часов 31 января 2027 г. "
+            "Примените карту лояльности. Приобретите товар с применением карты лояльности. "
+            "Розыгрыш призов пройдёт 03 февраля 2027 года."
+        )
+        self.assertEqual(bristol_rules_link(
+            '<a href="https://elsewhere.test/discount.pdf">Правила</a>'
+            f'<a href="{pdf}">Полные правила акции</a>', link), pdf)
+        row = bristol_card(link, text, day, pdf)
+        self.assertEqual((row["kind"], row["end"]), ("Карта лояльности", "2027-01-31"))
+        self.assertNotIn("registration", row)
+        self.assertIsNone(bristol_card(link, text.replace("Розыгрыш призов", "Скидка"), day, pdf))
+        self.assertIsNone(bristol_card(link, text.replace("Бристоль", "Пятёрочка"), day, pdf))
+        self.assertIsNone(bristol_card(link, text, dt.date(2027, 2, 1), pdf))
+
+    def test_bristol_backup_checks_real_rules_when_directory_is_down(self):
+        from discover import CONFIG, discover
+        spec = CONFIG["bristol-milka-rules"]
+        day = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
+        start, end = [d.strftime("%d.%m.%Y") for d in (day, day + dt.timedelta(days=7))]
+        rules = (
+            'Правила рекламной акции «Праздничные призы» в торговой сети «Бристоль». '
+            f'Сроки подачи заявок и приобретения продукции: с {start} по {end}. '
+            'Купите товар с применением карты лояльности. Розыгрыш призов.'
+        )
+        with patch("discover.fetch_html", side_effect=TimeoutError), patch("discover.read_pdf", return_value=rules) as pdf:
+            result = discover({"items": []}, {}, ["bristol-proactions", "bristol-milka-rules"])
+            pdf.assert_called_once_with(spec["rules"])
+        self.assertEqual(len(result["items"]), 1)
+        self.assertEqual(result["items"][0]["store"], "Бристоль")
+        self.assertEqual(result["sources"]["bristol-proactions"]["status"], "unavailable")
+        self.assertEqual(result["sources"]["bristol-milka-rules"]["rulesFallback"], 1)
+
     def test_sitemap(self):
         from discover import sitemap_candidates
         raw=b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://dixy.ru/promo/new</loc></url><url><loc>https://amelie.dixy.ru/</loc></url><url><loc>https://evil.example/promo/new</loc></url><url><loc>https://dixy.ru/catalog/item</loc></url></urlset>'

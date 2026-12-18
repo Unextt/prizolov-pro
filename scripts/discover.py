@@ -354,6 +354,61 @@ def rules_html_link(html, page):
     return None
 
 
+def bristol_rules_link(html, page):
+    """Treat public directories only as pointers to the retailer's rules."""
+    parser = Links()
+    parser.feed(html)
+    for href, label in parser.links:
+        p = urllib.parse.urlsplit(urllib.parse.urljoin(page, href))
+        if p.scheme != "https" or p.username or p.password or p.query or p.port not in (None, 443):
+            continue
+        if not re.search(r"правил", label, re.I):
+            continue
+        official = p.hostname == "prod-cdn.mobile.bristol.ru" and re.fullmatch(r"/images/[a-z0-9]{12,64}", p.path)
+        mirror = (
+            urllib.parse.urlsplit(page).hostname == p.hostname == "probnick.ru"
+            and re.fullmatch(r"/wp-content/uploads/20\d\d/\d\d/[a-z0-9_-]+\.pdf", p.path, re.I)
+        )
+        if official or mirror:
+            return urllib.parse.urlunsplit(("https", p.hostname, p.path, "", ""))
+    return None
+
+
+def bristol_card(url, rules, day, rules_url):
+    header = re.search(
+        r"правила\s+(?:проведения\s+)?(?:рекламной\s+)?акции\s+«([^»]{5,100})»"
+        r"\s+в\s+(?:торговой\s+)?сети\s+«?Бристоль",
+        rules[:500], re.I,
+    )
+    if not header or not re.search(r"розыгрыш\w*\s+(?:еженедельных\s+|главного\s+)?приз", rules, re.I):
+        return None
+    # The retailer sometimes spells out «часов» after an HH:MM:SS timestamp.
+    rules = re.sub(r"\b\d{1,2}:\d{2}(?::\d{2})?\s+час(?:а|ов)?\b", " ", rules, flags=re.I)
+    purchase = scoped(rules, r"сроки? подачи заявок и приобретения продукции") or purchase_dates(rules)
+    reg = registration_dates(rules)
+    loyalty = re.search(r"с применением карты лояльности|с предъявлением карты лояльности", rules, re.I)
+    if not purchase or not purchase[0] <= day <= purchase[1] or (reg and not reg[0] <= day <= reg[1]):
+        return None
+    if not loyalty and not (reg or receipt_action(rules)):
+        return None
+    # A receipt counted under a loyalty card is not a request to upload it.
+    kind = "Чек" if reg or not loyalty else "Карта лояльности"
+    end = min(purchase[1], reg[1]) if reg else purchase[1]
+    ident = "auto-" + hashlib.sha256(f"bristol:{norm(header[1])}:{purchase[0]}".encode()).hexdigest()[:20]
+    row = {
+        "id": ident, "title": header[1], "store": "Бристоль", "region": "Россия",
+        "kind": kind, "zone": "Europe/Moscow", "site": url, "source": rules_url,
+        "rules": rules_url, "checked": str(day), "start": str(purchase[0]), "end": str(end),
+        "buyStart": str(purchase[0]), "buyEnd": str(purchase[1]), "stages": [],
+        "summary": ("Условия участия и список товаров — в правилах. При покупке предъявите карту лояльности." if kind == "Карта лояльности"
+                    else "Проверьте срок и способ регистрации чека в правилах акции."),
+        "point": "Условия взяты из правил, а не из каталога скидок.",
+    }
+    if reg:
+        row.update(regStart=str(reg[0]), regEnd=str(reg[1]))
+    return row
+
+
 def read_pdf(url):
     allowed, delay = permission(url)
     if not allowed:
@@ -889,14 +944,16 @@ def discover(catalog, previous, source_ids=None):
                             raise
                         source_error = exc
                         html = ""
-                    if not rules and not opt.get("ignorePdf"):
+                    if not rules and opt.get("bristolRules"):
+                        rules = bristol_rules_link(html, link)
+                    if not rules and not opt.get("bristolRules") and not opt.get("ignorePdf"):
                         rules = rules_pdf_link(html, link)
                     if not rules and opt.get("htmlRules"):
                         rules = rules_html_link(html, link)
                     extracted = ""
                     if rules:
                         try:
-                            if rules.lower().endswith(".pdf") or (
+                            if opt.get("bristolRules") or rules.lower().endswith(".pdf") or (
                                 rules == explicit_rules and opt.get("rulesFormat") == "pdf"
                             ):
                                 extracted = read_pdf(rules)
@@ -904,9 +961,14 @@ def discover(catalog, previous, source_ids=None):
                                 parser = TextOnly()
                                 parser.feed(fetch_html(rules))
                                 extracted = " ".join(parser.parts)[:100000]
-                        except ERRORS:
+                        except ERRORS as exc:
+                            if opt.get("bristolRules"):
+                                info["rulesReason"] = error_code(exc)
                             info["rulesErrors"] = info.get("rulesErrors", 0) + 1
-                    row = card(key, store, link, label, html, day, extracted, rules or "")
+                    if opt.get("bristolRules"):
+                        row = bristol_card(link, extracted, day, rules or "")
+                    else:
+                        row = card(key, store, link, label, html, day, extracted, rules or "")
                     if not row and official_path(link) in prior:
                         visible = TextOnly()
                         visible.feed(html)

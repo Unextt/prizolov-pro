@@ -580,5 +580,40 @@
     "brand": "GP",
     "url": "https://promo-26.gpbatteries.ru/",
     "type": "page"
+  },
+  {
+    "id": "bristol-proactions",
+    "name": "Бристоль · поиск по витрине акций",
+    "store": "Бристоль",
+    "region": "Россия",
+    "type": "html",
+    "url": "https://proactions.ru/actions/shop/bristol/",
+    "pattern": "/actions/(?:[a-z0-9_-]+/){1,2}[a-z0-9_-]+\\.html",
+    "limit": 6,
+    "bristolRules": true
+  },
+  {
+    "id": "bristol-probnick",
+    "name": "Бристоль · резервная витрина",
+    "store": "Бристоль",
+    "region": "Россия",
+    "type": "html",
+    "url": "https://probnick.ru/category/konkurs/",
+    "pattern": "/[a-z0-9-]*bristol[a-z0-9-]*/",
+    "limit": 4,
+    "bristolRules": true
+  },
+  {
+    "id": "bristol-milka-rules",
+    "name": "Бристоль · правила Milka",
+    "store": "Бристоль",
+    "region": "Россия",
+    "type": "page",
+    "url": "https://probnick.ru/prizy-ot-milka-v-bristol-do-31-yanvarya-2027-goda/",
+    "bristolRules": true,
+    "rules": "https://probnick.ru/wp-content/uploads/2026/12/rules_milka_bristol.pdf",
+    "rulesFor": "https://probnick.ru/prizy-ot-milka-v-bristol-do-31-yanvarya-2027-goda/",
+    "rulesFormat": "pdf",
+    "publicRulesFallback": true
   }
 ]

@@ -1065,6 +1065,38 @@
           "result": ""
         }
       ]
+    },
+    {
+      "id": "auto-35d21949162b8f1f2803",
+      "title": "Отмечайте нежность",
+      "brand": "Milka",
+      "store": "Бристоль",
+      "region": "Россия",
+      "kind": "Карта лояльности",
+      "product": "Отдельные товары Milka, Alpen Gold, Dirol, HALLS, Oreo, Picnic, 7DAYS, Барни, TUC, Воздушный и Юбилейное (перечень в п. 2.2 правил)",
+      "category": "Деньги",
+      "awards": "500 000 ₽ после удержания налога, техника и сертификаты.",
+      "summary": "В приложении «Бристоль» откройте «Конкурсы» и нажмите «Участвовать». Купите товар из списка с картой лояльности. Чек вручную загружать не нужно. Итоги появятся в приложении.",
+      "point": "Пункты 1.5, 1.15, 2.2–2.4, 3.1–3.2",
+      "site": "https://proactions.ru/actions/food/milka/otmechajte-nezhnost-v-torgovoj-seti-bristol.html",
+      "rules": "https://probnick.ru/wp-content/uploads/2026/12/rules_milka_bristol.pdf",
+      "source": "https://prod-cdn.mobile.bristol.ru/images/4ae3pcopkz7zrog4hf4rvgc2jt8y",
+      "checked": "2026-12-18",
+      "start": "2026-12-01",
+      "buyStart": "2026-12-01",
+      "buyEnd": "2027-01-31",
+      "regStart": "2026-12-01",
+      "regEnd": "2027-01-31",
+      "end": "2027-02-28",
+      "zone": "Europe/Moscow",
+      "stages": [
+        {
+          "id": "final",
+          "draw": "2027-02-03",
+          "result": "2027-02-07",
+          "name": "Главный розыгрыш · итоги в приложении"
+        }
+      ]
     }
   ]
 }
