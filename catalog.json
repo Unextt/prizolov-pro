@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16",
+  "updated": "2026-12-18",
   "items": [
     {
       "id": "winter-combo-26",
@@ -444,16 +444,41 @@
       "registration": "https://actions.5ka.ru/zollider",
       "zone": "Europe/Moscow",
       "kind": "Чек",
-      "checked": "2026-12-16",
-      "start": "2026-11-09",
+      "checked": "2026-12-18",
+      "start": "2026-11-10",
       "regEnd": "2027-01-10",
-      "summary": "Купите товары Zollider от 100 ₽ и зарегистрируйте чек.",
+      "summary": "Купите от 100 ₽ акционных товаров в одном чеке после скидок. Войдите через Х5 ID и загрузите QR чека или введите фискальные данные. Для заказа используйте итоговый фискальный чек.",
       "awards": "10 групповых тренировок с Бастой.",
-      "stages": [],
+      "stages": [
+        {
+          "id": "phase-dec25",
+          "name": "Этап декабря: покупки до 20-го, чек до 22-го",
+          "draw": "2026-12-25",
+          "result": "2026-12-27"
+        },
+        {
+          "id": "phase-jan01",
+          "name": "Этап Нового года: покупки до 27-го, чек до 29-го",
+          "draw": "2027-01-01",
+          "result": "2027-01-03"
+        },
+        {
+          "id": "final",
+          "name": "Финальный розыгрыш",
+          "draw": "2027-01-17",
+          "result": "2027-01-24"
+        }
+      ],
       "min": "100",
       "end": "2027-01-24",
-      "rules": "https://5ka-media.x5static.net/media/hosting/file/Pravila_reklamnoi_aktsii_Zollider.pdf",
-      "results": "https://actions.5ka.ru/zollider"
+      "rules": "https://5ka-media.x5static.net/media/hosting/file/4904ffaf-d11b-4a8c-bd6d-b64153ca877c.pdf",
+      "results": "https://actions.5ka.ru/zollider",
+      "region": "Россия",
+      "buyStart": "2026-11-10",
+      "buyEnd": "2026-12-31",
+      "regStart": "2026-11-10",
+      "product": "22 товара Zollider из приложения № 1 к правилам",
+      "point": "Разделы 4–6, п. 9.10 и приложения № 1–2"
     },
     {
       "id": "viola-5ka-26",
@@ -866,20 +891,29 @@
       "store": "Перекрёсток",
       "site": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932",
       "source": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932",
-      "registration": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932",
+      "registration": "https://x5club.ru/perekpromo",
       "zone": "Europe/Moscow",
       "kind": "Карта лояльности",
-      "checked": "2026-12-16",
+      "checked": "2026-12-18",
       "start": "2026-11-16",
       "buyStart": "2026-11-16",
       "buyEnd": "2026-12-31",
-      "summary": "Активируйте участие, покупайте на сумму от 1100 ₽ с картой Х5 Клуба. Шансы также начисляются за товары партнёров.",
+      "summary": "Активируйте участие через Х5 ID, затем покупайте на сумму от 1100 ₽ с активной картой Х5 Клуба. Чек отдельно загружать не нужно.",
       "awards": "Баллы Х5 Клуба, техника, автомобиль.",
-      "stages": [],
+      "stages": [
+        {
+          "id": "final",
+          "name": "Основной розыгрыш",
+          "draw": "2027-01-20",
+          "result": ""
+        }
+      ],
       "min": "1100",
       "end": "2027-02-28",
       "category": "Баллы и техника",
-      "results": "https://www.perekrestok.ru/promotions/w47-loterea-lovi-moment-23932"
+      "results": "https://x5club.ru/perekpromo",
+      "rules": "https://x5club.ru/api/secure/lk-loyalty/docs/file/ny_perek.pdf",
+      "loyalty": "Х5 Клуб, участие активируется через Х5 ID"
     },
     {
       "region": "Россия",
@@ -952,6 +986,85 @@
       "regEnd": "2027-01-17",
       "category": "Подарки",
       "summary": "Регистрируйте коды с акционных упаковок, копите баллы и участвуйте в розыгрышах. Обмен подарков зависит от наличия."
+    },
+    {
+      "id": "ritter-sport-lenta-26",
+      "title": "Ritter Sport в «Ленте»",
+      "brand": "Ritter Sport",
+      "store": "Лента",
+      "region": "Россия",
+      "kind": "Чек",
+      "product": "Шоколад Ritter Sport из приложения № 1 к правилам",
+      "site": "https://ritter-sport-promo.ru/",
+      "source": "https://ritter-sport-promo.ru/",
+      "registration": "https://ritter-sport-promo.ru/",
+      "rules": "https://ritter-sport-promo.ru/docs/promo_rules.pdf",
+      "checked": "2026-12-18",
+      "zone": "Europe/Moscow",
+      "start": "2026-12-14",
+      "buyStart": "2026-12-14",
+      "buyEnd": "2027-01-24",
+      "regStart": "2026-12-14",
+      "regEnd": "2027-01-24",
+      "end": "2027-02-14",
+      "summary": "Купите подходящий шоколад в «Ленте» или в официальном онлайн-канале сети. До 24 января зарегистрируйте 13-значный штрихкод упаковки и загрузите фото чека в личном кабинете. Оригинал сохраните. Победителям напишут на email; публичного списка нет.",
+      "limit": "Не более 5 штрихкодов в день и 210 за акцию",
+      "point": "Приложение № 1, разделы 4–5 и FAQ организатора",
+      "awards": "Три домашних кинотеатра; еженедельные сертификаты и мерч",
+      "stages": [
+        {
+          "id": "email",
+          "name": "Проверить почту после определения победителей",
+          "draw": "2027-01-29",
+          "result": ""
+        }
+      ]
+    },
+    {
+      "id": "gp-batteries-26",
+      "title": "GP: «Зарядись на 1 000 000 рублей»",
+      "brand": "GP",
+      "store": "Любой розничный магазин или интернет-магазин РФ",
+      "region": "Россия",
+      "kind": "Чек",
+      "product": "Батарейки GP из приложения № 1 к правилам",
+      "source": "https://promo-26.gpbatteries.ru/",
+      "site": "https://promo-26.gpbatteries.ru/",
+      "registration": "https://promo-26.gpbatteries.ru/",
+      "rules": "https://promo-26.gpbatteries.ru/rules.pdf",
+      "results": "https://promo-26.gpbatteries.ru/",
+      "zone": "Europe/Moscow",
+      "checked": "2026-12-18",
+      "start": "2026-10-01",
+      "buyStart": "2026-10-01",
+      "buyEnd": "2027-01-31",
+      "regStart": "2026-10-01",
+      "regEnd": "2027-01-31",
+      "end": "2027-03-04",
+      "min": "100",
+      "summary": "Купите акционные батарейки GP от 100 ₽ в одном чеке в магазине или онлайн и зарегистрируйте фискальный чек на промосайте. Выбор победителей и публикация — разные даты: список появляется в течение трёх рабочих дней после розыгрыша.",
+      "awards": "Денежный главный приз и ежемесячные призы; суммы и налоги — по правилам",
+      "point": "Пункты 3.2–3.4, 4.1–4.4, 6.2, 8.6 и приложение № 3",
+      "stages": [
+        {
+          "id": "dec",
+          "name": "Декабрь: определение не позднее",
+          "draw": "2027-01-09",
+          "result": ""
+        },
+        {
+          "id": "jan",
+          "name": "Январь: определение не позднее",
+          "draw": "2027-02-09",
+          "result": ""
+        },
+        {
+          "id": "final",
+          "name": "Главный приз: определение не позднее",
+          "draw": "2027-02-14",
+          "result": ""
+        }
+      ]
     }
   ]
 }

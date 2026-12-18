@@ -58,10 +58,18 @@ class Monitoring(unittest.TestCase):
         self.assertFalse(eligible_offer({"site": "https://example.org/promo", "store": "ТРЦ Новый", "region": "Москва"}))
         self.assertFalse(eligible_offer({"site": "https://example.org/promo", "store": "Магнит", "region": "Новосибирск"}))
         self.assertFalse(eligible_offer({"site": "https://semishagoff.org/sales/promo/", "store": "Семишагофф"}))
-        self.assertTrue(eligible_offer({"site": "https://winprize.prosushi.ru/", "store": "Магнит, Перекрёсток, Ozon Fresh"}))
-        self.assertTrue(eligible_offer({"site": "https://lenta.com/landings/toxis/", "store": "Лента", "region": "Москва и Московская область"}))
+        self.assertTrue(eligible_offer({"site": "https://winprize.prosushi.ru/", "store": "Магнит, Перекрёсток, Ozon Fresh", "kind": "Чек"}))
+        self.assertTrue(eligible_offer({"site": "https://lenta.com/landings/toxis/", "store": "Лента", "region": "Москва и Московская область", "kind": "Покупка или заказ"}))
         self.assertNotIn("aura", [row[0] for row in DIRECTORIES + SITEMAPS])
         self.assertIn("sushi", [row[0] for row in DIRECTORIES + SITEMAPS])
+
+    def test_watch_for_results_after_purchase_closed(self):
+        from monitor import watch_until
+        item={"id":"manual", "end":"2026-12-31", "stages":[{"result":"2027-01-17"}]}
+        self.assertEqual(watch_until(item,"rules"),"2026-12-31")
+        self.assertEqual(watch_until(item,"results"),"2027-01-31")
+        item["stages"].append({"result":"2028-01-01","personal":True})
+        self.assertEqual(watch_until(item,"results"),"2027-01-31")
 
     def test_explicit_same_host_html_rules(self):
         from discover import rules_html_link

@@ -219,24 +219,30 @@ def observation(prior, url, kind, when, status, digest=None):
     return row
 
 
+def watch_until(item, kind):
+    """Use explicit publication dates for results even beyond participation."""
+    end = item.get("end")
+    if not end and item.get("regEnd"):
+        end = str(dt.date.fromisoformat(item["regEnd"]) + dt.timedelta(days=90))
+    elif end and item["id"].startswith("auto-"):
+        end = str(dt.date.fromisoformat(end) + dt.timedelta(days=90))
+    if kind == "results":
+        last = max((x.get("result") or x.get("draw") or "" for x in item.get("stages", []) if not x.get("personal")), default="")
+        if last:
+            end = max(end or "", str(dt.date.fromisoformat(last) + dt.timedelta(days=14)))
+    return end
+
+
 def run(catalog, previous):
     when = stamp()
     out = {}
     seen = previous.get("entries", {})
 
     def check(item):
-        # Keep checking existing campaigns until the declared overall end.
-        # If overall end is unknown, allow a conservative 90-day post-registration window.
-        end = item.get("end")
-        if not end and item.get("regEnd"):
-            end = (dt.date.fromisoformat(item["regEnd"]) + dt.timedelta(days=90)).isoformat()
-        if end and item["id"].startswith("auto-"):
-            end = (dt.date.fromisoformat(end) + dt.timedelta(days=90)).isoformat()
-        if end and end < dt.date.today().isoformat():
-            return
+        today = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date().isoformat()
         for kind in ("rules", "results"):
-            url = item.get(kind)
-            if not url:
+            url, end = item.get(kind), watch_until(item, kind)
+            if not url or end and end < today:
                 continue
             key = item["id"] + ":" + kind
             status, digest = "unavailable", None

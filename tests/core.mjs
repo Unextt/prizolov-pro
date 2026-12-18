@@ -105,3 +105,21 @@ console.log('OK: shopping plan, active purchase windows, conservative overlap hi
 assert.equal(plan.overlapGroups.length,1)
 assert.equal(plan.overlapGroups[0].brand,'Добрый')
 assert.deepEqual(new Set(plan.overlapGroups[0].items.map(a=>a.id)),new Set(['a','b','c']))
+
+const choices = shoppingPlan([
+  {...shopBase,id:'multi',store:'Магнит, Перекрёсток, Ozon Fresh'},
+  {...shopBase,id:'one',store:'перекресток'},
+  {...shopBase,id:'custom',store:'Павильон, у вокзала'},
+  {...shopBase,id:'unknown',store:''},
+  {...shopBase,id:'any',store:'Любой магазин'},
+  {...shopBase,id:'register-only',buyEnd:'2026-12-15',regEnd:'2026-12-22'},
+],clock)
+assert.equal(choices.count,5)
+assert.equal(choices.groups.flatMap(g=>g.items).length,7)
+assert.deepEqual(choices.groups.find(g=>g.store==='Перекрёсток').items.map(a=>a.id),['multi','one'])
+assert.equal(choices.groups.find(g=>g.store==='Ozon Fresh').receiptStore,'Ozon Fresh')
+assert.equal(choices.groups.find(g=>g.store==='Павильон, у вокзала').receiptStore,'')
+assert.equal(choices.groups.find(g=>g.store==='Магазин уточнить').receiptStore,'')
+assert.equal(choices.groups.find(g=>g.store==='Любой магазин').receiptStore,'')
+assert(!choices.groups.some(g=>g.items.some(a=>a.id==='register-only')))
+console.log('OK: named multi-retailer groups, unique total, uncertain labels and purchase-date gate')

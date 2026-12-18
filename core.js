@@ -401,10 +401,25 @@ export function statistics(data) {
 export function shoppingPlan(items, now = new Date()) {
   const clean = s => String(s || '').normalize('NFKC').toLowerCase().replace(/ё/g, 'е').trim()
   const brands = a => clean(a.brand).split(/[,;×]/).map(s => s.replace(/\s+и другие$/, '').trim()).filter(s => s.length >= 2 && !['другие', 'любой магазин'].includes(s))
-  const stores = a => clean(a.store).split(/[,;]/).map(s => s.trim()).filter(Boolean)
-  const anyStore = a => stores(a).includes('любой магазин')
-  const knownStore = a => stores(a).length && !anyStore(a)
-  const sameStore = (a,b) => (anyStore(a) && !!stores(b).length) || (anyStore(b) && !!stores(a).length) || stores(a).some(s => stores(b).includes(s))
+  // Split only explicit lists of recognised retailers. Do not treat arbitrary
+  // punctuation in a manual store name or extra conditions as a retailer list.
+  const retailers = new Map([
+    'Магнит','Магнит у дома','М.Косметик','Магнит Аптека','Пятёрочка','Перекрёсток',
+    'Лента','Гипер Лента','Ozon Fresh','ВкусВилл','Fix Price','Победа','Монетка',
+  ].map(name => [clean(name), name]))
+  const storeGroups = a => {
+    const original = String(a.store || '').trim(), key = clean(original)
+    if (!key) return [{store:'Магазин уточнить',receiptStore:'',key:''}]
+    if (key === 'любой магазин') return [{store:'Любой магазин',receiptStore:'',key}]
+    const parts = [...new Set(key.split(/[,;]/).map(s => s.trim()).filter(Boolean))]
+    if (parts.length && parts.every(k => retailers.has(k)))
+      return parts.map(k => ({store:retailers.get(k),receiptStore:retailers.get(k),key:k}))
+    return [{store:original,receiptStore:'',key}]
+  }
+  const sameStore = (a,b) => {
+    const aa=storeGroups(a),bb=storeGroups(b)
+    return aa.some(x=>x.key && bb.some(y=>y.key && (x.key===y.key || x.key==='любой магазин' || y.key==='любой магазин')))
+  }
   const seen = new Set()
   const rows = items.filter(a => {
     if (!a.id || seen.has(a.id) || states.slice(3).includes(a.status)) return false
@@ -418,10 +433,9 @@ export function shoppingPlan(items, now = new Date()) {
     return true
   }).sort((a,b) => (a.buyEnd || a.regEnd || a.end).localeCompare(b.buyEnd || b.regEnd || b.end) || a.title.localeCompare(b.title,'ru'))
   const groups = new Map()
-  for (const a of rows) {
-    const name = knownStore(a) ? a.store : anyStore(a) ? 'Любой магазин' : 'Магазин уточнить'
-    if (!groups.has(name)) groups.set(name, [])
-    groups.get(name).push(a)
+  for (const a of rows) for (const {key,store,receiptStore} of storeGroups(a)) {
+    if (!groups.has(key)) groups.set(key, {store,receiptStore,items:[]})
+    groups.get(key).items.push(a)
   }
   const overlaps = []
   for (let i=0;i<rows.length;i++) for (let j=i+1;j<rows.length;j++) {
@@ -441,5 +455,5 @@ export function shoppingPlan(items, now = new Date()) {
     for (const row of [a,b]) group.items.set(row.id,row)
   }
   const overlapGroups = [...overlapMap.values()].map(({brand,items})=>({brand,items:[...items.values()]})).sort((a,b)=>b.items.length-a.items.length || a.brand.localeCompare(b.brand,'ru'))
-  return {groups:[...groups].map(([store,items])=>({store,items})), overlaps, overlapGroups}
+  return {groups:[...groups.values()], count:rows.length, overlaps, overlapGroups}
 }

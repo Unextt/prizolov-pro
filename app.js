@@ -155,9 +155,11 @@ function card(a) {
   ])
   const [img, tone] = pictures.get(a.id) || ['ticket', 'mint']
   const text = [...new Set([a.brand, a.store].filter(Boolean))].join(' · ') || a.kind || 'Моя акция'
+  const now = today(a.zone)
+  const registrationOnly = a.buyEnd && a.buyEnd < now && a.regEnd && now <= a.regEnd
   return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
  <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
- ${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
+ ${registrationOnly ? badge('Только регистрация чека', 'lilac') : ''}${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
 }
 const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
 function eventRow(e, choose = false) {
@@ -219,16 +221,15 @@ function prizeCenter() {
     '<p class="muted">Напоминание не означает публикацию победителей. Проверяйте оригинальный источник.</p>'
 }
 function shopping() {
-  const {groups, overlapGroups} = shoppingPlan(all())
-  const count = groups.reduce((n,g)=>n+g.items.length,0)
+  const {groups, count, overlapGroups} = shoppingPlan(all())
   const deadline = a => [
     a.min ? 'От '+a.min+' ₽' : '',
     a.buyEnd ? 'Купить до '+fmt(a.buyEnd,false) : 'Срок покупки уточнить',
     a.regEnd ? 'Регистрация до '+fmt(a.regEnd,false) : '',
   ].filter(Boolean).join(' · ')
-  const rows = groups.map(({store,items}) =>
+  const rows = groups.map(({store,receiptStore,items}) =>
     '<details class="shop-group"'+(groups.length===1?' open':'')+'><summary><span>'+esc(store)+'</span><small>'+items.length+'</small></summary><div class="shop-rows">'+items.map(a =>
-      '<button type="button" class="shop-row" data-a="detail" data-k="'+esc(a.id)+'"><span class="shop-copy"><strong>'+esc(a.product || a.brand || a.title)+'</strong><span>'+esc(a.title)+'</span><small>'+esc(deadline(a))+'</small></span>'+icon('right',18)+'</button>'
+      '<button type="button" class="shop-row" data-a="shopDetail" data-shop-store="'+esc(receiptStore)+'" data-k="'+esc(a.id)+'"><span class="shop-copy"><strong>'+esc(a.product || a.brand || a.title)+'</strong><span>'+esc(a.title)+'</span><small>'+esc(deadline(a))+'</small></span>'+icon('right',18)+'</button>'
     ).join('')+'</div></details>'
   ).join('')
   const matches = overlapGroups.length ? '<details class="shop-overlaps"><summary>Возможные пересечения <small>'+overlapGroups.length+'</small></summary><p class="muted shop-note">Совпадают бренды и допустимые магазины. Сверьте товары и правила каждой акции: один чек не обязательно подходит для всех.</p>'+overlapGroups.map(({brand,items}) =>
@@ -384,10 +385,11 @@ function profile() {
 let formType = '',
   childId = '',
   incoming
-function details(id) {
+function details(id, purchaseStore = null) {
   selected = id
   const a = find(id),
     mine = !!a.status
+  const canPurchase = purchaseStore !== null && a.kind === 'Чек' && (!mine || states.slice(0,4).includes(a.status))
   const stages = a.stages
     .map(
       (s, i) =>
@@ -413,7 +415,9 @@ function details(id) {
           `<span class="grow"><b>${esc(r.description || r.store || 'Чек')} · ${amount(r.amount ?? (r.state === 'Получен' ? r.actual : r.estimate))}</b><small>${fmt(r.date)} · ${esc(r.state)}</small><small>${esc([r.number, r.note, a.stages.find((s) => s.id === r.stage)?.name].filter(Boolean).join(' · '))}</small>${r.due && r.state !== 'Получен' ? '<small>Оформить до ' + fmt(r.due) + '</small>' : ''}</span>${icon('right', 17)}`,
           'cardTitle line',
           r.id,
-        ),
+        ) + (kind === 'editReceipt' && r.state === receiptStates[0] && states.slice(0,4).includes(a.status)
+          ? btn('submitReceipt', 'Отметить отправленным', 'text', r.id)
+          : ''),
       )
       .join('')
   const acts = events.filter((e) => e.a.id === a.id)
@@ -424,7 +428,7 @@ function details(id) {
     : ''
   const monitorInfo = monitorEntries(a).map(e => `<div class="${mine && monitorChanges(a).some(c => c.key === e.key) ? 'warn' : 'info'}">${esc(e.kind === 'rules' ? 'Правила' : 'Страница итогов')} · ${e.status === 'ok' ? 'проверено' : e.status === 'blocked' ? 'автопроверка недоступна по robots.txt' : 'проверка недоступна'}${e.lastSuccess ? ' · ' + esc(dateLocal(e.lastSuccess)) : ''}${mine && monitorChanges(a).some(c => c.key === e.key) ? '<p>' + esc(monitoredTitle(e)) + ' — проверьте оригинал. Это не подтверждение публикации победителей.</p>' + link(e.url, 'Открыть источник') + btn('monitorAck', 'Проверено', 'soft', e.key) : ''}</div>`).join('')
   const extra = mine
-    ? `${head('Чеки · ' + a.receipts.length, states.slice(0,4).includes(a.status) ? btn('quickReceipt', '+1 чек', 'primary', id) : '')}${btn('receipt', 'Чек с подробностями', 'text', id)}${entries(a.receipts, 'editReceipt')}
+    ? `${head('Чеки · ' + a.receipts.length, states.slice(0,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек', 'primary', id) : '')}${btn('receipt', 'Чек с подробностями', 'text', id)}${entries(a.receipts, 'editReceipt')}
  ${head('Призы · ' + a.prizes.length, btn('prize', icon('plus', 17) + 'Выигрыш', 'text', id))}${entries(a.prizes, 'editPrize')}
  ${acts.length ? block('События · ' + acts.length, acts.map((e) => eventRow(e)).join('')) : ''}
  ${btn('custom', icon('plus', 17) + 'Назначить проверку итогов', 'text', id)}${btn('rulesChanged', 'Отметить изменение правил', 'text', id)}`
@@ -435,7 +439,7 @@ function details(id) {
  ${delta}${monitorInfo}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
  <div class="summary"><b>${due(a)}</b><small>${a.id.startsWith('auto-') ? 'Период участия до' : 'Вся акция до'} · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
- <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${!mine ? btn('quickReceipt', '+1 чек', 'soft', id) : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
+ <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${canPurchase ? '<button type="button" class="soft" data-a="purchaseReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore)+'">Купила · новый чек</button>' : !mine ? btn('quickReceipt', '+1 отправленный чек', 'soft', id) : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
  <div class="actions">${Object.entries(links)
    .filter(([k]) => k !== 'registration')
    .map(([k, t]) => link(a[k], t))
@@ -772,7 +776,7 @@ async function submit(form) {
     return
   if (childId) list[list.findIndex((x) => x.id === childId)] = r
   else list.unshift(r)
-  if (isR && [states[0], states[1]].includes(a.status)) status(a, states[2])
+  if (isR && r.state !== receiptStates[0] && [states[0], states[1]].includes(a.status)) status(a, states[2])
   if (!isR)
     status(a, list.every((p) => p.state === 'Получен') ? states[6] : states[4])
   log(a, (isR ? 'Чек' : 'Приз') + ' · ' + r.date + ' · ' + r.state)
@@ -884,8 +888,9 @@ async function action(act, id, el) {
     case 'filters':
       return openFilters()
     case 'detail':
+    case 'shopDetail':
       markViewed(id)
-      return details(id)
+      return details(id, act === 'shopDetail' ? el.dataset.shopStore || '' : null)
     case 'fav': {
       const exists = personal(id)
       await change(
@@ -907,6 +912,25 @@ async function action(act, id, el) {
     case 'join':
       await change(id, (a) => status(a, states[2]), dialog.open)
       notify('Участие сохранено · известные даты в календаре')
+      return
+    case 'purchaseReceipt':
+      await change(id, a => {
+        if (a.kind !== 'Чек' || !states.slice(0,4).includes(a.status)) throw Error('Эта акция недоступна для быстрого добавления покупки')
+        a.receipts.unshift({...quickReceipt(a),store:el.dataset.shopStore || '',state:receiptStates[0]})
+        if (a.status === states[0]) status(a, states[1])
+        log(a, 'Добавлен неотправленный чек')
+      }, true, states[1])
+      notify('Чек сохранён · не отправлен')
+      return
+    case 'submitReceipt':
+      await change(selected, a => {
+        const receipt = a.receipts.find(r => r.id === id)
+        if (!receipt || receipt.state !== receiptStates[0] || !states.slice(0,4).includes(a.status)) throw Error('Чек уже отмечен или недоступен для этой акции')
+        receipt.state = receiptStates[1]
+        if (states.slice(0,2).includes(a.status)) status(a, states[2])
+        log(a, 'Чек отмечен отправленным · ' + receipt.date)
+      })
+      notify('Отмечено · на проверке')
       return
     case 'quickReceipt': {
       await change(id, a => { if (!states.slice(0,4).includes(a.status)) throw Error('Для этой акции используйте подробное добавление чека или измените статус'); a.receipts.unshift(quickReceipt(a)); if (states.slice(0,2).includes(a.status)) status(a, states[2]); log(a, 'Добавлен зарегистрированный чек') }, dialog.open)

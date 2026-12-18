@@ -198,6 +198,51 @@ def purchase_dates(text):
     )
 
 
+def receipt_action(text):
+    """A receipt mentioned for prize paperwork is not a request to enter."""
+    for m in re.finditer(
+        r"(?:регистриру\w*|зарегистрир\w*|сканиру\w*|загруз\w*|грузи\w*|регистраци\w*|при[её]м\w*)"
+        r"\s+(?:кассов\w+\s+)?чек\w*|чек нужно зарегистрировать",
+        text, re.I,
+    ):
+        prefix = re.split(r"[.;!?]", text[max(0, m.start() - 70):m.start()])[-1]
+        tail = re.split(r"[.;!?]", text[m.end():m.end() + 85])[0]
+        clause = prefix + m[0] + tail
+        if re.search(r"\b(?:не(?:\s+(?:нужно|требуется|надо))?|(?:нужно|надо|необходимо)\s+ли)\s*$", prefix, re.I) or re.search(
+            r"^\s+(?:не\s+(?:нужн|требу|предусмотр|произво|осуществля)|не обязательн)", tail, re.I
+        ):
+            continue
+        if re.search(r"вручени[ея]\s+приз|передач[аиуе]\s+документ|для\s+получения\s+приз|"
+                     r"победител\w*\s+(?:может|должен|предоставля\w*)", clause, re.I):
+            continue
+        return True
+    return False
+
+
+def title_for_card(title, key):
+    title = re.sub(r"^(?:главная(?: страница)?|главный заголовок)\s*[—–|:]\s*", "", title, flags=re.I)
+    title = re.sub(r"\s*\|\s*(?:официальный сайт|главная(?: страница)?)\s*$", "", title, flags=re.I)
+    title = re.sub(r"\s*[—–]\s*акции в «Пят[её]рочке»\s*$", "", title, flags=re.I)
+    if key == "element" and re.match(r"энергетик\s+my element\b", title, re.I):
+        return "MY ELEMENT · Розыгрыш"
+    return title.strip()
+
+
+def purchase_minimum(text):
+    amounts = set()
+    pattern = (
+        r"(?:покупк\w*|чек\w*|(?:приобретите|купите|покупайте)\s+[^.;!?]{0,55}?)"
+        r"(?:\s+на\s+сумму)?\s+(?:от|не менее)\s+"
+        r"(\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,2}|\d{1,9})(?:[,.](\d{2}))?\s*(?:₽|руб(?:лей|ля)?\b)"
+    )
+    for m in re.finditer(pattern, text, re.I):
+        integer = int(re.sub(r"\s+", "", m[1]))
+        fraction = m[2] or "00"
+        if integer or fraction != "00":
+            amounts.add(str(integer) + ("." + fraction if fraction != "00" else ""))
+    return next(iter(amounts)) if len(amounts) == 1 else None
+
+
 def single(text, pattern):
     found = set()
     for m in re.finditer(
@@ -348,25 +393,17 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
         "розыгр|выигр|грузи чек|регистрируй чек", body, re.I
     ):
         return None
-    reg = registration_dates(text)
-    purchase = purchase_dates(text)
+    reg = registration_dates(rules_text) or registration_dates(body)
+    purchase = purchase_dates(rules_text) or purchase_dates(body)
     entry = scoped(
         text,
-        r"срок (?:участия|выполнения условий для участия|при[её]ма заявок)|заявки на участие принимаются|публикаци[ия] конкурсных видео|размещени[яе] конкурсных видео|когда нужно зарегистрировать купон\?",
+        r"сроки? (?:участия|выполнения (?:участниками акции )?(?:необходимых )?условий для участия|при[её]ма заявок)|заявки на участие принимаются|публикаци[ия] конкурсных видео|размещени[яе] конкурсных видео|когда нужно зарегистрировать купон\?",
     )
-    receipt = bool(
-        reg
-        or re.search(
-            r"(?:регистриру\w*|зарегистрир\w*|сканиру\w*|загруз\w*|грузи\w*|регистраци\w*|при[её]м\w*)\s+(?:кассов\w+ )?чек|чек нужно зарегистрировать",
-            text,
-            re.I,
-        )
-    )
+    receipt = bool(reg or receipt_action(rules_text) or receipt_action(body))
     if key == "spar" and receipt:
         reg = reg or scoped(body, r"заявки на участие принимаются")
-    reg_end = single(
-        body, r"(?:последний день регистрации чеков|регистрация чеков для участия в розыгрыше [—–-] до)"
-    )
+    deadline_pattern = r"(?:последний день регистрации чеков|регистрация чеков для участия в розыгрыше [—–-] до)"
+    reg_end = single(rules_text, deadline_pattern) or (single(body, deadline_pattern) if not reg else None)
     if key == "mega" and receipt and entry and "регистрация чеков и купонов" in body.lower():
         reg = entry
     if reg_end and reg and reg_end < reg[1]:
@@ -447,14 +484,23 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
                 else title
             )
         )
+    title = title_for_card(title, key)
     if title.count("«") > title.count("»"):
         title += "»"
+    loyalty = not receipt and re.search(
+        r"с (?:обязательным )?(?:применением|предъявлением|использованием) (?:активированной )?карты"
+        r"|с картой (?:лояльности|[ХX]5|магнит)|предъявив (?:на кассе )?карту",
+        text, re.I
+    )
+    purchase_action = purchase or re.search(
+        r"\b(?:купи(?:те)?|покупайте|закажи(?:те)?|совершите\s+покупку|при\s+покупке)\b", text, re.I
+    )
     row = {
         "id": ident,
         "title": title[:120],
         "store": store,
         "region": opt.get("region", ""),
-        "kind": "Чек" if receipt else "Найдена автоматически",
+        "kind": "Чек" if receipt else "Карта лояльности" if loyalty else "Покупка или заказ" if purchase_action else "Найдена автоматически",
         "zone": opt.get("zone", "Europe/Moscow"),
         "site": url,
         "source": url,
@@ -524,11 +570,9 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
             row["product"] = products[1]
     if opt.get("bodyStart") and opt["bodyStart"] in body:
         body = body[body.index(opt["bodyStart"]) :]
-    minimum = re.search(
-        r"(?:покупк[аиуе]|чек[аи]?|сумму) (?:от|не менее) (\d[\d ]{0,8})\s*(?:₽|руб)", body, re.I
-    )
+    minimum = purchase_minimum(rules_text) or purchase_minimum(body)
     if minimum:
-        row["min"] = minimum[1].replace(" ", "")
+        row["min"] = minimum
     if key == "gallery":
         total = re.search(r"совершайте покупки от (\d[.]\d{3})₽", body, re.I)
         if total:
@@ -607,7 +651,11 @@ def eligible_offer(row):
         "москва и московская область", "подмосковье", "люберцы", "котельники",
     }:
         return False
-    return True
+    # Do not publish a draw inferred from a title/date alone. A dated purchase clause
+    # remains eligible for cached cards from before explicit mechanic labels existed.
+    return bool(row.get("buyEnd") or row.get("kind") in {
+        "Чек", "Чек на кассе", "Карта лояльности", "Покупка или заказ",
+    })
 
 
 def still_active(row, day):
@@ -620,6 +668,8 @@ def still_active(row, day):
 def error_code(exc):
     if isinstance(exc, urllib.error.HTTPError):
         return "http-" + str(exc.code)
+    if isinstance(exc, socket.gaierror):
+        return "dns"
     if isinstance(exc, ET.ParseError):
         return "invalid-xml"
     if isinstance(exc, (TimeoutError, socket.timeout)):
@@ -760,7 +810,7 @@ def duplicate(a, b):
     )
 
 
-def discover(catalog, previous):
+def discover(catalog, previous, source_ids=None):
     day = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
     known = {
         official_path(x[k])
@@ -770,10 +820,15 @@ def discover(catalog, previous):
     }
     old = previous.get("discovery", {})
     prior = {
-        official_path(x["site"]): x
+        official_path(x["site"]): dict(x)
         for x in old.get("items", [])
         if eligible_offer(x) and still_active(x, str(day)) and official_path(x["site"]) not in known
     }
+    for row in prior.values():
+        # A failed refresh should keep an eligible card, not keep a page title.
+        key = "element" if official_path(row["site"]) == "my-element.ru" else ""
+        if row.get("title"):
+            row["title"] = title_for_card(row["title"], key)
 
     def scan(spec):
         key, store, url, pattern = spec
@@ -792,7 +847,9 @@ def discover(catalog, previous):
             links = listing(key, url, pattern, opt)
             if not links:
                 raise ValueError("directory empty")
+            linked = len(links)
             links = [(u, l) for u, l in links if official_path(u) not in known]
+            info["alreadyCurated"] = linked - len(links)
             # Keep stable ordering within each tier so successive runs rotate normally.
             links.sort(key=lambda pair: not bool(re.search(
                 r"регистрир\w*\s+(?:кассов\w+\s+)?чек|загруз\w*\s+(?:кассов\w+\s+)?чек|регистраци\w*\s+(?:кассов\w+\s+)?чек",
@@ -859,8 +916,9 @@ def discover(catalog, previous):
     sources = {}
     items = []
     hashes = set()
+    specs = [s for s in DIRECTORIES + SITEMAPS if source_ids is None or s[0] in source_ids]
     with concurrent.futures.ThreadPoolExecutor(6) as pool:
-        for key, info, fresh, closed in pool.map(scan, DIRECTORIES + SITEMAPS):
+        for key, info, fresh, closed in pool.map(scan, specs):
             sources[key] = info
             for path in closed:
                 prior.pop(path, None)
@@ -886,7 +944,8 @@ def discover(catalog, previous):
     tracked = {
         x["id"]: x
         for x in old.get("tracked", []) + old.get("items", []) + items
-        if x.get("results") and x.get("end", "") >= cutoff and official_path(x["site"]) not in known
+        if x.get("results") and max([x.get("end", "")] + [s.get("result") or s.get("draw", "") for s in x.get("stages", []) if not s.get("personal")]) >= cutoff
+        and official_path(x["site"]) not in known
     }
     return dict(
         updated=str(day),
@@ -895,3 +954,20 @@ def discover(catalog, previous):
         cached=cached,
         tracked=list(tracked.values())[-250:],
     )
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Preview official discovery without writing the public monitor")
+    parser.add_argument("--catalog", default="catalog.json", type=pathlib.Path)
+    parser.add_argument("--previous", type=pathlib.Path)
+    parser.add_argument("--source", required=True, action="append",
+                        choices=sorted(s[0] for s in DIRECTORIES + SITEMAPS))
+    args = parser.parse_args()
+    catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
+    previous = json.loads(args.previous.read_text(encoding="utf-8")) if args.previous else {}
+    result = discover(catalog, previous, set(args.source))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if not any(x["status"] == "ok" and x.get("scanned", 0) for x in result["sources"].values()):
+        raise SystemExit(2)

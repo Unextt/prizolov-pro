@@ -9,7 +9,7 @@ class Discovery(unittest.TestCase):
     def test_outage_retains_active_and_tracks_ended(self):
         from discover import discover
         day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
-        active={"id":"auto-live","store":"Пятёрочка","site":"https://actions.5ka.ru/live","end":str(day+dt.timedelta(days=2)),"results":"https://actions.5ka.ru/live"}
+        active={"id":"auto-live","kind":"Чек","title":"Розыгрыш","store":"Пятёрочка","site":"https://actions.5ka.ru/live","end":str(day+dt.timedelta(days=2)),"results":"https://actions.5ka.ru/live"}
         ended={"id":"auto-ended","store":"Пятёрочка","site":"https://actions.5ka.ru/ended","end":str(day-dt.timedelta(days=2)),"results":"https://actions.5ka.ru/ended"}
         closed=dict(active,id="auto-closed",site="https://actions.5ka.ru/closed",regEnd=str(day-dt.timedelta(days=1)))
         with patch("discover.fetch_html",side_effect=OSError("offline")):
@@ -25,7 +25,7 @@ class Discovery(unittest.TestCase):
         root="https://actions.5ka.ru/"
         listing="".join('<a href="/promo%d">%s — %s</a>'%(i,start,end) for i in range(25))
         def fetch(url):
-            return listing if url==root else "<p>Розыгрыш призов</p>"
+            return listing if url==root else "<p>Купите товар. Розыгрыш призов.</p>"
         with patch("discover.DIRECTORIES",[("5ka","Пятёрочка",root,r"/promo[0-9]+")]),patch("discover.SITEMAPS",[]),patch("discover.fetch_html",side_effect=fetch):
             first=discover({"items":[]},{})
             second=discover({"items":[]},{"discovery":first})
@@ -98,6 +98,45 @@ class Discovery(unittest.TestCase):
         self.assertFalse(duplicate(a,dict(a,site="https://example.com/two",end="2026-12-20")))
         self.assertIsNone(card("test","Сеть",a["site"],"",html,dt.date(2026,12,18)))
         self.assertIsNone(registration_dates("Регистрация чеков. Публикация результатов 01.12.2026 — 10.12.2026."))
+    def test_real_purchase_evidence(self):
+        from discover import eligible_offer, title_for_card, purchase_minimum, receipt_action
+        base = "Розыгрыш призов. Купите товар с картой лояльности. "
+        for extra in ("Регистрация чеков не предусмотрена.", "Загрузить чек победитель может при передаче документов."):
+            row=card("test","Пятёрочка","https://example.org/l","1–31 декабря 2026",base+extra,dt.date(2026,12,18))
+            self.assertEqual(row["kind"],"Карта лояльности")
+            self.assertNotIn("registration",row)
+        self.assertTrue(receipt_action("После покупки загрузите чек на сайте."))
+        self.assertFalse(receipt_action("Нужно ли регистрировать чеки? Нет, регистрировать чек не требуется."))
+        self.assertIsNone(purchase_minimum("Главный приз на сумму от 100 000 рублей."))
+        self.assertEqual(purchase_minimum("Покупка от 1 000 рублей. Чек от 1000,00 рублей."), "1000")
+        self.assertIsNone(purchase_minimum("Покупка от 1 000 рублей. Покупка от 1 200 рублей."))
+        self.assertEqual(title_for_card("Главная страница — Orient — Промо 500 000 ₽", "orient"), "Orient — Промо 500 000 ₽")
+        self.assertEqual(title_for_card("Энергетик MY ELEMENT (Май Элемент) | Официальный сайт", "element"), "MY ELEMENT · Розыгрыш")
+        self.assertFalse(eligible_offer({"site":"https://example.org/l","kind":"Найдена автоматически"}))
+        self.assertTrue(eligible_offer({"site":"https://example.org/l","kind":"Чек"}))
+
+    def test_official_dates_win_and_new_year_registration_survives(self):
+        from discover import still_active
+        rules="Розыгрыш. Период покупки 01.12.2026 по 10.12.2026. Чеки принимаются с 01.12.2026 по 02.01.2027."
+        h="Розыгрыш. Период покупки 01.12.2026 по 27.12.2026. Чеки принимаются с 01.12.2026 по 09.01.2027."
+        result=card("test","Лента","https://example.org/receipt","",h,dt.date(2026,12,18),rules)
+        self.assertEqual((result["buyEnd"],result["regEnd"]),("2026-12-10","2027-01-02"))
+        self.assertTrue(still_active(result,"2026-12-18"))
+        self.assertFalse(still_active(result,"2027-01-03"))
+
+    def test_x5_fallback_uses_manual_canonical_record(self):
+        import json
+        from discover import discover
+        src=pathlib.Path(__file__).resolve().parents[1]/"catalog.json"
+        catalog=json.loads(src.read_text())
+        manual=next(x for x in catalog["items"] if x["id"]=="x5-lovi-moment-26")
+        legacy={"id":"auto-x5-old","title":"Лови момент, выиграй автомобиль и другие призы",
+                "site":"https://www.x5club.ru/perekpromo?utm_source=old","kind":"Карта лояльности",
+                "start":"2026-11-16","end":"2099-12-31"}
+        self.assertEqual(manual["registration"],"https://x5club.ru/perekpromo")
+        result=discover(catalog,{"discovery":{"items":[legacy]}},source_ids=set())
+        self.assertEqual(result["items"],[])
+
     def test_structured(self):
         from discover import structured
         self.assertEqual(list(structured(b'<feed><entry><link href="/a"/><title>A</title></entry></feed>',"atom",{})),[("/a","A")])

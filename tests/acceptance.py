@@ -1,5 +1,5 @@
 """Run from the root with Python, Playwright, icalendar and Chromium."""
-import os, threading, tempfile, json, shutil
+import os, threading, tempfile, json, shutil, re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
@@ -18,7 +18,8 @@ class Handler(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/prizolov-pro/'
-day=datetime.now(timezone(timedelta(hours=3))).date()
+clock=datetime(2026, 12, 18, 9, tzinfo=timezone(timedelta(hours=3)))
+day=clock.date()
 errors=[]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROME') or None,args=['--disable-gpu','--disable-dev-shm-usage'])
@@ -26,6 +27,7 @@ with sync_playwright() as pw:
     monitor = {'version':1,'updated':'2026-12-16T00:00:00Z','entries':{}}
     ctx.route('https://raw.githubusercontent.com/Unextt/prizolov-pro/refs/heads/monitor-data/monitor.json',lambda route:route.fulfill(json=monitor,headers={'Access-Control-Allow-Origin':'*'}))
     p=ctx.new_page()
+    p.clock.set_fixed_time(clock)
     p.set_default_timeout(8000)
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
@@ -110,17 +112,26 @@ with sync_playwright() as pw:
         act('erase');p.wait_for_selector('#toast:text("Личные данные удалены")');restore(copy);act('replace');p.wait_for_selector('#toast:text("Импорт завершён")');p.wait_for_selector('main:has-text("450")')
         restore(copy);act('merge');p.wait_for_selector('dialog',state='hidden')
         print('Backup, damaged JSON, delete, replace, merge OK')
+        nav(1);before_cards=set(p.locator('.card [data-a=detail]').evaluate_all('(nodes) => nodes.map(n => n.dataset.k)'))
+        assert len(before_cards)>1
         path=site/'catalog.json';raw=json.loads(path.read_text())
         path.write_text('{"version":1,"items":[]}')
         ctx.set_offline(False);p.wait_for_selector('main:has-text("Не удалось загрузить каталог")')
-        nav(1);assert p.locator('.card').count()==len(raw['items'])+1
+        nav(1);assert set(p.locator('.card [data-a=detail]').evaluate_all('(nodes) => nodes.map(n => n.dataset.k)'))==before_cards
         raw['items'][0]['limit']='Обновлено';path.write_text(json.dumps(raw))
         first=raw['items'][0]
         monitor['entries'][first['id']+':rules']={'url':first['rules'],'kind':'rules','checkedAt':'2026-12-16T01:00:00Z','changedAt':'2026-12-16T01:00:00Z','lastSuccess':'2026-12-16T01:00:00Z','status':'ok','digest':'a'*64}
         monitor['updated']='2026-12-16T01:00:00Z'
         monitor['discovery']={'updated':str(day),'sources':{'5ka':{'status':'ok'}},'items':[{'id':'auto-test','title':'Тест автопоиска','store':'Пятёрочка','kind':'Найдена автоматически','zone':'Europe/Moscow','site':'https://example.org/auto','source':'https://example.org/auto','checked':str(day),'start':str(day),'end':str(day+timedelta(days=7)),'stages':[{'id':'auto-result','name':'Проверка публикации итогов','draw':'','result':str(day)}]}] }
+        # Current monitor may still contain this independently posted mirror of the manual X5 card.
+        monitor['discovery']['items'].append({
+          'id':'auto-perek-mirror','title':'Лови момент, выиграй автомобиль и другие призы','store':'Перекрёсток',
+          'kind':'Карта лояльности','zone':'Europe/Moscow','site':'https://x5club.ru/perekpromo?utm_source=old',
+          'source':'https://x5club.ru/perekpromo','start':str(day),'end':str(day+timedelta(days=7)),'stages':[]})
         nav(4);act('sync');p.wait_for_selector('#toast:text("Каталог загружен")')
-        nav(1);act('sources');p.wait_for_selector('dialog:has-text("ПрофПризолов")');act('close')
+        nav(1);assert p.locator('[data-a=detail][data-k=auto-perek-mirror]').count()==0
+        assert p.locator('[data-a=detail][data-k=x5-lovi-moment-26]').count()==1
+        act('sources');p.wait_for_selector('dialog:has-text("ПрофПризолов")');act('close')
         act('filters');act('soon');p.wait_for_selector('.card:has-text("Добрый")');act('clear')
         nav(1);assert p.locator('[data-a=sourceHealth]').count()==0;nav(4);p.locator('summary').filter(has_text='Для разработчика').click();act('sourceHealth');p.wait_for_selector('dialog:has-text("Пятёрочка")');act('close')
         nav(1);act('filters');act('onlyAuto');p.wait_for_selector('.card:has-text("Тест автопоиска")');assert p.locator('.card').count()==1
@@ -131,11 +142,12 @@ with sync_playwright() as pw:
         nav(1);act('filters');act('onlyAuto');p.locator('.card').filter(has_text='Тест автопоиска').locator('[data-a=join]').click()
         nav(0);act('prizeCenter');p.wait_for_selector('dialog:has-text("Тест автопоиска")');act('close')
         nav(3);p.wait_for_selector('.event:has-text("Тест автопоиска")')
-        worker=site/'sw.js';worker.write_text(worker.read_text().replace('0.4.1-r2','0.4.1-test'))
+        worker=site/'sw.js';updated,n=re.subn(r"(key = prefix \+ ')[^']+(')",r'\g<1>acceptance-test\2',worker.read_text())
+        assert n==1;worker.write_text(updated)
         p.evaluate('navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)')
         p.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>!!r.waiting)')
         p.goto('about:blank');p.wait_for_timeout(250);p.goto(url)
-        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("0.4.1-test")))')
+        assert p.evaluate('caches.keys().then(keys=>keys.some(k=>k.endsWith("acceptance-test")))')
         nav(4);p.wait_for_selector('main:has-text("450")')
         assert not errors,errors
         print('Reconnect, invalid feed, new catalog, service worker upgrade, console OK')

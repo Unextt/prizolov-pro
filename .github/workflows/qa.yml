@@ -31,3 +31,4 @@ jobs:
           CHROME=$(command -v google-chrome || command -v chromium || true)
           if [ -z "$CHROME" ]; then python -m playwright install chromium; fi
           CHROME="$CHROME" python tests/acceptance.py
+          CHROME="$CHROME" ENGINES=chromium python tests/mobile_shopping.py

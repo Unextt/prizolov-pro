@@ -543,5 +543,28 @@
     "url": "https://promo.nefco.ru/",
     "type": "page",
     "htmlRules": true
+  },
+  {
+    "id": "x5club-milka",
+    "store": "Пятёрочка, Перекрёсток",
+    "brand": "Milka",
+    "url": "https://x5club.ru/milka_newyear",
+    "type": "page",
+    "htmlRules": true,
+    "context": "совершить покупку с картой лояльности.{0,80}(?:в период|товаров из списка в период)"
+  },
+  {
+    "id": "ritter-lenta",
+    "store": "Лента",
+    "brand": "Ritter Sport",
+    "url": "https://ritter-sport-promo.ru/",
+    "type": "page"
+  },
+  {
+    "id": "gp-batteries",
+    "store": "Любой розничный магазин или интернет-магазин РФ",
+    "brand": "GP",
+    "url": "https://promo-26.gpbatteries.ru/",
+    "type": "page"
   }
 ]
