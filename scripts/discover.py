@@ -400,6 +400,22 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
         r"сроки? (?:участия|выполнения (?:участниками акции )?(?:необходимых )?условий для участия|при[её]ма заявок)|заявки на участие принимаются|публикаци[ия] конкурсных видео|размещени[яе] конкурсных видео|когда нужно зарегистрировать купон\?",
     )
     receipt = bool(reg or receipt_action(rules_text) or receipt_action(body))
+    if key == "x5club-home":
+        # The public X5 page can link to campaigns for either chain. The campaign
+        # itself, not the shared site header or navigation, names its retailers.
+        purchase_blocks = re.findall(
+            r"(?:купи\w*|покупай\w*|соверш\w*\s+(?:акционн\w*\s+)?покуп\w*|приобрет\w*)[^.;!?]{0,170}",
+            text,
+            re.I,
+        )
+        chains = [
+            name
+            for name, pattern in (("Пятёрочка", r"пят[её]рочк\w*"), ("Перекрёсток", r"перекр[её]ст(?:ок|к\w*)"))
+            if any(re.search(pattern, block, re.I) for block in purchase_blocks)
+        ]
+        if not chains:
+            return None
+        store = ", ".join(chains)
     if key == "spar" and receipt:
         reg = reg or scoped(body, r"заявки на участие принимаются")
     deadline_pattern = r"(?:последний день регистрации чеков|регистрация чеков для участия в розыгрыше [—–-] до)"
@@ -835,7 +851,7 @@ def discover(catalog, previous, source_ids=None):
         opt = CONFIG.get(key, {})
         cursor = old.get("sources", {}).get(key, {}).get("cursor", 0)
         info = dict(
-            name=store or opt.get("brand") or key,
+            name=opt.get("name") or store or opt.get("brand") or key,
             status="unavailable",
             cursor=cursor,
             count=0,
@@ -861,8 +877,18 @@ def discover(catalog, previous, source_ids=None):
             info.update(candidates=n, scanned=len(batch), cursor=(off + len(batch)) % max(1, n), errors=0)
             for link, label in batch:
                 try:
-                    html = fetch_html(link)
-                    rules = opt.get("rules") if link == opt.get("rulesFor") else None
+                    explicit_rules = opt.get("rules") if link == opt.get("rulesFor") else None
+                    rules = explicit_rules
+                    source_error = None
+                    try:
+                        html = fetch_html(link)
+                    except ERRORS as exc:
+                        # Only an explicitly configured public document may fill
+                        # in for a failed page; the PDF has its own robots check.
+                        if not (explicit_rules and opt.get("publicRulesFallback")):
+                            raise
+                        source_error = exc
+                        html = ""
                     if not rules and not opt.get("ignorePdf"):
                         rules = rules_pdf_link(html, link)
                     if not rules and opt.get("htmlRules"):
@@ -870,7 +896,9 @@ def discover(catalog, previous, source_ids=None):
                     extracted = ""
                     if rules:
                         try:
-                            if rules.lower().endswith(".pdf"):
+                            if rules.lower().endswith(".pdf") or (
+                                rules == explicit_rules and opt.get("rulesFormat") == "pdf"
+                            ):
                                 extracted = read_pdf(rules)
                             else:
                                 parser = TextOnly()
@@ -892,6 +920,12 @@ def discover(catalog, previous, source_ids=None):
                             )
                         ) or re.search("акция (?:уже )?завершена|подвели итоги акции", evidence, re.I):
                             closed.add(official_path(link))
+                    if source_error is not None:
+                        if not row or not eligible_offer(row):
+                            raise source_error
+                        info["rulesFallback"] = info.get("rulesFallback", 0) + 1
+                        info["pageReason"] = error_code(source_error)
+                        row["source"] = rules
                     if row and eligible_offer(row) and official_path(rules or "") not in known:
                         fresh.append(
                             (

@@ -32,6 +32,60 @@ class Discovery(unittest.TestCase):
         self.assertEqual(len(first["items"]),16)
         self.assertEqual(len(second["items"]),25)
         self.assertEqual(second["sources"]["5ka"]["candidates"],25)
+    def test_x5_public_directory_does_not_depend_on_store_catalog(self):
+        from discover import discover
+        day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
+        start=day.strftime("%d.%m.%Y")
+        end=(day+dt.timedelta(days=9)).strftime("%d.%m.%Y")
+        root="https://x5club.ru/"
+        promo=root+"test-promo"
+        def fetch(url):
+            if url=="https://www.perekrestok.ru/promotions":
+                raise ValueError("robots denied")
+            if url==root:
+                return (
+                    f'<a href="/test-promo?erid=dummy">Выиграйте призы {start} — {end}</a>'
+                    '<a href="/account">Войти</a>'
+                    '<a href="https://evil.example/offer">Выиграйте призы</a>'
+                    '<a href="/privacy">Подробнее</a>'
+                )
+            if url==promo:
+                return (
+                    '<h1>Праздничные призы</h1><p>Покупайте товары-участники в магазинах Перекрёсток.</p>'
+                    '<footer>С картой клуба в Пятёрочке и Перекрёстке</footer>'
+                )
+            raise AssertionError(url)
+        with patch("discover.fetch_html",side_effect=fetch):
+            result=discover({"items":[]},{},["perekrestok","x5club-home"])
+        self.assertEqual(result["sources"]["perekrestok"]["reason"],"robots")
+        self.assertEqual(result["sources"]["x5club-home"]["count"],1)
+        self.assertEqual(result["items"][0]["store"],"Перекрёсток")
+        self.assertEqual(result["items"][0]["site"],promo)
+        self.assertNotIn("erid",result["items"][0]["source"])
+
+    def test_x5_public_pdf_can_confirm_campaign_when_landing_is_unavailable(self):
+        from discover import discover, CONFIG
+        day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
+        start=day.strftime("%d.%m.%Y")
+        end=(day+dt.timedelta(days=9)).strftime("%d.%m.%Y")
+        ru=(f'Правила акции «Создай игристое настроение». Розыгрыш призов. '
+            f'Период совершения покупок: с {start} по {end}. '
+            'Купите товары с картой Х5 Клуба в Перекрёстке.')
+        spec=CONFIG["perek-danissimo"]
+        with patch("discover.fetch_html",side_effect=TimeoutError),patch("discover.read_pdf",return_value=ru) as pdf:
+            result=discover({"items":[]},{},["perek-danissimo"])
+            pdf.assert_called_once_with(spec["rules"])
+        health=result["sources"]["perek-danissimo"]
+        self.assertEqual((health["status"],health["rulesFallback"],health["pageReason"]),("ok",1,"timeout"))
+        row=result["items"][0]
+        self.assertEqual(row["site"],spec["url"])
+        self.assertEqual(row["source"],spec["rules"])
+        self.assertEqual(row["end"],(day+dt.timedelta(days=9)).isoformat())
+        with patch("discover.fetch_html",side_effect=TimeoutError),patch("discover.read_pdf",side_effect=ValueError("robots denied")):
+            failed=discover({"items":[]},{},["perek-danissimo"])
+        self.assertEqual(failed["items"],[])
+        self.assertEqual(failed["sources"]["perek-danissimo"]["status"],"unavailable")
+
     def test_sitemap(self):
         from discover import sitemap_candidates
         raw=b'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://dixy.ru/promo/new</loc></url><url><loc>https://amelie.dixy.ru/</loc></url><url><loc>https://evil.example/promo/new</loc></url><url><loc>https://dixy.ru/catalog/item</loc></url></urlset>'

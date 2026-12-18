@@ -439,6 +439,16 @@
     "region": "Москва и Московская область"
   },
   {
+    "id": "x5club-home",
+    "store": "",
+    "name": "X5 Клуб · витрина",
+    "url": "https://x5club.ru/",
+    "type": "html",
+    "pattern": "/[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}/?",
+    "match": "розыгр|выигр|разыгр|приз|регистрируй|купи|perekpromo|danissimo_sparkle|milka_newyear",
+    "limit": 6
+  },
+  {
     "id": "perek-x5",
     "store": "Перекрёсток",
     "url": "https://x5club.ru/perekpromo",
@@ -448,7 +458,11 @@
     "id": "perek-danissimo",
     "store": "Перекрёсток",
     "url": "https://x5club.ru/danissimo_sparkle",
-    "type": "page"
+    "type": "page",
+    "rules": "https://x5club.ru/api/secure/file-storage/file/public?filekey=e5bf357b-393a-40e9-ace8-dff012e8c8cb",
+    "rulesFor": "https://x5club.ru/danissimo_sparkle",
+    "rulesFormat": "pdf",
+    "publicRulesFallback": true
   },
   {
     "id": "epica-lenta",
