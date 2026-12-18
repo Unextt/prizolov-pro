@@ -1,11 +1,13 @@
 const prefix = 'prizolov-pro-shell-',
-  key = prefix + '0.4.2-r1'
+  key = prefix + '0.4.2-r2'
 const shell = [
   './',
   './index.html',
   './app.css',
   './app.js',
   './core.js',
+  './receipt-qr.js',
+  './vendor/jsQR-1.4.0.js',
   './storage.js',
   './calendar.js',
   './view.js',

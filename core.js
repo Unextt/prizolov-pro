@@ -104,6 +104,16 @@ export const same = (a, b) =>
 export function quickReceipt(a) {
   return { id: uid(), date: today(a.zone), store: '', amount: '', extra: '', number: '', note: '', stage: '', state: receiptStates[1] }
 }
+export function validFiscal(x) {
+  return !!x && typeof x === 'object' && !Array.isArray(x) &&
+    Object.keys(x).length === 3 && ['fn', 'i', 'fp'].every(k => Object.hasOwn(x,k) && typeof x[k] === 'string') &&
+    /^\d{16}$/.test(x.fn) && /^\d{1,10}$/.test(x.i) && /^\d{1,10}$/.test(x.fp)
+}
+export function fiscalDuplicate(r, list) {
+  const numeric = x => x.replace(/^0+(?=\d)/, '')
+  return validFiscal(r.fiscal) && list.some(x => x.id !== r.id && validFiscal(x.fiscal) &&
+    x.fiscal.fn === r.fiscal.fn && numeric(x.fiscal.i) === numeric(r.fiscal.i) && numeric(x.fiscal.fp) === numeric(r.fiscal.fp))
+}
 export function duplicate(r, list) {
   return list.some(
     (x) =>
@@ -158,7 +168,7 @@ function arrayOf(f, key = 'id') {
   }
 }
 const date = (v) => v === '' || isDate(v)
-const row = (fields) => (x) => shape(x, fields)
+const row = (fields, optional) => (x) => shape(x, fields, optional)
 const values = (keys, f) =>
   Object.fromEntries(Object.keys(keys).map((k) => [k, f]))
 const one = (xs) => (s) => xs.includes(s)
@@ -200,7 +210,7 @@ const local = {
       note: str,
       stage: str,
       state: one(receiptStates),
-    }),
+    }, {fiscal:validFiscal}),
   ),
   prizes: arrayOf(
     row({

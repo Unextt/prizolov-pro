@@ -14,6 +14,8 @@ import {
   record,
   same,
   duplicate,
+  validFiscal,
+  fiscalDuplicate,
   backup,
   log,
   status,
@@ -22,6 +24,7 @@ import {
   quickReceipt,
   shoppingPlan,
 } from './core.js'
+import { scanReceiptImage } from './receipt-qr.js'
 import { connect, save, manual, signature, refresh } from './storage.js'
 import { ics } from './calendar.js'
 import {
@@ -439,7 +442,7 @@ function details(id, purchaseStore = null) {
  ${delta}${monitorInfo}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
  <div class="summary"><b>${due(a)}</b><small>${a.id.startsWith('auto-') ? 'Период участия до' : 'Вся акция до'} · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
- <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${canPurchase ? '<button type="button" class="soft" data-a="purchaseReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore)+'">Купила · новый чек</button>' : !mine ? btn('quickReceipt', '+1 отправленный чек', 'soft', id) : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
+ <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${canPurchase ? '<button type="button" class="soft" data-a="purchaseReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore)+'">Купила · новый чек</button>' : !mine ? btn('quickReceipt', '+1 отправленный чек', 'soft', id) : ''}${a.kind === 'Чек' && (!mine || states.slice(0,4).includes(a.status)) ? '<button type="button" class="soft" data-a="scanReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore || '')+'">Сканировать чек</button>' : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
  <div class="actions">${Object.entries(links)
    .filter(([k]) => k !== 'registration')
    .map(([k, t]) => link(a[k], t))
@@ -483,7 +486,59 @@ function edit(id = '') {
     'Сохранить акцию',
   )
 }
-function child(kind, id = '') {
+function qrFields(fiscal = {}, scan = true) {
+  const hint = scan ? `<section class="receipt-scan" aria-label="Сканирование QR чека">
+    <strong>QR кассового чека</strong>
+    <div class="actions">
+      ${btn('pickReceiptPhoto','Снять QR','soft','camera')}
+      ${btn('pickReceiptPhoto','Фото из галереи','soft','gallery')}
+    </div>
+    <input type="file" id="receipt-camera" data-receipt-photo accept="image/*" capture="environment" hidden>
+    <input type="file" id="receipt-gallery" data-receipt-photo accept="image/*" hidden>
+    <small>Фото обрабатывается на устройстве и не сохраняется. QR не содержит названия магазина и списка товаров. Проверьте, что это не чек коррекции; подлинность чека не проверяется. Можно заполнить форму вручную.</small>
+    <p data-qr-report role="status" aria-live="polite"></p>
+  </section>` : ''
+  const idField = (k,title,n) => `<label>${title}<input type="text" name="qr${k}" value="${esc(fiscal[k] || '')}" inputmode="numeric" pattern="[0-9]{${n}}" maxlength="${String(n).split(',').at(-1)}" autocomplete="off"></label>`
+  return hint + `<details data-fiscal-fields${fiscal.fn ? ' open' : ''}><summary>Фискальные данные (необязательно)</summary>
+    ${idField('fn','ФН',16)}${idField('i','ФД','1,10')}${idField('fp','ФП','1,10')}
+  </details>`
+}
+async function scanDraft(input) {
+  const file = input.files?.[0], form = input.closest('form')
+  if (!file || !form || form.dataset.qrReading) return
+  input.value = ''
+  const report = form.querySelector('[data-qr-report]'), submitButton = form.querySelector('[type=submit]')
+  const current = () => dialog.open && dialog.querySelector('form') === form
+  form.dataset.qrReading = '1'
+  submitButton.disabled = true
+  report.textContent = 'Читаем QR…'
+  try {
+    const parsed = await scanReceiptImage(file)
+    if (!current()) return
+    const put = (k,v) => {form.elements.namedItem(k).value = v}
+    const existing = ['fn','i','fp'].some(k => {
+      const value = form.elements.namedItem('qr'+k).value
+      return value && value !== parsed.fiscal[k]
+    })
+    if (existing && !confirm('Заменить фискальные данные в черновике расшифрованным QR?')) {
+      report.textContent = 'Сканирование отменено. Черновик не изменён.'
+      return
+    }
+    put('date',parsed.date); put('amount',parsed.amount)
+    for (const [k,v] of Object.entries(parsed.fiscal)) put('qr'+k,v)
+    put('state',receiptStates[0])
+    form.elements.namedItem('state').disabled = true
+    form.dataset.qrScanned = '1'
+    form.querySelector('[data-fiscal-fields]').open = true
+    report.textContent = 'QR прочитан. Проверьте дату, сумму и ФН/ФД/ФП, затем нажмите «Сохранить». Чек не отправлен.'
+  } catch (err) {
+    if (current()) report.textContent = err instanceof Error ? err.message : 'Фото не удалось прочитать. Заполните чек вручную.'
+  } finally {
+    delete form.dataset.qrReading
+    if (current()) submitButton.disabled = false
+  }
+}
+function child(kind, id = '', store = '') {
   childId = id
   formType = kind
   const a = find(selected),
@@ -494,10 +549,11 @@ function child(kind, id = '') {
     ...a.stages.map((s, i) => [s.id, s.name || 'Этап ' + (i + 1)]),
   ])
   const money = (k, t) => field(k, t + ', ₽', r[k], 'number')
+  const scan = isR && (!id || r.state === receiptStates[0])
   modal(
     isR ? 'Чек' : 'Выигрыш',
-    `<p class="muted">${esc(a.title)}</p>${field('date', isR ? 'Дата покупки' : 'Дата выигрыша', r.date || today(a.zone), 'date', '', true)}
- ${isR ? field('store', 'Магазин', r.store) + money('amount', 'Сумма чека') + money('extra', 'Доп. траты ради участия') + field('number', 'Номер заявки', r.number) + field('note', 'Личная заметка', r.note) : field('description', 'Приз', r.description, 'text', 'Например, сертификат', true) + money('estimate', 'Обещанная стоимость') + money('actual', 'Получено по факту') + field('due', 'Срок оформления', r.due, 'date')}
+    `<p class="muted">${esc(a.title)}</p>${isR && (scan || r.fiscal) ? qrFields(r.fiscal, scan) : ''}${field('date', isR ? 'Дата покупки' : 'Дата выигрыша', r.date || today(a.zone), 'date', '', true)}
+ ${isR ? field('store', 'Магазин', r.store || store) + money('amount', 'Сумма чека') + money('extra', 'Доп. траты ради участия') + field('number', 'Номер заявки', r.number) + field('note', 'Личная заметка', r.note) : field('description', 'Приз', r.description, 'text', 'Например, сертификат', true) + money('estimate', 'Обещанная стоимость') + money('actual', 'Получено по факту') + field('due', 'Срок оформления', r.due, 'date')}
  ${select('state', isR ? 'Регистрация чека' : 'Статус получения', r.state, isR ? receiptStates : prizeStates)}${a.stages.length ? stage : '<input type="hidden" name="stage" value="">'}
  ${id ? btn('deleteChild', 'Удалить запись', 'text danger') : ''}`,
     'Сохранить',
@@ -762,10 +818,20 @@ async function submit(form) {
     details(a.id)
     return
   }
-  const a = ensure(next, selected)
-  const isR = formType === 'receipt',
-    list = isR ? a.receipts : a.prizes
+  const isR = formType === 'receipt'
+  const a = ensure(next, selected, isR && (form.dataset.qrScanned || values.state === receiptStates[0]) ? states[1] : undefined)
+  const list = isR ? a.receipts : a.prizes
   const r = { ...values, id: childId || uid() }
+  if (isR) {
+    const fiscal = {fn:r.qrfn || '', i:r.qri || '', fp:r.qrfp || ''}
+    delete r.qrfn; delete r.qri; delete r.qrfp
+    if (form.dataset.qrScanned) r.state = receiptStates[0]
+    if (Object.values(fiscal).some(Boolean)) {
+      if (!validFiscal(fiscal)) throw Error('Укажите все три поля: 16 цифр ФН, 1–10 цифр ФД и ФП, либо очистите их.')
+      r.fiscal = fiscal
+      if (fiscalDuplicate(r, list)) throw Error('Этот фискальный чек уже записан в этой акции. Откройте существующую запись.')
+    }
+  }
   if (
     isR &&
     duplicate(r, list) &&
@@ -937,6 +1003,11 @@ async function action(act, id, el) {
       notify('Чек добавлен · ' + personal(id).receipts.length)
       return
     }
+    case 'pickReceiptPhoto':
+      return $('#receipt-' + id)?.click()
+    case 'scanReceipt':
+      selected = id
+      return child('receipt', '', el.dataset.shopStore || '')
     case 'receipt':
     case 'prize':
       selected = id
@@ -1140,6 +1211,15 @@ document.addEventListener(
   },
   true,
 )
+document.addEventListener('change', e => {
+  if (e.target.matches('[data-receipt-photo]')) scanDraft(e.target)
+})
+document.addEventListener('cancel', e => {
+  if (e.target.matches('[data-receipt-photo]')) {
+    const report = e.target.closest('form')?.querySelector('[data-qr-report]')
+    if (report) report.textContent = 'Фото не выбрано. Можно заполнить чек вручную.'
+  }
+}, true)
 document.addEventListener('change', (e) =>
   guard(async () => {
     const el = e.target

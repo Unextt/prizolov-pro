@@ -799,3 +799,9 @@ summary {
 .shop-match > strong small { display:inline; }
 dialog:has(.shopping-menu) .modalHead .round { box-shadow:none; background:#f5f5f9; border:0; }
 dialog:has(.shopping-menu) .modalHead .round:focus-visible { outline:2px solid #7361df; outline-offset:1px; }
+
+.receipt-scan { padding: .75rem; border: 1px solid var(--border); border-radius: 12px; }
+.receipt-scan .actions { margin: .45rem 0; }
+.receipt-scan [data-qr-report]:empty { display: none; }
+.receipt-scan [data-qr-report] { margin: .5rem 0 0; overflow-wrap: anywhere; }
+[data-fiscal-fields] { margin: .5rem 0; }
