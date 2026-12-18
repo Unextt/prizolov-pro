@@ -127,10 +127,10 @@ with sync_playwright() as pw:
         monitor['discovery']['items'].append({
           'id':'auto-perek-mirror','title':'Лови момент, выиграй автомобиль и другие призы','store':'Перекрёсток',
           'kind':'Карта лояльности','zone':'Europe/Moscow','site':'https://x5club.ru/perekpromo?utm_source=old',
-          'source':'https://x5club.ru/perekpromo','start':str(day),'end':str(day+timedelta(days=7)),'stages':[]})
+          'source':'https://x5club.ru/perekpromo','checked':str(day),'start':str(day),'end':str(day+timedelta(days=7)),'stages':[]})
         nav(4);act('sync');p.wait_for_selector('#toast:text("Каталог загружен")')
-        nav(1);assert p.locator('[data-a=detail][data-k=auto-perek-mirror]').count()==0
-        assert p.locator('[data-a=detail][data-k=x5-lovi-moment-26]').count()==1
+        nav(1);assert p.locator('.card:has([data-a=detail][data-k=auto-perek-mirror])').count()==0
+        assert p.locator('.card:has([data-a=detail][data-k=x5-lovi-moment-26])').count()==1
         act('sources');p.wait_for_selector('dialog:has-text("ПрофПризолов")');act('close')
         act('filters');act('soon');p.wait_for_selector('.card:has-text("Добрый")');act('clear')
         nav(1);assert p.locator('[data-a=sourceHealth]').count()==0;nav(4);p.locator('summary').filter(has_text='Для разработчика').click();act('sourceHealth');p.wait_for_selector('dialog:has-text("Пятёрочка")');act('close')
