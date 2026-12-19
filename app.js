@@ -26,7 +26,7 @@ import {
   shoppingPlan,
 } from './core.js'
 import { scanReceiptImage } from './receipt-qr.js'
-import { connect, save, manual, signature, refresh } from './storage.js'
+import { connect, save, manual, signature, shoppingSnapshot, x5ShelfSource, refresh } from './storage.js'
 import { ics } from './calendar.js'
 import {
   esc,
@@ -63,11 +63,21 @@ let data,
   fetching = false,
   ready = false
 const officialPath = url => { try { const u = new URL(url); return u.hostname.toLowerCase().replace(/^www\./,'') + u.pathname.replace(/\/+$/, '') + '?' + new URLSearchParams([...u.searchParams].filter(([k])=>!/^(utm_|yclid|gclid|fbclid|shopcode|erid|ref$)/i.test(k)).sort()).toString() } catch { return '' } }
+const milkaX5Page='https://x5club.ru/milka_newyear'
+const milkaX5Rules='https://x5club.ru/api/secure/lk-loyalty/docs/file/milka'
+function correctOldMilkaLink(a) {
+  // Before the next monitor refresh, correct only the known wrong document
+  // on this specific public discovery. No dates, requirements or records change.
+  if (!a.id.startsWith('auto-') || a.site!==milkaX5Page ||
+      a.rules!=='https://x5club.ru/api/secure/lk-loyalty/docs/file/recommendation_technology.pdf') return a
+  return {...a,rules:milkaX5Rules,
+    title:['X5 Клуб','Х5 Клуб'].includes(a.title)?'Отмечайте нежность вместе':a.title}
+}
 const catalog = () => {
   const verified = feed.catalog?.items || []
   const seen = new Set(verified.flatMap(a => [a.source,a.site,a.registration,a.rules]).filter(Boolean).map(officialPath))
   const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && (!a.start || a.start <= today(a.zone)) && a.end >= today(a.zone) && (!(a.regEnd || a.buyEnd) || (a.regEnd || a.buyEnd) >= today(a.zone)) && a.site && !seen.has(officialPath(a.site)))
-  return [...verified, ...found]
+  return [...verified, ...found.map(correctOldMilkaLink)]
 }
 const personal = (id) => data.items.find((x) => x.id === id)
 const find = (id) => personal(id) || catalog().find((x) => x.id === id)
@@ -146,6 +156,7 @@ function render() {
   message()
 }
 function go(n, f = {}) {
+  shopOrigin = null
   dialog.close()
   tab = n
   filters = f
@@ -299,22 +310,132 @@ async function recogniseLookupPhoto(input) {
     if (active()) report.textContent='Фото не удалось прочитать. Попробуйте чёткий снимок или вставьте текст. Для первой загрузки распознавания нужен интернет.'
   }
 }
-function shopping() {
-  const {groups, count, overlapGroups} = shoppingPlan(all())
+// A store visit is a view over the existing catalog and local records.
+// Choosing a shop or typing a product must not enroll a user or create a receipt.
+let shopVisit = {store:'', query:''}
+let shopOrigin = null, shopPlan = null
+const shopWords = value => String(value || '').normalize('NFKC').toLocaleLowerCase('ru')
+  .replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+const shopCount = n => n+' '+(n%10===1 && n%100!==11 ? 'акция' :
+  n%10>=2 && n%10<=4 && !(n%100>=12 && n%100<=14) ? 'акции' : 'акций')
+const shelfWords = value => shopWords(value).replace(/\bpicnic\b/g,'picnic пикник')
+const skuMatches = (p, words) => words.every(w=>shelfWords(p.name+' '+p.size).includes(w))
+function automaticShelf(a, words) {
+  const r=a.shopEvidence
+  if (!r) return ''
+  const x5=r.source===x5ShelfSource
+  const where=x5?'правилах Х5 Клуба':r.source.includes('probnick.ru')?'открытой копии правил':'правил сети'
+  const source=link(r.source,'Источник данных','text shelf-rules')
+  if (r.status!=='ok') return '<small class="shelf-source">Автопроверка '+(x5?'правил Х5 Клуба':where)+
+    (r.status==='review'?' требует сверки.':' недоступна.')+' Перед покупкой сверьте условия.</small>'
+  const old=Date.now()-Date.parse(r.checkedAt)>2*86400000
+  if (x5) return '<div class="shelf-automatic"><small>Найдено в правилах Х5 Клуба · '+esc(dateLocal(r.checkedAt))+
+    (old?' · перед покупкой сверьте актуальность':'')+'</small>'+
+    '<p class="shelf-steps">До покупки войдите через Х5 ID и активируйте участие на сайте акции. Купите от '+r.minimumUnits+
+    ' шт. в одном чеке с той же картой Х5 Клуба. Подходят магазин «Перекрёсток» и его доставка.</p>'+
+    source+link(a.site,'Открыть страницу акции','text shelf-rules')+'</div>'
+  const exact=words.length ? r.products.filter(p=>skuMatches(p,words)) : []
+  const list=(exact.length?exact:r.products).map(p=>'<li>'+esc(p.name)+' · <b>'+esc(p.size)+'</b></li>').join('')
+  return '<div class="shelf-automatic"><small>Найдено в '+where+' · '+esc(dateLocal(r.checkedAt))+
+    (old?' · перед покупкой сверьте актуальность':'')+'</small>'+
+    (words.length && !exact.length?'<small>По запросу найдено название акции или общий перечень, не точная позиция.</small>':'')+
+    '<p class="shelf-steps">В «Бристоле»: «Конкурсы» → «Участвовать». Купите от '+r.minimumUnits+
+    ' шт. из списка и предъявите ту же карту. Чек загружать не нужно.</p>'+
+    '<details class="shelf-other"'+(exact.length?' open':'')+'><summary>Точные позиции · '+(exact.length||r.products.length)+
+    '</summary><ul>'+list+'</ul></details>'+source+'</div>'
+}
+function x5MilkaAppendix(a, store) {
+  if (a.site!==milkaX5Page || a.rules!==milkaX5Rules) return ''
+  // The store-specific appendices differ; do not treat brand-wide or Bristol
+  // assortments as proof of a qualifying product.
+  const page=store==='Пятёрочка'?17:store==='Перекрёсток'?19:0
+  return page ? link(a.rules+'#page='+page,'Список товаров: '+store,'text shelf-rules') : ''
+}
+function shelfCard(a, store, words, deadline) {
+  // Plain catalog product text remains readable by older versions and backups.
+  const [name, ...lines]=String(a.product || a.brand || a.title).split('\n')
+  const variants=a.shopEvidence?.status==='ok' ? [] : lines.filter(line=>/^• /.test(line))
+  const notes=a.shopEvidence?.status==='ok'?'':lines.filter(line=>line && !variants.includes(line)).join(' ')
+  const extra=notes ? '<details class="shelf-other"'+(words.length && words.every(w=>shopWords(notes).includes(w))?' open':'')+
+    '><summary>Ещё товары этой акции</summary><small>'+esc(notes)+'</small></details>' : ''
+  return '<article class="shelf-card"><button type="button" class="shop-row" data-a="shopDetail" data-shop-store="'+esc(store)+'" data-k="'+esc(a.id)+'">'+
+    '<span class="shop-copy"><small class="shelf-kind">'+esc(a.kind)+'</small><strong>'+esc(a.shopEvidence?.status==='ok' ? (a.shopEvidence.scope==='x5-brand'? 'Вся продукция «'+a.shopEvidence.brand+'»':'Товары из правил акции') : name)+'</strong>'+
+    variants.map(v=>'<span class="shelf-variant">'+esc(v)+'</span>').join('')+'<span>'+esc(a.title)+'</span></span>'+icon('right',18)+'</button>'+
+    '<div class="shelf-terms">'+(!a.product ? '<small>Точный перечень проверьте в условиях акции.</small>' : '')+
+    (a.shopEvidence?.status==='ok'?'':'<p>'+esc(a.summary || 'Порядок участия уточните в условиях акции.')+'</p>')+
+    '<small>'+esc(deadline(a))+'</small>'+(a.shopNotice ? '<small>'+esc(a.shopNotice)+'</small>' : '')+extra+
+    x5MilkaAppendix(a,store)+automaticShelf(a, words)+(a.shopEvidence?.status==='ok'?'':link(a.rules || a.site || a.source, a.rules?'Правила акции':'Источник условий','text shelf-rules'))+'</div></article>'
+}
+function shoppingResults(plan) {
+  const {store,query} = shopVisit, words = shopWords(query).split(' ').filter(Boolean)
+  const target = plan.groups.find(g=>g.store===store)
+  const narrowed = Boolean(target || words.length)
+  const shown = plan.groups.filter(g=>!target || g===target || (target.receiptStore && g.unrestricted))
+    .map(g=>({...g,items:g.items.filter(a=>{
+      const text=shopWords([a.title,a.brand,a.product,a.summary].filter(Boolean).join(' '))
+      return words.every(w=>text.includes(w)) || Boolean(a.shopEvidence?.products?.some(p=>skuMatches(p,words)))
+    })})).filter(g=>g.items.length)
+  const n = new Set(shown.flatMap(g=>g.items.map(a=>a.id))).size
   const deadline = a => [
     a.min ? 'От '+a.min+' ₽' : '',
     a.buyEnd ? 'Купить до '+fmt(a.buyEnd,false) : 'Срок покупки уточнить',
-    a.regEnd ? 'Регистрация до '+fmt(a.regEnd,false) : '',
+    a.regEnd && !(a.kind==='Карта лояльности' && a.regEnd===a.buyEnd) ? 'Регистрация до '+fmt(a.regEnd,false) : '',
   ].filter(Boolean).join(' · ')
-  const rows = groups.map(({store,receiptStore,items}) =>
-    '<details class="shop-group"'+(groups.length===1?' open':'')+'><summary><span>'+esc(store)+'</span><small>'+items.length+'</small></summary><div class="shop-rows">'+items.map(a =>
-      '<button type="button" class="shop-row" data-a="shopDetail" data-shop-store="'+esc(receiptStore)+'" data-k="'+esc(a.id)+'"><span class="shop-copy"><strong>'+esc(a.product || a.brand || a.title)+'</strong><span>'+esc(a.title)+'</span><small>'+esc(deadline(a))+'</small></span>'+icon('right',18)+'</button>'
-    ).join('')+'</div></details>'
-  ).join('')
-  const matches = overlapGroups.length ? '<details class="shop-overlaps"><summary>Возможные пересечения <small>'+overlapGroups.length+'</small></summary><p class="muted shop-note">Совпадают бренды и допустимые магазины. Сверьте товары и правила каждой акции: один чек не обязательно подходит для всех.</p>'+overlapGroups.map(({brand,items}) =>
+  const rows = shown.map(({store:group,receiptStore,unrestricted,items}) => {
+    const actualStore = unrestricted && target?.receiptStore ? target.receiptStore : receiptStore
+    return '<details class="shop-group"'+(narrowed || plan.groups.length===1?' open':'')+'><summary><span>'+esc(group)+'</span><small>'+items.length+'</small></summary><div class="shop-rows">'+items.map(a=>shelfCard(a,actualStore,words,deadline)).join('')+'</div></details>'
+  }).join('')
+  const overlaps = plan.overlapGroups
+  const matches = !narrowed && overlaps.length ? '<details class="shop-overlaps"><summary>Возможные пересечения <small>'+overlaps.length+'</small></summary><p class="muted shop-note">Совпадают бренды и допустимые магазины. Сверьте товары и правила каждой акции: один чек не обязательно подходит для всех.</p>'+overlaps.map(({brand,items}) =>
     '<div class="shop-match"><strong>'+esc(brand)+' <small>· '+items.length+' акц.</small></strong>'+items.map(a=>'<button type="button" class="shop-row" data-a="detail" data-k="'+esc(a.id)+'"><span class="shop-copy"><span>'+esc(a.title)+'</span><small>'+esc(a.store || 'Магазин уточнить')+'</small></span>'+icon('right',16)+'</button>').join('')+'</div>'
   ).join('')+'</details>' : ''
-  return '<div class="shopping-menu"><p class="muted shop-note">Выберите магазин. Перед покупкой проверьте условия акции.</p><div class="shop-heading"><h3>Что купить сейчас</h3><small>'+count+' акций</small></div>'+ (rows || empty('Нет подходящих акций с данными о покупке.'))+matches+'</div>'
+  return '<div class="shop-heading"><h3>Что купить сейчас</h3><small role="status">'+shopCount(n)+'</small></div>'+
+    (rows || empty(narrowed?'По этим условиям ничего не найдено. Попробуйте другое название или магазин.':'Нет подходящих акций с данными о покупке.'))+matches
+}
+function buildShopPlan() {
+  const current=new Map(catalog().map(a=>[a.id,a]))
+  return shoppingPlan(all().map(saved=>{
+    const a=shoppingSnapshot(saved,current.get(saved.id))
+    const r=feed.monitor?.shopping?.[a.id]
+    if (!r || r.source!==a.rules || (saved.status && saved.revision!==signature(saved)) ||
+      (r.source===x5ShelfSource ? (a.store!=='Перекрёсток' || a.site!=='https://x5club.ru/danissimo_sparkle') : a.store!=='Бристоль') || a.kind!=='Карта лояльности' ||
+      (r.status==='ok' && (r.buyStart!==a.buyStart || r.buyEnd!==a.buyEnd))) return a
+    return {...a,shopEvidence:r,
+      product:r.scope==='x5-brand' ? 'Вся продукция «'+r.brand+'»' : (a.product || (r.status==='ok'?'Товары из правил акции':''))}
+  }))
+}
+function shopping() {
+  const plan=shopPlan=buildShopPlan()
+  if (!plan.groups.some(g=>g.store===shopVisit.store)) shopVisit.store=''
+  const shops=plan.groups.map(g=>g.store).sort((a,b)=>a.localeCompare(b,'ru'))
+  return '<div class="shopping-menu">'+select('shopStore','В каком магазине?',shopVisit.store,[['','Все магазины'],...shops])+
+    '<label>Товар или бренд<input type="search" name="shopQuery" enterkeyhint="search" placeholder="Например, Picnic" maxlength="120" value="'+esc(shopVisit.query)+'"></label>'+
+    '<div class="shop-results">'+shoppingResults(plan)+'</div></div>'
+}
+function refreshShoppingView() {
+  const menu=dialog.querySelector('.shopping-menu')
+  if (!menu || !dialog.open) return
+  const picker=menu.querySelector('[name="shopStore"]')
+  const plan=shopPlan=buildShopPlan()
+  const shops=plan.groups.map(g=>g.store).sort((a,b)=>a.localeCompare(b,'ru'))
+  if (!shops.includes(shopVisit.store)) shopVisit.store=''
+  if (shops.length+1!==picker.options.length || shops.some((x,i)=>x!==picker.options[i+1]?.value)) {
+    picker.replaceChildren(new Option('Все магазины',''),...shops.map(x=>new Option(x,x)))
+  }
+  picker.value=shopVisit.store
+  const results=menu.querySelector('.shop-results')
+  const open=new Set([...results.querySelectorAll('.shop-group[open] > summary > span')].map(e=>e.textContent))
+  results.innerHTML=shoppingResults(plan)
+  for (const group of results.querySelectorAll('.shop-group')) {
+    if (open.has(group.querySelector('summary > span').textContent)) group.open=true
+  }
+}
+function updateShopResults(el) {
+  if (!el.closest('.shopping-menu')) return
+  if (el.name==='shopStore') shopVisit.store=el.value
+  else if (el.name==='shopQuery') shopVisit.query=el.value
+  else return
+  dialog.querySelector('.shop-results').innerHTML=shoppingResults(shopPlan)
 }
 function home() {
   const local = data.items,
@@ -354,10 +475,13 @@ function home() {
 function sourceHealth() {
   const sources = feed.monitor?.discovery?.sources || {}
   const names = {'5ka':'Пятёрочка',fix:'Fix Price',magnit:'Магнит',lenta:'Лента',perekrestok:'Перекрёсток','dixy-map':'Дикси'}
-  const reasons = {robots:'Ограничение robots.txt',timeout:'Сайт не ответил вовремя',network:'Сетевая ошибка','no-links':'Подходящие ссылки не найдены','invalid-xml':'Ошибка карты сайта','invalid-response':'Не удалось разобрать ответ','fetch-error':'Ошибка загрузки'}
+  const reasons = {'outside-purchase-window':'Срок покупки не действует','unverified-rule-layout':'Формат правил требует сверки','no-rules-text':'Нет текста правил',robots:'Ограничение robots.txt',timeout:'Сайт не ответил вовремя',network:'Сетевая ошибка','no-links':'Подходящие ссылки не найдены','invalid-xml':'Ошибка карты сайта','invalid-response':'Не удалось разобрать ответ','fetch-error':'Ошибка загрузки'}
   return Object.entries(sources).map(([k,s])=>{
-    const reason = reasons[s.reason] || (/^http-[0-9]{3}$/.test(s.reason||'') ? s.reason.toUpperCase() : '')
-    return '<div class="line"><strong>'+esc(s.name||names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small>'+ (reason?'<small>'+esc(reason)+'</small>':'')+(Number.isInteger(s.scanned)&&Number.isInteger(s.candidates)?'<small>Проверено '+esc(String(s.scanned))+' из '+esc(String(s.candidates))+' кандидатов за обход</small>':'')+'<small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>'
+    const explain=code=>reasons[code] || (/^http-[0-9]{3}$/.test(code||'') ? code.toUpperCase() : '')
+    const reason=explain(s.reason)
+    const stages=[['Страница',s.pageReason],['Документ',s.rulesReason],['Разбор',s.parseReason]]
+      .map(([name,code])=>explain(code)?'<small>'+esc(name+': '+explain(code))+'</small>':'').join('')
+    return '<div class="line"><strong>'+esc(s.name||names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small>'+ (reason?'<small>'+esc(reason)+'</small>':'') +stages+(Number.isInteger(s.scanned)&&Number.isInteger(s.candidates)?'<small>Проверено '+esc(String(s.scanned))+' из '+esc(String(s.candidates))+' кандидатов за обход</small>':'')+'<small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>'
   }).join('') || empty('Автопоиск ещё не проверялся')
 }
 function feedInfo() {
@@ -464,7 +588,7 @@ function profile() {
 let formType = '',
   childId = '',
   incoming
-function details(id, purchaseStore = null) {
+function details(id, purchaseStore = shopOrigin?.id === id ? shopOrigin.store : null) {
   selected = id
   const a = find(id),
     mine = !!a.status
@@ -506,19 +630,20 @@ function details(id, purchaseStore = null) {
       '</div>'
     : ''
   const monitorInfo = monitorEntries(a).map(e => `<div class="${mine && monitorChanges(a).some(c => c.key === e.key) ? 'warn' : 'info'}">${esc(e.kind === 'rules' ? 'Правила' : 'Страница итогов')} · ${e.status === 'ok' ? 'проверено' : e.status === 'blocked' ? 'автопроверка недоступна по robots.txt' : 'проверка недоступна'}${e.lastSuccess ? ' · ' + esc(dateLocal(e.lastSuccess)) : ''}${mine && monitorChanges(a).some(c => c.key === e.key) ? '<p>' + esc(monitoredTitle(e)) + ' — проверьте оригинал. Это не подтверждение публикации победителей.</p>' + link(e.url, 'Открыть источник') + btn('monitorAck', 'Проверено', 'soft', e.key) : ''}</div>`).join('')
+  const showReceipts = purchaseStore === null || a.kind === 'Чек'
   const extra = mine
-    ? `${head('Чеки · ' + a.receipts.length, states.slice(0,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек', 'primary', id) : '')}${btn('receipt', 'Чек с подробностями', 'text', id)}${entries(a.receipts, 'editReceipt')}
+    ? `${showReceipts ? `${head('Чеки · ' + a.receipts.length, states.slice(0,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек', 'primary', id) : '')}${btn('receipt', 'Чек с подробностями', 'text', id)}${entries(a.receipts, 'editReceipt')}` : entries(a.receipts, 'editReceipt')}
  ${head('Призы · ' + a.prizes.length, btn('prize', icon('plus', 17) + 'Выигрыш', 'text', id))}${entries(a.prizes, 'editPrize')}
  ${acts.length ? block('События · ' + acts.length, acts.map((e) => eventRow(e)).join('')) : ''}
  ${btn('custom', icon('plus', 17) + 'Назначить проверку итогов', 'text', id)}${btn('rulesChanged', 'Отметить изменение правил', 'text', id)}`
     : ''
   modal(
     a.title,
-    `<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
+    `${purchaseStore !== null ? btn('backToShopping','← В список покупок','text') : ''}<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
  ${delta}${monitorInfo}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
  <div class="summary"><b>${due(a)}</b><small>${a.id.startsWith('auto-') ? 'Период участия до' : 'Вся акция до'} · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
- <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', 'Участвую', 'primary', id) : ''}${canPurchase ? '<button type="button" class="soft" data-a="purchaseReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore)+'">Купила · новый чек</button>' : !mine ? btn('quickReceipt', '+1 отправленный чек', 'soft', id) : ''}${a.kind === 'Чек' && (!mine || states.slice(0,4).includes(a.status)) ? '<button type="button" class="soft" data-a="scanReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore || '')+'">Сканировать чек</button>' : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
+ <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', purchaseStore !== null ? 'Отметить участие у себя' : 'Участвую', 'primary', id) : ''}${canPurchase ? '<button type="button" class="soft" data-a="purchaseReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore)+'">Купила · новый чек</button>' : !mine && showReceipts ? btn('quickReceipt', '+1 отправленный чек', 'soft', id) : ''}${a.kind === 'Чек' && (!mine || states.slice(0,4).includes(a.status)) ? '<button type="button" class="soft" data-a="scanReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore || '')+'">Сканировать чек</button>' : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
  <div class="actions">${Object.entries(links)
    .filter(([k]) => k !== 'registration')
    .map(([k, t]) => link(a[k], t))
@@ -930,6 +1055,7 @@ async function sync(user = false) {
   fetching = true
   try {
     feed = await refresh(feed)
+    refreshShoppingView()
     if (
       !dialog.open &&
       (!main.contains(document.activeElement) || user) &&
@@ -958,6 +1084,7 @@ async function action(act, id, el) {
     case 'home':
       return go(0)
     case 'close':
+      shopOrigin = null
       return dialog.close()
     case 'receiptLookup':
       return receiptLookup()
@@ -966,6 +1093,10 @@ async function action(act, id, el) {
     case 'pickLookupPhoto':
       return $('#lookup-' + id)?.click()
     case 'shopping':
+      shopVisit = {store:'',query:''}
+      // fall through: keep the current store and query when returning from a product
+    case 'backToShopping':
+      shopOrigin = null
       return modal('Список покупок', shopping())
     case 'prizeCenter':
       return modal('Проверка выигрышей',prizeCenter())
@@ -1037,8 +1168,9 @@ async function action(act, id, el) {
       return openFilters()
     case 'detail':
     case 'shopDetail':
+      shopOrigin = act === 'shopDetail' ? {id,store:el.dataset.shopStore || ''} : null
       markViewed(id)
-      return details(id, act === 'shopDetail' ? el.dataset.shopStore || '' : null)
+      return details(id)
     case 'fav': {
       const exists = personal(id)
       await change(
@@ -1271,6 +1403,7 @@ async function guard(fn) {
     working = false
   }
 }
+dialog.addEventListener('cancel', () => { shopOrigin = null })
 document.addEventListener('click', (e) => {
   const el = e.target.closest('button[data-a]')
   if (el) guard(() => action(el.dataset.a, el.dataset.k, el))
@@ -1279,7 +1412,14 @@ document.addEventListener('submit', (e) => {
   e.preventDefault()
   guard(() => submit(e.target))
 })
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter' && e.target.name==='shopQuery' && !e.isComposing) {
+    e.preventDefault()
+    e.target.blur()
+  }
+})
 document.addEventListener('input', (e) => {
+  if (e.target.name === 'shopQuery') updateShopResults(e.target)
   if (e.target.id === 'query') {
     filters.q = e.target.value
     $('#results').innerHTML = results()
@@ -1294,6 +1434,7 @@ document.addEventListener(
   true,
 )
 document.addEventListener('change', e => {
+  if (e.target.name === 'shopStore') updateShopResults(e.target)
   if (e.target.matches('[data-lookup-photo]')) recogniseLookupPhoto(e.target)
   if (e.target.matches('[data-receipt-photo]')) scanDraft(e.target)
 })

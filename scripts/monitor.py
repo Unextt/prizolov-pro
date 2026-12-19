@@ -1,4 +1,4 @@
-"""Public official-page change checks; store only hashes and timestamps."""
+"""Public official-page change checks and supported, separately attributed shelf facts."""
 
 import argparse
 import gzip
@@ -19,6 +19,7 @@ import ipaddress
 import json
 import pathlib
 import socket
+import subprocess
 import time
 import urllib.error
 import urllib.parse
@@ -234,8 +235,11 @@ def watch_until(item, kind):
 
 
 def run(catalog, previous):
+    import shopping
+
     when = stamp()
-    out = {}
+    out, shelf = {}, {}
+    last_shelf = previous.get("shopping", {})
     seen = previous.get("entries", {})
 
     def check(item):
@@ -246,6 +250,7 @@ def run(catalog, previous):
                 continue
             key = item["id"] + ":" + kind
             status, digest = "unavailable", None
+            raw = b""
             try:
                 allowed, delay = permission(url)
                 if allowed:
@@ -256,12 +261,23 @@ def run(catalog, previous):
                     status = "blocked"
             except (OSError, ValueError, EOFError, http.client.HTTPException, LookupError) as err:
                 print(f"{key}: unavailable ({type(err).__name__})")
+            if kind == "rules" and shopping.supported(item, url) and today <= item.get("buyEnd", ""):
+                prior = last_shelf.get(item["id"], {})
+                facts, state = None, status
+                if status == "ok":
+                    try:
+                        facts = shopping.facts_from_pdf(item, raw)
+                    except (OSError, ValueError, subprocess.SubprocessError) as err:
+                        print(f"{key}: shelf review ({type(err).__name__})")
+                    if not facts:
+                        state = "review"
+                shelf[item["id"]] = shopping.observation(prior, url, when, state, digest or "", facts)
             out[key] = observation(seen.get(key, {}), url, kind, when, status, digest)
             print(f"{key}: {status}")
 
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(check, catalog["items"]))
-    return {"version": 1, "updated": when, "entries": out}
+    return {"version": 1, "updated": when, "entries": out, "shopping": shelf}
 
 
 def main():

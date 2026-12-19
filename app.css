@@ -790,6 +790,21 @@ summary {
 .shop-row { width:100%; min-height:50px; padding:10px 12px; text-align:left; justify-content:space-between; border-top:1px solid var(--border); }
 .shop-copy { display:grid; gap:3px; flex:1; overflow-wrap:anywhere; }
 .shop-copy > span { font-size:13px; font-weight:500; color:var(--ink); }
+/* Keep filters within reach, with native iOS inputs and no horizontal scrolling. */
+.shopping-menu label { margin:0; }
+.shopping-menu select, .shopping-menu input { font-size:16px; }
+.shop-results { display:grid; gap:8px; }
+.shelf-card + .shelf-card { border-top:1px solid var(--border); }
+.shelf-card .shop-row { align-items:flex-start; border:0; padding-bottom:4px; }
+.shelf-card .shop-copy > strong { line-height:1.35; }
+.shop-copy > .shelf-variant { font-size:14px; }
+.shelf-other { margin-top:4px; padding:0; border:0; }
+.shelf-other > summary { padding:8px 0; min-height:44px; font-size:13px; }
+.shelf-card .shelf-kind { color:var(--accent); font-weight:650; }
+.shelf-terms { padding:0 12px 6px; }
+.shelf-terms p { margin:4px 0; font-size:14px; }
+.shelf-terms small { font-size:12px; }
+.shelf-rules { display:inline-flex; min-height:44px; }
 .shop-copy small { font-size:12px; line-height:1.4; }
 .shop-row > svg { color:var(--muted); }
 .shop-overlaps { margin-top:8px; }
@@ -810,3 +825,9 @@ dialog:has(.shopping-menu) .modalHead .round:focus-visible { outline:2px solid #
 .receipt-lookup [data-lookup-status]:empty { display:none; }
 .receipt-lookup .receipt-evidence { overflow-wrap:anywhere; margin:.4rem 0; }
 .receipt-lookup details { margin:.6rem 0; }
+
+.shelf-automatic { border-top:1px solid var(--border); margin-top:7px; padding-top:7px; }
+.shelf-steps { font-weight:550; }
+.shelf-automatic ul { padding-inline-start:18px; margin:4px 0 8px; font-size:14px; }
+.shelf-automatic li { padding:2px 0; }
+.shelf-source { margin-top:5px; }

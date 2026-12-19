@@ -415,12 +415,13 @@ export function shoppingPlan(items, now = new Date()) {
   // punctuation in a manual store name or extra conditions as a retailer list.
   const retailers = new Map([
     'Магнит','Магнит у дома','М.Косметик','Магнит Аптека','Пятёрочка','Перекрёсток',
-    'Лента','Гипер Лента','Ozon Fresh','ВкусВилл','Fix Price','Победа','Монетка',
+    'Лента','Гипер Лента','Ozon Fresh','ВкусВилл','Fix Price','Победа','Монетка','Бристоль',
   ].map(name => [clean(name), name]))
   const storeGroups = a => {
     const original = String(a.store || '').trim(), key = clean(original)
     if (!key) return [{store:'Магазин уточнить',receiptStore:'',key:''}]
-    if (key === 'любой магазин') return [{store:'Любой магазин',receiptStore:'',key}]
+    if (key === 'любой магазин' || key === 'любой розничный магазин или интернет-магазин рф')
+      return [{store:key === 'любой магазин' ? 'Любой магазин' : original,receiptStore:'',unrestricted:true,key}]
     const parts = [...new Set(key.split(/[,;]/).map(s => s.trim()).filter(Boolean))]
     if (parts.length && parts.every(k => retailers.has(k)))
       return parts.map(k => ({store:retailers.get(k),receiptStore:retailers.get(k),key:k}))
@@ -443,8 +444,8 @@ export function shoppingPlan(items, now = new Date()) {
     return true
   }).sort((a,b) => (a.buyEnd || a.regEnd || a.end).localeCompare(b.buyEnd || b.regEnd || b.end) || a.title.localeCompare(b.title,'ru'))
   const groups = new Map()
-  for (const a of rows) for (const {key,store,receiptStore} of storeGroups(a)) {
-    if (!groups.has(key)) groups.set(key, {store,receiptStore,items:[]})
+  for (const a of rows) for (const {key,store,receiptStore,unrestricted=false} of storeGroups(a)) {
+    if (!groups.has(key)) groups.set(key, {store,receiptStore,unrestricted,items:[]})
     groups.get(key).items.push(a)
   }
   const overlaps = []

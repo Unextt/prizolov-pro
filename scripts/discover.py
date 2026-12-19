@@ -325,6 +325,7 @@ def rules_pdf_link(html, page):
             continue
         if (
             p.path.lower().endswith(".pdf")
+            and not re.search(r"recommendation[_-]technology",p.path,re.I)
             and re.search(r"правил|услови", label, re.I)
             and not re.search("посещени|персональн|сайтом|политик|лояльности", label, re.I)
         ):
@@ -429,6 +430,22 @@ def read_pdf(url):
 
 
 def card(key, store, url, label, html, day, rules_text="", rules_url=""):
+    from shopping import X5_DANISSIMO, X5_DANISSIMO_PAGE, x5_brand_facts
+    if rules_url == X5_DANISSIMO and url == X5_DANISSIMO_PAGE and store == "Перекрёсток":
+        facts = x5_brand_facts(rules_text, url)
+        if facts and not facts["buyStart"] <= str(day) <= facts["buyEnd"]:
+            return None
+        if facts:
+            campaign_key = f"x5:{norm(facts['title'])}:{facts['buyStart']}"
+            return {
+                "id":"auto-" + hashlib.sha256(campaign_key.encode()).hexdigest()[:20],
+                "title":facts["title"],"store":store,"brand":facts["brand"],"region":"Россия",
+                "kind":"Карта лояльности","zone":"Europe/Moscow","site":url,"source":rules_url,
+                "rules":rules_url,"registration":url,"checked":str(day),"start":facts["buyStart"],
+                "end":facts["campaignEnd"],"buyStart":facts["buyStart"],"buyEnd":facts["buyEnd"],
+                "summary":"Перед покупкой активируйте участие на сайте Х5 Клуба. Условия покупки — в правилах.",
+                "stages":[],
+            }
     parser = TextOnly()
     parser.feed(html)
     body = " ".join(parser.parts)
@@ -889,13 +906,20 @@ def discover(catalog, previous, source_ids=None):
         for k in ("site", "source", "registration", "rules")
         if x.get(k)
     }
+    from shopping import X5_MILKA_PAGE, X5_MILKA_RULES, x5_milka_card
+    milka_path = official_path(X5_MILKA_PAGE)
     old = previous.get("discovery", {})
     prior = {
         official_path(x["site"]): dict(x)
         for x in old.get("items", [])
         if eligible_offer(x) and still_active(x, str(day)) and official_path(x["site"]) not in known
     }
-    for row in prior.values():
+    for path, row in prior.items():
+        if path==milka_path:
+            # This stable official rule URL was verified independently. Fix an
+            # old generic document link even if the current fetch fails; don't
+            # promote any current dates, products, or participation claims.
+            row["rules"]=X5_MILKA_RULES
         # A failed refresh should keep an eligible card, not keep a page title.
         key = "element" if official_path(row["site"]) == "my-element.ru" else ""
         if row.get("title"):
@@ -932,7 +956,8 @@ def discover(catalog, previous, source_ids=None):
             info.update(candidates=n, scanned=len(batch), cursor=(off + len(batch)) % max(1, n), errors=0)
             for link, label in batch:
                 try:
-                    explicit_rules = opt.get("rules") if link == opt.get("rulesFor") else None
+                    milka = official_path(link)==milka_path
+                    explicit_rules = X5_MILKA_RULES if milka else opt.get("rules") if link == opt.get("rulesFor") else None
                     rules = explicit_rules
                     source_error = None
                     try:
@@ -940,7 +965,8 @@ def discover(catalog, previous, source_ids=None):
                     except ERRORS as exc:
                         # Only an explicitly configured public document may fill
                         # in for a failed page; the PDF has its own robots check.
-                        if not (explicit_rules and opt.get("publicRulesFallback")):
+                        info["pageReason"] = error_code(exc)
+                        if not (explicit_rules and (milka or opt.get("publicRulesFallback"))):
                             raise
                         source_error = exc
                         html = ""
@@ -953,7 +979,7 @@ def discover(catalog, previous, source_ids=None):
                     extracted = ""
                     if rules:
                         try:
-                            if opt.get("bristolRules") or rules.lower().endswith(".pdf") or (
+                            if milka or opt.get("bristolRules") or rules.lower().endswith(".pdf") or (
                                 rules == explicit_rules and opt.get("rulesFormat") == "pdf"
                             ):
                                 extracted = read_pdf(rules)
@@ -962,10 +988,19 @@ def discover(catalog, previous, source_ids=None):
                                 parser.feed(fetch_html(rules))
                                 extracted = " ".join(parser.parts)[:100000]
                         except ERRORS as exc:
-                            if opt.get("bristolRules"):
-                                info["rulesReason"] = error_code(exc)
+                            info["rulesReason"] = error_code(exc)
                             info["rulesErrors"] = info.get("rulesErrors", 0) + 1
-                    if opt.get("bristolRules"):
+                    if milka:
+                        row = x5_milka_card(extracted,day) if extracted else None
+                        if row is False:
+                            closed.add(milka_path)
+                            row=None
+                            info["parseReason"]="outside-purchase-window"
+                        elif not row and extracted:
+                            info["parseReason"]="unverified-rule-layout"
+                        if not row and not extracted:
+                            info["parseReason"]="no-rules-text"
+                    elif opt.get("bristolRules"):
                         row = bristol_card(link, extracted, day, rules or "")
                     else:
                         row = card(key, store, link, label, html, day, extracted, rules or "")
@@ -987,7 +1022,8 @@ def discover(catalog, previous, source_ids=None):
                             raise source_error
                         info["rulesFallback"] = info.get("rulesFallback", 0) + 1
                         info["pageReason"] = error_code(source_error)
-                        row["source"] = rules
+                        if not milka:
+                            row["source"] = rules
                     if row and eligible_offer(row) and official_path(rules or "") not in known:
                         fresh.append(
                             (

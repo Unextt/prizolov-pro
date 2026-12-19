@@ -123,3 +123,40 @@ assert.equal(choices.groups.find(g=>g.store==='Магазин уточнить')
 assert.equal(choices.groups.find(g=>g.store==='Любой магазин').receiptStore,'')
 assert(!choices.groups.some(g=>g.items.some(a=>a.id==='register-only')))
 console.log('OK: named multi-retailer groups, unique total, uncertain labels and purchase-date gate')
+
+// An already-favorited Bristol campaign has the pre-update product description.
+const {shoppingSnapshot,signature}=await import('../storage.js')
+const latest=feed.items.find(a=>a.id==='bristol-milka-26')
+const before={...latest,product:'Отдельные товары участников',summary:'Условия предыдущей редакции'}
+const saved=record(before,states[0]); saved.revision=signature(before)
+const jsonBefore=JSON.stringify(saved)
+const onShelf=shoppingSnapshot(saved,latest)
+assert.match(onShelf.product,/Грецкий орех.*52 г/)
+assert.equal(onShelf.status,saved.status)
+assert.equal(JSON.stringify(saved),jsonBefore)
+assert.match(onShelf.shopNotice,/Ваша запись не изменена/)
+const edited={...saved,product:'Моя заметка о товаре'}
+assert.equal(shoppingSnapshot(edited,latest).product,edited.product)
+assert.match(shoppingSnapshot(edited,latest).shopNotice,/ваши условия/)
+assert.equal(shoppingSnapshot({...saved,store:'Мой магазин'},latest).store,'Мой магазин')
+assert.equal(shoppingSnapshot(saved,{...latest,buyEnd:'2026-12-01'}).buyEnd,'2026-12-01')
+console.log('OK: latest shelf facts on unchanged personal snapshots, custom terms and local records preserved')
+
+const {shelfFacts}=await import('../storage.js')
+const fixture={source:latest.rules,status:'ok',checkedAt:'2026-12-19T13:00:00Z',facts:{
+  buyStart:latest.buyStart,buyEnd:latest.buyEnd,minimumUnits:1,products:[{name:'Picnic 55',size:'55 г'}]
+}}
+const parsedShelf=shelfFacts({[latest.id]:fixture,['__proto__']:fixture,
+  unrelated:{...fixture,source:'https://mirror.invalid/rules.pdf'}, x:{...fixture,facts:{...fixture.facts,minimumUnits:0}}})
+assert.deepEqual(Object.keys(parsedShelf),[latest.id])
+assert.equal(Object.getPrototypeOf(parsedShelf),null)
+assert.equal(parsedShelf[latest.id].products[0].size,'55 г')
+assert(!shelfFacts({x:{...fixture,status:'review'}}).x.products)
+console.log('OK: shelf feed boundaries, source allowlist, and review rows never become verified')
+
+const {x5ShelfSource}=await import('../storage.js')
+const x5Payload={...fixture,source:x5ShelfSource,facts:{scope:'x5-brand',brand:'Даниссимо',
+  minimumUnits:2,buyStart:'2026-11-23',buyEnd:'2026-12-27'}}
+assert.equal(shelfFacts({x:x5Payload}).x.brand,'Даниссимо')
+assert(!shelfFacts({x:x5Payload}).x.products)
+assert(!shelfFacts({x:{...x5Payload,facts:{...x5Payload.facts,brand:'<img>'}}}).x)

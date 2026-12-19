@@ -465,6 +465,17 @@
     "publicRulesFallback": true
   },
   {
+    "id": "x5-milka-rules",
+    "name": "Х5 Клуб · правила Milka",
+    "store": "Пятёрочка, Перекрёсток",
+    "url": "https://x5club.ru/milka_newyear",
+    "type": "page",
+    "rules": "https://x5club.ru/api/secure/lk-loyalty/docs/file/milka",
+    "rulesFor": "https://x5club.ru/milka_newyear",
+    "rulesFormat": "pdf",
+    "publicRulesFallback": true
+  },
+  {
     "id": "epica-lenta",
     "store": "Лента",
     "brand": "EPICA",

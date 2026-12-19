@@ -80,6 +80,45 @@ export const signature = (a) =>
     a.zone,
     a.stages,
   ])
+// A saved campaign is a snapshot, not an instruction to overwrite the person's
+// edits. Use current verified shopping terms in this derived view only when the
+// saved terms still match the original fingerprint; never write into the record.
+export function shoppingSnapshot(a, live) {
+  if (!a.status || !a.revision || !live || live.id!==a.id || a.revision===signature(live)) return a
+  if (a.revision!==signature(a) || ['store','kind','brand','source','region'].some(k=>a[k]!==live[k]))
+    return {...a,shopNotice:'Показаны ваши условия. Обновление каталога можно сверить в карточке.'}
+  return {...a,...Object.fromEntries(['title','summary','product','loyalty','min','point','rules',
+    'start','end','regStart','regEnd','buyStart','buyEnd','zone'].map(k=>[k,live[k]])),
+    shopNotice:'Условия из обновлённого каталога. Ваша запись не изменена.'}
+}
+export const x5ShelfSource = 'https://x5club.ru/api/secure/file-storage/file/public?filekey=e5bf357b-393a-40e9-ace8-dff012e8c8cb'
+const shelfSource = s => typeof s==='string' && (s === x5ShelfSource || s === 'https://probnick.ru/wp-content/uploads/2026/12/rules_milka_bristol.pdf' ||
+  /^https:\/\/prod-cdn\.mobile\.bristol\.ru\/images\/[a-z0-9]{12,64}$/.test(s))
+export function shelfFacts(rows) {
+  const clean = Object.create(null)
+  if (!rows || typeof rows!=='object' || Array.isArray(rows)) return clean
+  for (const [id,r] of Object.entries(rows).slice(0,200)) {
+    if (!/^[a-zA-Z0-9_-]{1,70}$/.test(id) || Object.hasOwn(Object.prototype,id) || !r || Array.isArray(r) ||
+      !shelfSource(r.source) || !['ok','blocked','unavailable','review'].includes(r.status) ||
+      typeof r.checkedAt!=='string' || !Number.isFinite(Date.parse(r.checkedAt))) continue
+    const base = {source:r.source, status:r.status, checkedAt:r.checkedAt}
+    if (r.status!=='ok') { clean[id]=base; continue }
+    const f=r.facts
+    if (!f || typeof f.buyStart!=='string' || typeof f.buyEnd!=='string' || !/^20\d{2}-\d{2}-\d{2}$/.test(f.buyStart) || !/^20\d{2}-\d{2}-\d{2}$/.test(f.buyEnd) || f.buyEnd<f.buyStart ||
+      !Number.isInteger(f.minimumUnits) || f.minimumUnits<1 || f.minimumUnits>5) continue
+    if (r.source===x5ShelfSource) {
+      if (f.scope!=='x5-brand' || typeof f.brand!=='string' || !/^[а-яёa-z0-9][а-яёa-z0-9 .-]{1,39}$/i.test(f.brand)) continue
+      clean[id]={...base,scope:f.scope,brand:f.brand,minimumUnits:f.minimumUnits,buyStart:f.buyStart,buyEnd:f.buyEnd}
+      continue
+    }
+    if (!Array.isArray(f.products) || f.products.length<1 || f.products.length>64 ||
+      !f.products.every(p=>p && typeof p.name==='string' && p.name.length>=4 && p.name.length<=100 &&
+        !/[<>@\x00-\x1f]/.test(p.name) && typeof p.size==='string' &&
+        /^\d{1,4}(?:,\d{1,3})?(?:–\d{1,4}(?:,\d{1,3})?)? (?:г|кг|мл|л)$/.test(p.size))) continue
+    clean[id]={...base,buyStart:f.buyStart,buyEnd:f.buyEnd,minimumUnits:f.minimumUnits,products:f.products.map(p=>({name:p.name,size:p.size}))}
+  }
+  return clean
+}
 async function refreshMonitor(old) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 18000)
@@ -109,7 +148,7 @@ async function refreshMonitor(old) {
         discovery = {updated:m.discovery.updated,items:m.discovery.items,sources:m.discovery.sources || {}}
       }
     } catch { /* malformed discovery must not destroy the last valid data */ }
-    return {version: 1, updated: m.updated, entries, discovery}
+    return {version: 1, updated: m.updated, entries, discovery, shopping: shelfFacts(m.shopping)}
   } catch {
     return old
   } finally { clearTimeout(timer) }
