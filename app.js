@@ -1,4 +1,4 @@
-import { activeSavings, activeRestaurants, restaurantSchedule, savingsDirectory, vvSavingsDirectory, metroSavingsDirectory } from './savings.js'
+import { activeSavings, activeRestaurants, restaurantSchedule, savingsDirectory, vvSavingsDirectory, metroSavingsDirectory, activeDa, daSavingsDirectory, daShopDirectory } from './savings.js'
 import { matchReceiptPromos, receiptStores } from './receipt-match.js'
 import {
   states,
@@ -176,7 +176,7 @@ function card(a) {
   const registrationOnly = a.buyEnd && a.buyEnd < now && a.regEnd && now <= a.regEnd
   return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
  <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
- ${registrationOnly ? badge('Только регистрация чека', 'lilac') : ''}${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
+ ${registrationOnly ? badge('Только регистрация чека', 'lilac') : ''}${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : a.kind==='Чек' && states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
 }
 const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
 function eventRow(e, choose = false) {
@@ -440,6 +440,33 @@ function updateShopResults(el) {
 }
 const savingDay = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Moscow'})
 const savingRubles = n => n.toLocaleString('ru-RU')+' ₽'
+function savingCoupon(code, source) {
+  return '<div class="saving-coupon"><span>Промокод <code>'+esc(code)+'</code></span>'+
+    btn('copyCoupon','Скопировать','soft',source+'|'+code,'Скопировать промокод '+code)+
+    '<label class="saving-code-fallback" hidden>Скопируйте выделенный код вручную'+
+    '<input type="text" value="'+esc(code)+'" readonly spellcheck="false" autocomplete="off"></label></div>'
+}
+async function copySavingCoupon(el) {
+  const box=el?.closest('.savings-menu .saving-coupon')
+  const code=box?.querySelector('code')?.textContent
+  if (!code || !box.isConnected || !dialog.open) return
+  const fallback=box.querySelector('.saving-code-fallback')
+  try {
+    await navigator.clipboard.writeText(code)
+    if (!box.isConnected || !dialog.open) return
+    fallback.hidden=true
+    notify('Промокод скопирован')
+  } catch {
+    // Embedded/insecure browsers may deny the clipboard. Keep the exact code
+    // accessible as selectable text, without claiming that copying worked.
+    if (!box.isConnected || !dialog.open) return
+    fallback.hidden=false
+    const input=fallback.querySelector('input')
+    input.focus({preventScroll:true})
+    input.select()
+    input.setSelectionRange(0,input.value.length)
+  }
+}
 let savingsSection='stores', restaurantMode='all'
 const restaurantModes={all:'Все',delivery:'Доставка',pickup:'Самовывоз',venue:'В заведении'}
 const savingsSwitch=(action, options, current, label)=>'<div class="saving-switches" role="group" aria-label="'+esc(label)+'">'+
@@ -473,13 +500,12 @@ function restaurants() {
     const where=f.mode==='unknown'?'Способ получения уточняйте':restaurantModes[f.mode]
     const minimum=f.type==='deluxe-second'?'От <b>'+f.quantity+' пицц</b>':
       f.type==='pirogi-bundle'?'При покупке <b>'+f.quantity+' пирогов</b>':f.min?'Заказ от <b>'+savingRubles(f.min)+'</b>':''
-    const conditions=minimum+(f.code?(minimum?' · ':'')+'код <code>'+esc(f.code)+'</code>':'')
     const dateLine=f.type==='deluxe-second'?'Вс–Чт · часы не указаны':
       (f.type==='pati-hours'?'Пн–Пт, ':'Пн–Чт, ')+esc(f.from||'')+'–'+esc(f.until||'')+' (МСК)'
     const window=schedule?'<small>'+dateLine+'</small>'+
       '<small>'+(schedule.open?(f.type==='deluxe-second'?'Сегодня по графику':'Сейчас по графику'):'Ближайшее по графику'+(schedule.next?': '+esc(schedule.next):''))+'</small>':''
     return '<article class="saving-card"><div class="row">'+badge(where,'mint')+'<small>'+merchant+'</small></div>'+
-      '<h3>'+headline+'</h3>'+(conditions?'<p>'+conditions+'</p>':'')+window+
+      '<h3>'+headline+'</h3>'+(minimum?'<p>'+minimum+'</p>':'')+(f.code?savingCoupon(f.code,url):'')+window+
       (f.type==='pati-hours'?'<small>В праздники не действует.</small>':'')+
       (f.type==='deluxe-second'?'<small>Сайт или приложение. Доставка в Котельники есть, способ получения со скидкой уточните.</small>':'')+
       (f.type==='pirogi-bundle'?'<small>Район м. Котельники. Срок не указан.</small>':'')+
@@ -511,6 +537,23 @@ function restaurants() {
       link('https://sushipati.ru/actions','Акции Суши Пати','text')+
       link('https://deluxe.pizza/actions','Акции Deluxe Pizza','text'))+'</div></section>'
 }
+
+function daSavings(snapshot) {
+  const da=snapshot?.da, rows=activeDa(da)
+  if (!rows.length) return ''
+  const money=k=>(k/100).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽'
+  const line=o=>'<li class="saving-da-item"><strong>'+esc(o.name)+'</strong><span>'+esc(o.pack)+'</span><br>'+
+    '<b>'+esc(money(o.priceKop))+'</b>'+ (o.wasKop? ' <del>'+esc(money(o.wasKop))+'</del>':'')+
+    ' · до '+esc(savingDay.format(new Date(o.endAt)))+'</li>'
+  const list=a=>'<ul>'+a.map(line).join('')+'</ul>'
+  return '<article class="saving-card saving-da"><div class="row">'+badge('Каталог','mint')+'<small>ДА! · Котельники</small></div>'+
+    '<h3>Акции «ДА!»</h3><p>Цены из каталога сети, пока товар есть. Уточните наличие и цену в магазине.</p>'+
+    (da.status==='ok'?'':'<small class="saving-uncertain">Сохранённый каталог. Повторная проверка не удалась.</small>')+
+    list(rows.slice(0,4))+(rows.length>4?'<details><summary>Ещё '+(rows.length-4)+' из каталога</summary>'+list(rows.slice(4))+'</details>':'')+
+    '<details><summary>Магазины в Котельниках</summary><ul>'+da.shops.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></details>'+
+    '<div class="saving-foot">'+link(daSavingsDirectory,'Каталог «ДА!»','soft')+
+    link(daShopDirectory,'Адреса магазинов «ДА!»','text')+'<small>Проверено '+esc(dateLocal(da.verifiedAt))+'</small></div></article>'
+}
 function savings() {
   const tabs=savingsSwitch('savingsSection',{stores:'Магазины',food:'Рестораны'},savingsSection,'Раздел экономии')
   if (savingsSection==='food') return '<div class="savings-menu">'+tabs+restaurants()+'</div>'
@@ -525,12 +568,12 @@ function savings() {
     const stale=itemStatus==='ok'?'':'<small class="saving-uncertain">Сохранённые правила. Повторная проверка не удалась.</small>'
     if (f.kind==='vv-first') return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>ВкусВилл · доставка</small></div>'+
       '<h3>'+savingRubles(f.discount)+' скидки на первую доставку</h3>'+
-      '<p>При заказе от <b>'+savingRubles(f.basket)+'</b> · код <code>'+esc(f.code)+'</code></p>'+
+      '<p>При заказе от <b>'+savingRubles(f.basket)+'</b></p>'+savingCoupon(f.code,url)+
       '<small>Срок не указан. Проверьте применение при оформлении.</small>'+stale+
       '<div class="saving-foot">'+link(url,'Промокоды ВкусВилла','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
     if (f.kind==='metro-first') return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>METRO · доставка</small></div>'+
       '<h3>−'+f.percent+'% на первую доставку</h3>'+
-      '<p>До <b>'+savingRubles(f.cap)+'</b> скидки · код <code>'+esc(f.code)+'</code></p>'+
+      '<p>До <b>'+savingRubles(f.cap)+'</b> скидки</p>'+savingCoupon(f.code,url)+
       '<small>Минимум зависит от адреса. Срок не указан.</small>'+stale+
       '<details><summary>Условия</summary><p>Для новых клиентов на сайте или в приложении METRO. Самовывоз и касса не участвуют. Есть исключения по товарам; с другими скидками код не суммируется.</p></details>'+
       '<div class="saving-foot">'+link(url,'Правила METRO','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
@@ -542,7 +585,7 @@ function savings() {
       '<div class="saving-foot">'+link(url,'Официальные условия','soft')+'<small>Правила сверены '+savingDay.format(new Date(verifiedAt))+'</small></div></article>'
     return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>Fix Price · онлайн</small></div>'+
     '<h3>'+savingRubles(f.discount)+' скидки</h3>'+
-    '<p>При заказе от <b>'+savingRubles(f.basket)+'</b> · код <code>'+esc(f.code)+'</code></p>'+
+    '<p>При заказе от <b>'+savingRubles(f.basket)+'</b></p>'+savingCoupon(f.code,url)+
     dates+stale+
     '<details><summary>Как применить и ограничения</summary>'+
     '<p>Введите код при оформлении на сайте или в приложении. Доступны доставка, пункт выдачи и самовывоз. На кассе код не работает.</p>'+
@@ -552,12 +595,13 @@ function savings() {
   }).join('')
   return '<div class="savings-menu">'+tabs+'<p class="muted">Скидки и промокоды. Розыгрыши отдельно, в «Акциях».</p>'+
     (banner?'<div class="info" role="status">'+esc(banner)+'</div>':'')+
-    (rows || '<div class="saving-empty"><strong>Подтверждённых предложений пока нет</strong><p class="muted">Не показываем просроченные предложения и те, чьи условия не удалось проверить.</p></div>')+
+    (daSavings(snapshot)+rows || '<div class="saving-empty"><strong>Подтверждённых предложений пока нет</strong><p class="muted">Не показываем просроченные предложения и те, чьи условия не удалось проверить.</p></div>')+
     '<div class="saving-official"><small>Официальные каталоги магазинов</small>'+
     link(savingsDirectory,'Правила и скидки Fix Price','text')+
     link('https://magnit.ru/promo-catalog','Каталог акций Магнита','text')+
     link(vvSavingsDirectory,'Все промокоды ВкусВилла','text')+
-    link(metroSavingsDirectory,'Промокоды METRO','text')+'</div></div>'
+    link(metroSavingsDirectory,'Промокоды METRO','text')+
+    link(daSavingsDirectory,'Еженедельный каталог «ДА!»','text')+'</div></div>'
 }
 let savingsMarkup=''
 function openSavings() {
@@ -1247,6 +1291,8 @@ async function action(act, id, el) {
       return openSavings()
     case 'savings':
       return openSavings()
+    case 'copyCoupon':
+      return copySavingCoupon(el)
     case 'shopping':
       shopVisit = {store:'',query:''}
       // fall through: keep the current store and query when returning from a product

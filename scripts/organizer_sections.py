@@ -12,6 +12,28 @@ FIELDS = {"shopContent__date":"date", "shopContent__title":"title", "shopItem__t
           "shopBottomText":"terms"}
 
 
+APP_ONLY = frozenset({"Бристоль", "Дикси"})
+
+
+def partner_app_route(store):
+    return f"Активируйте участие в приложении «{store}» и купите акционный напиток."
+
+
+def verified_cached_app(row):
+    # Reclassify only the exact old organizer snapshot. This is not a network
+    # confirmation, and does not change its checked date, dates or identity.
+    store = row.get("store")
+    site = row.get("site", "")
+    return (
+        store in APP_ONLY and row.get("kind") == "Покупка или заказ" and
+        row.get("brand") == "Добрый" and row.get("source") == site and
+        bool(re.fullmatch(r"https://dobrycola-promo[.]ru/#:~:text=[^<>#?\s]+", site)) and
+        bool(re.fullmatch(r"auto-[a-f0-9]{20}", row.get("id", ""))) and
+        row.get("summary") == partner_app_route(store) and
+        row.get("point") == f"Источник: раздел «{store}» на карте партнёров «Доброго». Полные правила смотрите в приложении сети."
+    )
+
+
 class Sections(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -46,7 +68,7 @@ class Sections(HTMLParser):
 
 
 def read_sections(raw, day):
-    from discover import dates, purchase_dates
+    from discover import dates, purchase_dates, receipt_action
     parser = Sections()
     parser.feed(raw)
     if not parser.rows:
@@ -75,7 +97,19 @@ def read_sections(raw, day):
             continue
         if not re.search(r"участву\w*\s+в\s+(?:еженедельн\w*\s+)?розыгрыш", steps, re.I):
             continue
-        if not re.search(r"(?:активир\w*|подтверд\w*|нажима\w*)[^.;!?]{0,80}приложени", steps, re.I):
+        # App-only classification requires the activation and the named
+        # retailer in the same step, not a generic app banner or a footer.
+        purchase_step = next((i for i, step in enumerate(b["steps"])
+                              if re.search(r'покупа(?:йте|й)\s+напитки\s+[«"]?добрый', step, re.I)), -1)
+        if purchase_step < 1 or not any(re.search(
+            r'(?:активир\w*|подтверд\w*|нажима\w*)[^.;!?]{0,80}приложени\w*\s+[«"]?(?:Клуб\s+друзей\s+)?' + STORES[store],
+            step, re.I
+        ) for step in b["steps"][:purchase_step]):
+            continue
+        if receipt_action(steps) or re.search(
+            r"(?:введ\w*|зарегистрир\w*|отсканир\w*|сканиру\w*)[^.;!?]{0,65}(?:штрих[ -]?код|код (?:с|на) упаковк|промокод|qr[ -]?код\s+(?:кассового\s+)?чека)",
+            steps, re.I
+        ):
             continue
         if re.search(r"\b(?:ТРЦ|ТЦ|казино|букмекер\w*|лотерейны\w*\s+билет\w*|ставк[аиу])\b", steps + " " + terms, re.I):
             continue
@@ -97,9 +131,9 @@ def read_sections(raw, day):
             "title":title[:1].upper() + title[1:], "store":store, "brand":"Добрый",
             "site":doc, "source":doc, "checked":str(day), "zone":"Europe/Moscow",
             "buyStart":str(period[0]), "start":str(period[0]), "buyEnd":str(period[1]), "end":str(period[1]),
-            "kind":"Карта лояльности" if loyalty else "Покупка или заказ",
+            "kind":"Карта лояльности" if loyalty else "Приложение",
             "product":"Акционные напитки «Добрый»",
-            "summary":f"Активируйте участие в приложении «{store}» и купите акционный напиток." +
+            "summary":partner_app_route(store) +
                       (" При покупке используйте карту «Х5 Клуба»." if loyalty else ""),
             "point":f"Источник: раздел «{store}» на карте партнёров «Доброго». Полные правила смотрите в приложении сети.",
             "stages":[],

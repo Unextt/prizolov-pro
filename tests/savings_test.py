@@ -7,6 +7,7 @@ import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from monitor import TextOnly
 from urllib.error import HTTPError
+from da_savings import SHOPS as DA_SHOPS, CATALOG as DA_CATALOG, collect_da, parse_catalogue
 from savings import INDEX,MAGNIT_INDEX,PILOT,VV_PROMOS,METRO_PROMOS,collect,parse_coupon,parse_magnit,parse_vv,parse_metro
 
 MOMENT=datetime(2026,12,19,16,35,tzinfo=timezone.utc)
@@ -113,8 +114,8 @@ class Savings(unittest.TestCase):
             checked.append(url)
             return offers.get(url,"unrelated").encode(),"text/html","utf-8"
         denied=collect({},lambda url:(not url.startswith("https://fix-price.com/"),2),download,TextOnly,MOMENT)
-        self.assertEqual(denied["sources"],{"fix":"blocked","magnit":"ok","vv":"review","metro":"review"})
-        self.assertEqual(checked,[MAGNIT_INDEX,VV_PROMOS,METRO_PROMOS,TOYS])
+        self.assertEqual(denied["sources"],{"fix":"blocked","magnit":"ok","vv":"review","metro":"review","da":"review"})
+        self.assertEqual(checked,[MAGNIT_INDEX,VV_PROMOS,METRO_PROMOS,TOYS,DA_SHOPS])
         self.assertEqual([x.get("facts",{}).get("kind") for x in denied["entries"]], [None,None,None,None,"discount"])
         permitted=collect(denied,lambda u:(True,2),download,TextOnly,MOMENT)
         self.assertEqual([x["facts"]["kind"] for x in permitted["entries"] if x["status"]=="ok"],["coupon","discount"])
@@ -131,6 +132,83 @@ class Savings(unittest.TestCase):
     @unittest.skipUnless(os.getenv("OFFICIAL_MAGNIT_TEXT"),"optional official indexed text")
     def test_official_magnit(self):
         self.assertEqual(parse_magnit(Path(os.environ["OFFICIAL_MAGNIT_TEXT"]).read_text(),TOYS)["percent"],30)
+
+
+
+def da_html(cards, period='с 17 декабря 2026 г. по 30 декабря 2026 г.'):
+    return '<a class="catalog-sections__item" href="/actions/"><h3 class="catalog-sections__item-title">Еженедельные акции</h3>' \
+           '<div class="catalog-sections__item-date">Предложение<br>'+period+'</div></a>' \
+           '<ul class="catalog__list">'+''.join(cards)+'</ul>'
+
+
+def da_item(i, name, desc, was=(49,'90'), offer=(44,'90*'), badge='-10 %'):
+    return f'<article class="promotions-card" id="bx_328_{i}_00112233445566778899001122334455">' \
+           f'<h3 class="promotions-card__name">{name}</h3><p class="promotions-card__description">{desc}</p>' \
+           f'<div class="discount-price__badge">{badge}</div>' \
+           f'<div class="discount-price__old-price"><del class="discount-price__old-price-value">{was[0]}</del><sup>{was[1]}</sup></div>' \
+           f'<div class="discount-price__new-price"><span class="discount-price__new-price-value">{offer[0]}</span><sup>{offer[1]}</sup></div></article>'
+
+
+DA_BRANCHES = '<article class="shop-card"><h3 class="shop-card__city">Котельники</h3><p class="shop-card__address">Полевой проезд, стр. 1</p></article>'
+DA_BREAD = da_item(123, 'Хлеб Фермерский', '200 г. * С 17 по 23 декабря')
+DA_HERRING = da_item(124, 'Филе сельди Русское море', '400 г', was=(229,'90'),offer=(199,'90'),badge='-13%')
+
+
+class DaSavings(unittest.TestCase):
+    def test_exact_pack_price_msk_dates(self):
+        state, rows = parse_catalogue(da_html([DA_BREAD, DA_HERRING]),MOMENT)
+        self.assertEqual(state,'ok')
+        self.assertEqual(rows[0],dict(id='123', name='Хлеб Фермерский',pack='200 г',priceKop=4490,wasKop=4990,
+                                    startAt='2026-12-16T21:00:00Z',endAt='2026-12-23T20:59:59Z'))
+        self.assertEqual(rows[1]['endAt'],'2026-12-30T20:59:59Z')
+        self.assertEqual([x['id'] for x in parse_catalogue(da_html([DA_BREAD, DA_HERRING]),datetime(2026,12,23,21,tzinfo=timezone.utc))[1]], ['124'])
+        self.assertEqual(parse_catalogue(da_html([DA_BREAD, DA_HERRING]),datetime(2026,12,30,21,tzinfo=timezone.utc)),('closed',[]))
+
+    def test_unknown_footnotes_restricted_multibuy_and_conflicts_are_omitted(self):
+        html=da_html([
+            DA_BREAD,
+            DA_BREAD.replace('_123_','_125_').replace('>44<','>43<'),
+            da_item(126,'Вино игристое','750 мл',offer=(44,'90')),
+            da_item(127,'Сыр бри','300 г при покупке двух упаковок',offer=(44,'90')),
+            da_item(128,'Сыр в вине','300 г',offer=(44,'90')),
+            da_item(129,'Хлеб ржаной','* С 17 по 31 декабря'),
+            da_item(130,'Хлеб тостовый','450 г. * Цена за 1 шт. при покупке двух'),
+            da_item(131,'Яблоки красные','700 г',offer=(44,'90'),badge='Цена'),
+            DA_HERRING,
+        ])
+        self.assertEqual([x['id'] for x in parse_catalogue(html,MOMENT)[1]],['124'])
+        self.assertEqual(parse_catalogue(da_html([DA_BREAD], 'с 17 по 30 декабря'),MOMENT),('review',[]))
+
+    def test_cross_year_star_uses_only_years_inside_catalogue(self):
+        state,rows=parse_catalogue(da_html([da_item(123,'Хлеб ржаной','200 г. * С 30 декабря по 2 января')],
+            'с 30 декабря 2026 г. по 12 января 2027 г.'),MOMENT)
+        self.assertEqual((state,rows[0]['startAt'],rows[0]['endAt']),('ok','2026-12-29T21:00:00Z','2027-01-02T20:59:59Z'))
+
+    def test_location_gate_robot_denial_and_transient_fallback(self):
+        moment2=datetime(2026,12,19,21,tzinfo=timezone.utc)
+        checked=[]
+        def read(u):
+            checked.append(u)
+            return ('ok', DA_BRANCHES if u==DA_SHOPS else da_html([DA_BREAD,DA_HERRING]))
+        fresh=collect_da({},read,MOMENT)
+        self.assertEqual(checked,[DA_SHOPS,DA_CATALOG])
+        self.assertEqual(fresh['shops'],['Полевой проезд, стр. 1'])
+        self.assertEqual(collect_da({}, lambda u: ('ok',DA_BRANCHES.replace('Котельники','Люберцы')),MOMENT)['status'],'review')
+        kept=collect_da(fresh,lambda u: ('blocked',''),moment2)
+        self.assertEqual((kept['offers'],kept['verifiedAt']),(fresh['offers'],fresh['verifiedAt']))
+        self.assertNotIn('offers',collect_da(fresh,lambda u: ('unavailable',''),datetime(2026,12,20,17,tzinfo=timezone.utc)))
+        self.assertNotIn('offers',collect_da(fresh,lambda u: ('closed',''),moment2))
+
+    @unittest.skipUnless(os.getenv('DA_ACTIONS_HTML') and os.getenv('DA_SHOPS_HTML'), 'optional official 200 HTML pair')
+    def test_both_real_public_da_bodies(self):
+        shop,catalog=(Path(os.environ[k]).read_text() for k in ('DA_SHOPS_HTML','DA_ACTIONS_HTML'))
+        result=collect_da({},lambda u: ('ok',shop if u==DA_SHOPS else catalog),MOMENT)
+        self.assertEqual(result['status'],'ok')
+        self.assertEqual(result['region'],'Котельники')
+        self.assertTrue(any('Полевой' in s for s in result['shops']))
+        rows={x['id']:x for x in result['offers']}
+        self.assertEqual((rows['6905']['priceKop'],rows['6905']['endAt']),(4490,'2026-12-23T20:59:59Z'))
+        self.assertEqual((rows['6811']['priceKop'],rows['6811']['endAt']),(19990,'2026-12-30T20:59:59Z'))
 
 if __name__=="__main__":
     unittest.main()

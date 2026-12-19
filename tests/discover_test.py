@@ -250,7 +250,14 @@ class Discovery(unittest.TestCase):
         base = section()
         self.assertEqual(len(read_sections(base,day)[2]),1)
         self.assertEqual(read_sections(base,day)[2][0]["buyEnd"],"2026-12-31")
-        self.assertNotEqual(read_sections(base,day)[2][0]["kind"],"Чек")
+        row=read_sections(base,day)[2][0]
+        self.assertEqual(row["kind"],"Приложение")
+        self.assertNotIn("registration",row)
+        self.assertNotIn("regEnd",row)
+        self.assertFalse(read_sections(base.replace("в приложении Бристоль","в приложении банка Бристоль"),day)[2])
+        for mixed in ("Загрузите кассовый чек", "Сканируйте QR-код чека", "Введите код с упаковки"):
+            extra=f'<p class="shopItem__text">{mixed}</p>'
+            self.assertFalse(read_sections(base.replace('<p class="shopBottomText">',extra+'<p class="shopBottomText">'),day)[2])
         self.assertFalse(read_sections(base,dt.date(2027,1,1))[2])
         for raw in [section(prize="Скидка 20%"), section(terms=footer.replace("31.12.2026","01.01.2027")),
                     section(terms=footer.replace("Бристоль","Дикси")), section(terms=footer+" Только в Перми."),
@@ -268,7 +275,7 @@ class Discovery(unittest.TestCase):
             return f"""<div class="popupBlock" data-flag="shop_popup{i}"><h1 class="shopContent__title">Тест {name}</h1>
             <p class="shopContent__date">{start} — {end}</p>
             <p class="shopItem__text">Активируйте предложение в приложении {name}</p>
-            <p class="shopItem__text">Покупайте напитки Добрый с картой Х5 Клуб</p>
+            <p class="shopItem__text">Покупайте напитки Добрый{" с картой Х5 Клуб" if name=="Перекрёсток" else ""}</p>
             <p class="shopItem__text">Участвуйте в еженедельных розыгрышах</p>
             <p class="shopBottomText">Период совершения покупок с {start} по {end}. Подробности в приложении {name}.</p></div>"""
         src = ["dobry-partners"]
@@ -281,11 +288,21 @@ class Discovery(unittest.TestCase):
         self.assertEqual(again["sources"][src[0]]["reconfirmed"],2)
         self.assertEqual({r["id"] for r in first["items"]},{r["id"] for r in again["items"]})
         self.assertEqual(len(first["items"]),2)
+        self.assertEqual({r["kind"] for r in first["items"]},{"Приложение"})
+        with patch("discover.fetch_html", return_value=block(3,"Перекрёсток")):
+            loyalty=discover(catalog,{},src)["items"][0]
+        self.assertEqual(loyalty["kind"],"Карта лояльности")
+        self.assertIn("Х5 Клуба",loyalty["summary"])
+        self.assertNotIn("registration",loyalty)
+
         for row in first["items"]:
             row["checked"]=str(day-dt.timedelta(days=2))
+            row["kind"]="Покупка или заказ"  # Already-verified r12 snapshot before automatic reclassification.
         with patch("discover.fetch_html",side_effect=TimeoutError()):
             cached=discover(catalog,{"discovery":first},src)
         self.assertEqual(cached["cached"],2)
+        self.assertEqual({r["kind"] for r in cached["items"]},{"Приложение"})
+        self.assertEqual({r["id"] for r in cached["items"]},{r["id"] for r in first["items"]})
         self.assertEqual(cached["sources"][src[0]]["status"],"unavailable")
         self.assertTrue(all(r["checked"]==str(day-dt.timedelta(days=2)) for r in cached["items"]))
         with patch("discover.fetch_html",return_value=block(1,"Бристоль")):

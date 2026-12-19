@@ -837,7 +837,13 @@ dialog:has(.shopping-menu) .modalHead .round:focus-visible { outline:2px solid #
 .saving-card,.saving-empty { border:1px solid var(--border); border-radius:16px; padding:12px; overflow-wrap:anywhere; }
 .saving-card h3 { margin:8px 0 0; font-size:22px; }
 .saving-card p { margin:7px 0; }
-.saving-card code { font-size:14px; color:var(--accent); white-space:nowrap; }
+.saving-card code { font-size:14px; color:var(--accent); white-space:normal; overflow-wrap:anywhere; user-select:all; -webkit-user-select:all; }
+.saving-coupon { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:4px 0 7px; }
+.saving-coupon > span { min-width:0; }
+.saving-coupon > button { min-height:44px; margin-left:auto; }
+.saving-code-fallback { flex-basis:100%; min-width:0; margin:3px 0; font-size:13px; }
+.saving-code-fallback[hidden] { display:none; }
+.saving-code-fallback input { min-width:0; font-size:16px; }
 .saving-card details { margin:6px 0; }
 .saving-card summary { min-height:44px; padding-block:9px; }
 .saving-card details p,.saving-card small { font-size:13px; }

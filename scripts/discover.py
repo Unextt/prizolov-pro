@@ -746,7 +746,7 @@ def eligible_offer(row):
     # Do not publish a draw inferred from a title/date alone. A dated purchase clause
     # remains eligible for cached cards from before explicit mechanic labels existed.
     return bool(row.get("buyEnd") or row.get("kind") in {
-        "Чек", "Чек на кассе", "Карта лояльности", "Покупка или заказ",
+        "Чек", "Чек на кассе", "Карта лояльности", "Покупка или заказ", "Приложение",
     })
 
 
@@ -912,6 +912,7 @@ def discover(catalog, previous, source_ids=None):
     }
     from shopping import X5_MILKA_PAGE, X5_MILKA_RULES, x5_milka_card
     milka_path = official_path(X5_MILKA_PAGE)
+    from organizer_sections import verified_cached_app
     old = previous.get("discovery", {})
     prior = {
         official_path(x["site"]): dict(x)
@@ -919,6 +920,8 @@ def discover(catalog, previous, source_ids=None):
         if eligible_offer(x) and still_active(x, str(day)) and official_path(x["site"]) not in known
     }
     for path, row in prior.items():
+        if verified_cached_app(row):
+            row["kind"] = "Приложение"
         if path==milka_path:
             # This stable official rule URL was verified independently. Fix an
             # old generic document link even if the current fetch fails; don't

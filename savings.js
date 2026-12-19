@@ -2,6 +2,8 @@
 export const savingsDirectory = 'https://fix-price.com/rules'
 export const vvSavingsDirectory = 'https://vkusvill.ru/promocodes/'
 export const metroSavingsDirectory = 'https://online.metro-cc.ru/promo/promocode/'
+export const daSavingsDirectory = 'https://market-da.ru/actions/'
+export const daShopDirectory = 'https://market-da.ru/shops/'
 const linkPattern = /^https:\/\/fix-price\.com\/doc\/pravila-provedeniya-akcii-promokod-edadil-na-([1-9]\d{1,3})-rublei-s-(\d{8})-po-(\d{8})$/
 const magnitPattern=/^https:\/\/magnit\.ru\/promo-product\/([1-9]\d{4,10})-detskie-igrushki\?shopCode=[1-9]\d{3,10}$/
 const instant = s => typeof s==='string' && /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().replace('.000Z','Z')===s
@@ -24,6 +26,34 @@ const validVv = f => f && f.kind==='vv-first' && /^[А-Яа-яЁёA-Za-z0-9-]{3,
 const validMetro = f => f && f.kind==='metro-first' && f.code==='HAPPY' &&
   Number.isInteger(f.percent) && f.percent>0 && f.percent<100 &&
   Number.isInteger(f.cap) && f.cap>0 && f.cap<=50000 && !f.startAt && !f.endAt
+
+const daStatuses=[...sourceStatuses,'closed']
+const daPrice=k=>Number.isSafeInteger(k) && k>0 && k<=5000000
+const daText=(s,max)=>typeof s==='string' && s.length>0 && s.length<=max && !/[<>\p{C}]/u.test(s)
+const daRestricted=/алкогол|безалкогол|(?<![А-Яа-яЁё])пив[оае](?![А-Яа-яЁё])|(?<![А-Яа-яЁё])(?:вино|вина|вине|ром|виски)(?![А-Яа-яЁё])|винный|сидр|водк|лик[её]р|коньяк|шампанск|табак|вейп|сигарет|кальян|розыгрыш|промокод|энергетическ|18\s*\+/iu
+function normaliseDa(r) {
+  if (!r || r.region!=='Котельники' || !daStatuses.includes(r.status) || !instant(r.checkedAt)) return null
+  const base={region:r.region,status:r.status,checkedAt:r.checkedAt}
+  if (!['ok','blocked','unavailable'].includes(r.status) || !instant(r.verifiedAt) || r.verifiedAt>r.checkedAt ||
+      !Array.isArray(r.shops) || !r.shops.length || r.shops.length>10 || !r.shops.every(s=>daText(s,140)) ||
+      !Array.isArray(r.offers) || r.offers.length>16) return r.status==='ok'?null:base
+  const itemKey=o=>o.name.toLocaleLowerCase('ru')+'\x1f'+o.pack.toLocaleLowerCase('ru')
+  const rows=r.offers.filter(o=>o && typeof o.id==='string' && /^\d{1,9}$/.test(o.id) && daText(o.name,130) &&
+    daText(o.pack,165) && !daRestricted.test(o.name+' '+o.pack) && daPrice(o.priceKop) &&
+    (o.wasKop===undefined || daPrice(o.wasKop) && o.wasKop>o.priceKop) && instant(o.startAt) && instant(o.endAt) &&
+    o.startAt.endsWith('T21:00:00Z') && o.endAt.endsWith('T20:59:59Z') && o.startAt<o.endAt &&
+    Date.parse(o.endAt)-Date.parse(o.startAt)<=32*86400000)
+  const offers=rows.filter(o=>rows.filter(p=>p.id===o.id || itemKey(p)===itemKey(o)).length===1)
+  if (!offers.length) return r.status==='ok'?null:base
+  return {...base,verifiedAt:r.verifiedAt,shops:[...new Set(r.shops)],offers}
+}
+export function activeDa(r,now=new Date()) {
+  const t=+now, v=Date.parse(r?.verifiedAt)
+  if (!r?.offers || !Number.isFinite(t) || !Number.isFinite(v) || t<v || t-v>86400000 ||
+      !['ok','blocked','unavailable'].includes(r.status)) return []
+  return r.offers.filter(o=>t>=Date.parse(o.startAt) && t<=Date.parse(o.endAt))
+    .sort((a,b)=>a.endAt.localeCompare(b.endAt))
+}
 const storeRules = new Map([[vvSavingsDirectory,validVv],[metroSavingsDirectory,validMetro]])
 export function normaliseSavings(raw) {
   if (!raw || !sourceStatuses.includes(raw.status) || !instant(raw.checkedAt) || !Array.isArray(raw.entries) || raw.entries.length>30) return null
@@ -36,9 +66,9 @@ export function normaliseSavings(raw) {
     entries.push({url,status:r.status,checkedAt:r.checkedAt,...(facts?{facts,verifiedAt:r.verifiedAt}:{})})
     seen.add(url)
   }
-  const sources=Object.fromEntries(['fix','magnit','vv','metro'].filter(k=>[...sourceStatuses,'closed'].includes(raw.sources?.[k]))
+  const sources=Object.fromEntries(['fix','magnit','vv','metro','da'].filter(k=>[...sourceStatuses,'closed'].includes(raw.sources?.[k]))
     .map(k=>[k,raw.sources[k]]))
-  return {status:raw.status,checkedAt:raw.checkedAt,sources,entries,restaurants:normaliseRestaurants(raw.restaurants)}
+  return {status:raw.status,checkedAt:raw.checkedAt,sources,entries,da:normaliseDa(raw.da),restaurants:normaliseRestaurants(raw.restaurants)}
 }
 const restaurantRules = new Map([
   ['https://kotelniki.setsushi.ru/promos/16','first-gift'],

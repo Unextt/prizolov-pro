@@ -88,3 +88,24 @@ assert.equal(activeRestaurants(expanded,'all',new Date('2026-12-20T16:35:01Z')).
 assert.deepEqual(restaurantSchedule(pizza,new Date('2026-12-19T12:00:00Z')),{open:false,next:'вс'})
 assert.deepEqual(restaurantSchedule(pizza,new Date('2026-12-20T12:00:00Z')),{open:true})
 console.log('OK: new sources, rotating weekly availability and 24-hour expiry, no invented modes or minimum')
+
+const {activeDa}=await import('../savings.js')
+const daBread={id:'123',name:'Хлеб Фермерский',pack:'200 г',priceKop:4490,wasKop:4990,
+  startAt:'2026-12-16T21:00:00Z',endAt:'2026-12-23T20:59:59Z'}
+const daHerring={id:'124',name:'Филе сельди',pack:'400 г',priceKop:19990,wasKop:22990,
+  startAt:'2026-12-16T21:00:00Z',endAt:'2026-12-30T20:59:59Z'}
+const daRaw={region:'Котельники',status:'ok',checkedAt,verifiedAt:checkedAt,shops:['Полевой проезд, стр. 1'],offers:[daBread,daHerring]}
+const normDa=r=>normaliseSavings({status:'ok',checkedAt,entries:[],da:r}).da
+assert.deepEqual(activeDa(normDa(daRaw),active).map(o=>o.id),['123','124'])
+assert.equal(activeDa(normDa({...daRaw,status:'blocked'}),active).length,2)
+assert.equal(activeDa(normDa({...daRaw,status:'review'}),active).length,0)
+assert.equal(activeDa(normDa({...daRaw,region:'Люберцы'}),active).length,0)
+assert.equal(activeDa(normDa({...daRaw,shops:[]}),active).length,0)
+assert.equal(activeDa(normDa({...daRaw,offers:[{...daBread,pack:'персональный промокод'}]}),active).length,0)
+assert.equal(activeDa(normDa({...daRaw,offers:[{...daBread,name:'Пиво 0,5 л'}]}),active).length,0)
+assert.equal(activeDa(normDa({...daRaw,offers:[{...daBread,endAt:'2026-12-19T13:00:00Z'}]}),active).length,0)
+const cutoff=new Date('2026-12-23T21:00:00Z'), last='2026-12-23T17:00:00Z'
+assert.deepEqual(activeDa(normDa({...daRaw,verifiedAt:last,checkedAt:last}),cutoff).map(o=>o.id),['124'])
+assert.equal(activeDa(normDa(daRaw),new Date('2026-12-20T16:35:01Z')).length,0)
+assert.deepEqual(activeDa(normDa({...daRaw,offers:[daBread,{...daBread,priceKop:4290},daHerring]}),active).map(o=>o.id),['124'])
+console.log('OK: official Да catalogue, Kotelniki branches, date-specific expiry, restricted products, 24-hour caution')

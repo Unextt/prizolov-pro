@@ -85,6 +85,17 @@ export const signature = (a) =>
 // edits. Use current verified shopping terms in this derived view only when the
 // saved terms still match the original fingerprint; never write into the record.
 export function shoppingSnapshot(a, live) {
+  // Before the next sync, the existing organizer evidence already proves these
+  // legacy Bristol and Dixy cards need their app. Project it only into shopping,
+  // keep user edits and the original saved kind in storage and exports.
+  const legacyApp = a.kind==='Покупка или заказ' && (!a.status || a.revision===signature(a)) &&
+    ['Бристоль','Дикси'].includes(a.store) && a.brand==='Добрый' &&
+    /^auto-[a-f0-9]{20}$/.test(a.id) && a.source===a.site &&
+    /^https:\/\/dobrycola-promo[.]ru\/#:~:text=[^<>#?\s]+$/.test(a.site) &&
+    a.summary===`Активируйте участие в приложении «${a.store}» и купите акционный напиток.` &&
+    a.point===`Источник: раздел «${a.store}» на карте партнёров «Доброго». Полные правила смотрите в приложении сети.`
+  if (legacyApp && (!live || (live.id===a.id && live.store===a.store && live.source===a.source &&
+    ['Приложение',a.kind].includes(live.kind)))) a = {...a,kind:'Приложение'}
   if (!a.status || !a.revision || !live || live.id!==a.id || a.revision===signature(live)) return a
   if (a.revision!==signature(a) || ['store','kind','brand','source','region'].some(k=>a[k]!==live[k]))
     return {...a,shopNotice:'Показаны ваши условия. Обновление каталога можно сверить в карточке.'}

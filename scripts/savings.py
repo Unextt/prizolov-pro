@@ -5,6 +5,7 @@ import http.client
 import re
 from urllib.error import HTTPError
 from urllib.parse import urljoin
+from da_savings import collect_da
 
 INDEX = "https://fix-price.com/rules"
 DOC = (
@@ -250,6 +251,7 @@ def collect(previous, permission, download, text_class, now=None):
         if state in ("unavailable","blocked") and previous_row.get("facts") and previous_row.get("verifiedAt"):
             row.update(facts=previous_row["facts"],verifiedAt=previous_row["verifiedAt"])
         entries.append(row)
-    sources={"fix":status,"magnit":magnit_status,**standalone_status}
+    da=collect_da(previous.get("da"),read,now)
+    sources={"fix":status,"magnit":magnit_status,**standalone_status,"da":da["status"]}
     overall="ok" if "ok" in sources.values() else "blocked" if all(x=="blocked" for x in sources.values()) else "unavailable"
-    return {"status":overall,"checkedAt":when,"sources":sources,"entries":entries}
+    return {"status":overall,"checkedAt":when,"sources":sources,"entries":entries,"da":da}

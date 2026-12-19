@@ -140,6 +140,26 @@ assert.equal(shoppingSnapshot(edited,latest).product,edited.product)
 assert.match(shoppingSnapshot(edited,latest).shopNotice,/ваши условия/)
 assert.equal(shoppingSnapshot({...saved,store:'Мой магазин'},latest).store,'Мой магазин')
 assert.equal(shoppingSnapshot(saved,{...latest,buyEnd:'2026-12-01'}).buyEnd,'2026-12-01')
+
+const oldPartnerSite='https://dobrycola-promo.ru/#:~:text=test'
+const oldPartner = record({
+  id:'auto-abc0123456789def0123',title:'Тест приложения',brand:'Добрый',store:'Бристоль',
+  product:'Акционные напитки Добрый',kind:'Покупка или заказ',site:oldPartnerSite,source:oldPartnerSite,
+  summary:'Активируйте участие в приложении «Бристоль» и купите акционный напиток.',
+  point:'Источник: раздел «Бристоль» на карте партнёров «Доброго». Полные правила смотрите в приложении сети.',
+  start:'2026-12-13',buyEnd:'2026-12-31',end:'2026-12-31',zone:'Europe/Moscow'
+})
+oldPartner.revision=signature(oldPartner)
+const oldPartnerBefore=JSON.stringify(oldPartner)
+const appPartner=shoppingSnapshot(oldPartner)
+assert.equal(appPartner.kind,'Приложение')
+assert.equal(shoppingPlan([appPartner],clock).groups[0].store,'Бристоль')
+assert.equal(JSON.stringify(oldPartner),oldPartnerBefore)
+assert.equal(shoppingSnapshot({...oldPartner,summary:'Личные условия'}).kind,'Покупка или заказ')
+assert.equal(shoppingSnapshot({...oldPartner,source:'https://example.org/fixture'}).kind,'Покупка или заказ')
+assert.equal(shoppingSnapshot(oldPartner,{...oldPartner,kind:'Код с упаковки'}).kind,'Покупка или заказ')
+assert.equal(shoppingSnapshot(oldPartner,{...oldPartner,kind:'Приложение',buyEnd:'2026-12-29'}).buyEnd,'2026-12-29')
+
 console.log('OK: latest shelf facts on unchanged personal snapshots, custom terms and local records preserved')
 
 const {shelfFacts}=await import('../storage.js')
