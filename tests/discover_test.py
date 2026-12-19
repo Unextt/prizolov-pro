@@ -236,5 +236,61 @@ class Discovery(unittest.TestCase):
         self.assertEqual(list(structured(b'<feed><entry><link href="/a"/><title>A</title></entry></feed>',"atom",{})),[("/a","A")])
         self.assertEqual(list(structured(b'{"itemListElement":[{"item":{"url":"/a","name":"A"}}]}',"json",{})),[("/a","A")])
         self.assertEqual(list(structured(b'{"rows":[{"href":"/b"}]}',"api",{"itemsPath":["rows"],"urlField":"href"})),[("/b","")])
+    def test_partner_section_boundaries_dates_mechanics(self):
+        from organizer_sections import read_sections
+        day = dt.date(2026,12,19)
+        footer = ('Общий срок с 09.11.2026 по 21.02.2027, включая выдачу призов. '
+                  'Период совершения покупок с 09.11.2026 по 31.12.2026. Правила в приложении Бристоль.')
+        def section(store="Бристоль", title="Тестовая серия", prize="Участвуйте в розыгрыше", terms=footer):
+            return f"""<div class="popupBlock" data-flag="shop_popup7"><h1 class="shopContent__title">{title}</h1>
+             <p class="shopContent__date">09.11.2026 – 31.12.2026</p>
+             <p class="shopItem__text">Нажимайте «участвовать» в приложении {store}</p>
+             <p class="shopItem__text">Покупайте напитки Добрый</p>
+             <p class="shopItem__text">{prize}</p><p class="shopBottomText">{terms}</p></div>"""
+        base = section()
+        self.assertEqual(len(read_sections(base,day)[2]),1)
+        self.assertEqual(read_sections(base,day)[2][0]["buyEnd"],"2026-12-31")
+        self.assertNotEqual(read_sections(base,day)[2][0]["kind"],"Чек")
+        self.assertFalse(read_sections(base,dt.date(2027,1,1))[2])
+        for raw in [section(prize="Скидка 20%"), section(terms=footer.replace("31.12.2026","01.01.2027")),
+                    section(terms=footer.replace("Бристоль","Дикси")), section(terms=footer+" Только в Перми."),
+                    section(terms=footer+" Требуется лотерейный билет."), section()+section(),
+                    section(terms="Срок вручения 09.11.2026 – 31.12.2026. Бристоль."),
+                    section(terms="")+section(store="Дикси",terms=footer,title="Соседняя секция")]:
+            self.assertFalse(read_sections(raw,day)[2])
+
+    def test_partner_roundtrip_new_known_cached_and_expiry(self):
+        from discover import discover
+        from organizer_sections import URL
+        day = dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
+        start,end=[d.strftime("%d.%m.%Y") for d in (day,day+dt.timedelta(days=5))]
+        def block(i,name):
+            return f"""<div class="popupBlock" data-flag="shop_popup{i}"><h1 class="shopContent__title">Тест {name}</h1>
+            <p class="shopContent__date">{start} — {end}</p>
+            <p class="shopItem__text">Активируйте предложение в приложении {name}</p>
+            <p class="shopItem__text">Покупайте напитки Добрый с картой Х5 Клуб</p>
+            <p class="shopItem__text">Участвуйте в еженедельных розыгрышах</p>
+            <p class="shopBottomText">Период совершения покупок с {start} по {end}. Подробности в приложении {name}.</p></div>"""
+        src = ["dobry-partners"]
+        catalog = {"items":[{"id":"base","site":URL,"source":URL,"title":"Общая акция"}]}
+        with patch("discover.fetch_html", return_value=block(1,"Бристоль")+block(2,"Дикси")):
+            first = discover(catalog,{},src)
+            again = discover(catalog,{"discovery":first},src)
+        self.assertEqual(first["sources"][src[0]]["new"],2)
+        self.assertEqual(again["sources"][src[0]].get("new",0),0)
+        self.assertEqual(again["sources"][src[0]]["reconfirmed"],2)
+        self.assertEqual({r["id"] for r in first["items"]},{r["id"] for r in again["items"]})
+        self.assertEqual(len(first["items"]),2)
+        for row in first["items"]:
+            row["checked"]=str(day-dt.timedelta(days=2))
+        with patch("discover.fetch_html",side_effect=TimeoutError()):
+            cached=discover(catalog,{"discovery":first},src)
+        self.assertEqual(cached["cached"],2)
+        self.assertEqual(cached["sources"][src[0]]["status"],"unavailable")
+        self.assertTrue(all(r["checked"]==str(day-dt.timedelta(days=2)) for r in cached["items"]))
+        with patch("discover.fetch_html",return_value=block(1,"Бристоль")):
+            curated=discover({"items":catalog["items"]+first["items"]},{"discovery":again},src)
+        self.assertFalse(curated["items"])
+
 if __name__=="__main__":
     unittest.main()

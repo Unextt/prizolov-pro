@@ -16,8 +16,9 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          for f in app.js core.js storage.js view.js calendar.js sw.js; do node --check "$f"; done
+          for f in app.js core.js storage.js savings.js view.js calendar.js sw.js; do node --check "$f"; done
           node tests/core.mjs
+          node tests/savings.mjs
   mobile:
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -32,3 +33,5 @@ jobs:
           if [ -z "$CHROME" ]; then python -m playwright install chromium; fi
           CHROME="$CHROME" python tests/acceptance.py
           CHROME="$CHROME" ENGINES=chromium python tests/mobile_shopping.py
+          CHROME="$CHROME" python tests/mobile_savings.py
+          CHROME="$CHROME" python tests/mobile_savings_expansion.py

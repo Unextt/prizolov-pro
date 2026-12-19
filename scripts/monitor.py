@@ -288,11 +288,16 @@ def main():
     catalog = json.loads(args.catalog.read_text(encoding="utf-8"))
     previous = json.loads(args.output.read_text(encoding="utf-8")) if args.output.exists() else {}
     from discover import discover
+    from savings import collect
+    from restaurant_savings import collect as collect_restaurants
 
     discovery = discover(catalog, previous)
     discovered = {x["id"]: x for x in discovery.get("tracked", []) + discovery["items"]}
     data = run({**catalog, "items": catalog["items"] + list(discovered.values())}, previous)
     data["discovery"] = discovery
+    old_savings=previous.get("savings") or {}
+    data["savings"] = collect(old_savings, permission, download, TextOnly)
+    data["savings"]["restaurants"] = collect_restaurants(old_savings.get("restaurants"), permission, download, TextOnly)
     args.output.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

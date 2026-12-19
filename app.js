@@ -1,3 +1,4 @@
+import { activeSavings, activeRestaurants, restaurantSchedule, savingsDirectory, vvSavingsDirectory, metroSavingsDirectory } from './savings.js'
 import { matchReceiptPromos, receiptStores } from './receipt-match.js'
 import {
   states,
@@ -62,7 +63,7 @@ let data,
   working = false,
   fetching = false,
   ready = false
-const officialPath = url => { try { const u = new URL(url); return u.hostname.toLowerCase().replace(/^www\./,'') + u.pathname.replace(/\/+$/, '') + '?' + new URLSearchParams([...u.searchParams].filter(([k])=>!/^(utm_|yclid|gclid|fbclid|shopcode|erid|ref$)/i.test(k)).sort()).toString() } catch { return '' } }
+const officialPath = url => { try { const u = new URL(url); return u.hostname.toLowerCase().replace(/^www\./,'') + u.pathname.replace(/\/+$/, '') + '?' + new URLSearchParams([...u.searchParams].filter(([k])=>!/^(utm_|yclid|gclid|fbclid|shopcode|erid|ref$)/i.test(k)).sort()).toString() + (u.hostname === "dobrycola-promo.ru" && u.pathname === "/" && u.hash.startsWith("#:~:text=") ? u.hash : "") } catch { return '' } }
 const milkaX5Page='https://x5club.ru/milka_newyear'
 const milkaX5Rules='https://x5club.ru/api/secure/lk-loyalty/docs/file/milka'
 function correctOldMilkaLink(a) {
@@ -437,6 +438,151 @@ function updateShopResults(el) {
   else return
   dialog.querySelector('.shop-results').innerHTML=shoppingResults(shopPlan)
 }
+const savingDay = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Moscow'})
+const savingRubles = n => n.toLocaleString('ru-RU')+' ₽'
+let savingsSection='stores', restaurantMode='all'
+const restaurantModes={all:'Все',delivery:'Доставка',pickup:'Самовывоз',venue:'В заведении'}
+const savingsSwitch=(action, options, current, label)=>'<div class="saving-switches" role="group" aria-label="'+esc(label)+'">'+
+  Object.entries(options).map(([key,title])=>'<button class="chip" type="button" data-a="'+action+'" data-k="'+key+
+    '" aria-pressed="'+(key===current)+'">'+title+'</button>').join('')+'</div>'
+function restaurants() {
+  const feedSlice=feed.monitor?.savings?.restaurants
+  const offers=activeRestaurants(feedSlice,restaurantMode)
+  const rows=offers.map(({url,f,verifiedAt,status})=>{
+    const merchant={
+      'delivery-gift':'Суши Пати','pati-hours':'Суши Пати','up-birthday':'UP SUSHI',
+      'deluxe-second':'Deluxe Pizza','pirogi-bundle':'Пироги родной Осетии',
+    }[f.type] || 'СУШИСЕТ'
+    const schedule=restaurantSchedule(f)
+    const headline={
+      'first-gift':'Филадельфия в подарок','pickup-gift':'Калифорния в подарок',
+      'delivery-gift':'Пицца «Маргарита» в подарок','happy-hours':'−'+f.percent+'% · счастливые часы',
+      'pati-hours':'−'+f.percent+'% · скидка в будни','up-birthday':'−'+f.percent+'% в день рождения',
+      'deluxe-second':'−'+f.percent+'% на вторую пиццу '+f.size+' см','pirogi-bundle':'Пирог в подарок',
+    }[f.type]
+    const terms={
+      'first-gift':'Только первый заказ в приложении. Один раз на номер телефона. Гарниры не входят; с другими промокодами не суммируется.',
+      'pickup-gift':'Заказ на сайте или в приложении. Соус, имбирь и васаби к подарку не входят; с другими промокодами не суммируется.',
+      'delivery-gift':'Только доставка через приложение после регистрации. Один раз; с другими предложениями не суммируется.',
+      'happy-hours':'Только в приложении: роллы, запечённые роллы и суши. Не действует на предзаказ после окончания этих часов. С другими акциями не суммируется.',
+      'pati-hours':'Заказ на сайте, по телефону или в приложении ресторана. Не действует на сеты, роллы, суши, соусы и напитки, а также при заказе через сторонние сервисы. Не суммируется с акциями и подарками.',
+      'up-birthday':'Сообщите дату рождения администратору и покажите документ. Дату в программе вводят один раз. Скидка не суммируется с другими акциями и промокодами.',
+      'deluxe-second':'Добавьте минимум две пиццы; одна должна быть '+f.size+' см. Скидка только на одну пиццу '+f.size+' см. Без XXL, половинок и совмещения с другими акциями.',
+      'pirogi-bundle':'Не суммируется с другими скидками и акциями. Какой пирог в подарок, уточните при заказе.',
+    }[f.type]
+    const where=f.mode==='unknown'?'Способ получения уточняйте':restaurantModes[f.mode]
+    const minimum=f.type==='deluxe-second'?'От <b>'+f.quantity+' пицц</b>':
+      f.type==='pirogi-bundle'?'При покупке <b>'+f.quantity+' пирогов</b>':f.min?'Заказ от <b>'+savingRubles(f.min)+'</b>':''
+    const conditions=minimum+(f.code?(minimum?' · ':'')+'код <code>'+esc(f.code)+'</code>':'')
+    const dateLine=f.type==='deluxe-second'?'Вс–Чт · часы не указаны':
+      (f.type==='pati-hours'?'Пн–Пт, ':'Пн–Чт, ')+esc(f.from||'')+'–'+esc(f.until||'')+' (МСК)'
+    const window=schedule?'<small>'+dateLine+'</small>'+
+      '<small>'+(schedule.open?(f.type==='deluxe-second'?'Сегодня по графику':'Сейчас по графику'):'Ближайшее по графику'+(schedule.next?': '+esc(schedule.next):''))+'</small>':''
+    return '<article class="saving-card"><div class="row">'+badge(where,'mint')+'<small>'+merchant+'</small></div>'+
+      '<h3>'+headline+'</h3>'+(conditions?'<p>'+conditions+'</p>':'')+window+
+      (f.type==='pati-hours'?'<small>В праздники не действует.</small>':'')+
+      (f.type==='deluxe-second'?'<small>Сайт или приложение. Доставка в Котельники есть, способ получения со скидкой уточните.</small>':'')+
+      (f.type==='pirogi-bundle'?'<small>Район м. Котельники. Срок не указан.</small>':'')+
+      (f.type==='up-birthday'?'<small>В день рождения, за '+f.before+' дн. до и '+f.after+' дн. после.</small>':'')+
+      (f.mode==='delivery'?'<small>Точную зону и итог проверьте по адресу у ресторана.</small>':'')+
+      (status==='ok'?'':'<small class="saving-uncertain">Сохранённые правила: источник не ответил.</small>')+
+      '<details><summary>Условия</summary><p>'+terms+'</p></details>'+
+      '<div class="saving-foot">'+link(url,'Правила ресторана','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
+  }).join('')
+  const emptyInfo=restaurantMode==='venue'?'Подтверждённых скидок в заведениях пока нет.':
+    restaurantMode==='all'?'Подтверждённых предложений ресторанов пока нет.':'Для этого способа заказа пока нет подтверждённых предложений.'
+  const statuses=Object.values(feedSlice?.sources || {})
+  const notice=!feedSlice?'Автопоиск ещё не проверил рестораны.':statuses.length && statuses.every(s=>s!=='ok')?
+    'Источники не ответили или условия требуют сверки.':statuses.some(s=>s!=='ok')?
+    'Не все источники ответили или подтвердили условия.':feedSlice?.entries.some(r=>r.status==='review')?
+    'Показываем только предложения с однозначными условиями.':''
+  return '<section class="restaurant-savings"><h3>Котельники</h3>'+
+    '<small>Местные заведения и доставка в Котельники.</small>'+
+    savingsSwitch('restaurantMode',restaurantModes,restaurantMode,'Способ заказа')+
+    (!rows && notice?'<div class="info" role="status">'+notice+'</div>':'')+
+    (rows||'<div class="saving-empty"><strong>'+emptyInfo+'</strong></div>')+
+    (rows && notice?'<small role="status">'+notice+'</small>':'')+
+    '<div class="saving-official"><small>Официальные страницы ресторанов</small>'+
+    (restaurantMode==='venue'?
+      link('https://www.xn----7sbbh4bxaammk1b0e.xn--p1ai/','Меню «Царь Востока»','text')+
+      link('https://upsushi.ru/kotelniki/landing/promotions','Акции UP SUSHI','text')+
+      link('https://upsushi.ru/kotelniki/landing/rest','Адреса залов UP SUSHI','text'):
+      link('https://kotelniki.setsushi.ru/promos','Акции СУШИСЕТ','text')+
+      link('https://sushipati.ru/actions','Акции Суши Пати','text')+
+      link('https://deluxe.pizza/actions','Акции Deluxe Pizza','text'))+'</div></section>'
+}
+function savings() {
+  const tabs=savingsSwitch('savingsSection',{stores:'Магазины',food:'Рестораны'},savingsSection,'Раздел экономии')
+  if (savingsSection==='food') return '<div class="savings-menu">'+tabs+restaurants()+'</div>'
+  const snapshot=feed.monitor?.savings
+  const offers=activeSavings(snapshot)
+  const status=snapshot?.status
+  const banner=status==='blocked'
+    ? 'Источник не разрешил автоматическую проверку.'
+    : status==='unavailable' ? 'Источник не ответил. Проверим при следующем обновлении.'
+    : !snapshot ? 'Автопоиск ещё не проверил источники.' : ''
+  const rows=offers.map(({url,facts:f,verifiedAt,status:itemStatus})=>{
+    const stale=itemStatus==='ok'?'':'<small class="saving-uncertain">Сохранённые правила. Повторная проверка не удалась.</small>'
+    if (f.kind==='vv-first') return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>ВкусВилл · доставка</small></div>'+
+      '<h3>'+savingRubles(f.discount)+' скидки на первую доставку</h3>'+
+      '<p>При заказе от <b>'+savingRubles(f.basket)+'</b> · код <code>'+esc(f.code)+'</code></p>'+
+      '<small>Срок не указан. Проверьте применение при оформлении.</small>'+stale+
+      '<div class="saving-foot">'+link(url,'Промокоды ВкусВилла','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
+    if (f.kind==='metro-first') return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>METRO · доставка</small></div>'+
+      '<h3>−'+f.percent+'% на первую доставку</h3>'+
+      '<p>До <b>'+savingRubles(f.cap)+'</b> скидки · код <code>'+esc(f.code)+'</code></p>'+
+      '<small>Минимум зависит от адреса. Срок не указан.</small>'+stale+
+      '<details><summary>Условия</summary><p>Для новых клиентов на сайте или в приложении METRO. Самовывоз и касса не участвуют. Есть исключения по товарам; с другими скидками код не суммируется.</p></details>'+
+      '<div class="saving-foot">'+link(url,'Правила METRO','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
+    const dates='<small>С '+savingDay.format(new Date(f.startAt))+' до '+savingDay.format(new Date(f.endAt))+' включительно (МСК)</small>'
+    if (f.kind==='discount') return '<article class="saving-card"><div class="row">'+badge('Скидка','mint')+'<small>Магнит</small></div>'+
+      '<h3>−'+f.percent+'% · '+esc(f.category)+'</h3>'+dates+stale+
+      '<p>С картой Магнит Плюс в магазинах «Семейный» и «Экстра». Проверьте свой адрес на сайте сети.</p>'+
+      '<details><summary>Условия скидки</summary><p>Не суммируется с другими скидками на кассе. Не действует поверх «1+1», «2+1» и некоторых наборов. Цена и наличие зависят от магазина.</p></details>'+
+      '<div class="saving-foot">'+link(url,'Официальные условия','soft')+'<small>Правила сверены '+savingDay.format(new Date(verifiedAt))+'</small></div></article>'
+    return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>Fix Price · онлайн</small></div>'+
+    '<h3>'+savingRubles(f.discount)+' скидки</h3>'+
+    '<p>При заказе от <b>'+savingRubles(f.basket)+'</b> · код <code>'+esc(f.code)+'</code></p>'+
+    dates+stale+
+    '<details><summary>Как применить и ограничения</summary>'+
+    '<p>Введите код при оформлении на сайте или в приложении. Доступны доставка, пункт выдачи и самовывоз. На кассе код не работает.</p>'+
+    '<p>Применяется один раз. После сборки итог должен быть не ниже '+savingRubles(f.minimumFinal)+
+    '. Если часть товаров недоступна, скидка может уменьшиться. Не действует на заказы с алкоголем и на стоимость доставки. Не суммируется с предложениями программы лояльности. Организатор может завершить акцию досрочно.</p></details>'+
+    '<div class="saving-foot">'+link(url,'Правила Fix Price','soft')+'<small>Правила сверены '+savingDay.format(new Date(verifiedAt))+'</small></div></article>'
+  }).join('')
+  return '<div class="savings-menu">'+tabs+'<p class="muted">Скидки и промокоды. Розыгрыши отдельно, в «Акциях».</p>'+
+    (banner?'<div class="info" role="status">'+esc(banner)+'</div>':'')+
+    (rows || '<div class="saving-empty"><strong>Подтверждённых предложений пока нет</strong><p class="muted">Не показываем просроченные предложения и те, чьи условия не удалось проверить.</p></div>')+
+    '<div class="saving-official"><small>Официальные каталоги магазинов</small>'+
+    link(savingsDirectory,'Правила и скидки Fix Price','text')+
+    link('https://magnit.ru/promo-catalog','Каталог акций Магнита','text')+
+    link(vvSavingsDirectory,'Все промокоды ВкусВилла','text')+
+    link(metroSavingsDirectory,'Промокоды METRO','text')+'</div></div>'
+}
+let savingsMarkup=''
+function openSavings() {
+  savingsMarkup=savings()
+  return modal('Экономия',savingsMarkup)
+}
+function refreshSavingsView() {
+  const current=dialog.open && dialog.querySelector('.savings-menu')
+  if (!current) return
+  const next=savings()
+  if (next===savingsMarkup) return
+  // Keep the selected filter, scroll and the terms the user was reading.
+  const focus=current.contains(document.activeElement)?document.activeElement:null
+  const key=card=>card?.querySelector('h3')?.textContent+'|'+card?.querySelector('.row')?.textContent
+  const open=new Set([...current.querySelectorAll('details[open]')].map(x=>key(x.closest('.saving-card'))))
+  const scroll=dialog.scrollTop
+  current.outerHTML=next
+  savingsMarkup=next
+  const view=dialog.querySelector('.savings-menu')
+  if (focus?.dataset.a) [...view.querySelectorAll('button')].find(b=>b.dataset.a===focus.dataset.a && b.dataset.k===focus.dataset.k)?.focus({preventScroll:true})
+  for (const card of view.querySelectorAll('.saving-card')) {
+    if (open.has(key(card))) card.querySelector('details').open=true
+  }
+  dialog.scrollTop=scroll
+}
 function home() {
   const local = data.items,
     news = all().filter(
@@ -469,7 +615,7 @@ function home() {
   const start = !local.length
   return `<div class="row intro"><h1>Обзор</h1>${btn('nav', icon('calendar', 17) + date[0].toUpperCase() + date.slice(1), 'date', 3)}</div>
  <div class="dashboard"><section><div class="hero"><img src="./gift.webp" alt=""><div><h2>${start ? 'Добавьте первую акцию' : 'Мои участия'}</h2><p>${start ? 'Храните чеки и даты розыгрышей под рукой.' : 'Чеков — ' + statistics(data).rs + '<br>Выигрышей — ' + statistics(data).ps}</p>${addButton()}</div></div>
- <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${btn('shopping', 'Список покупок '+icon('right',17), 'soft wide')}${btn('receiptLookup', 'Проверить чек '+icon('right',17), 'soft wide')}${attention()}</section>
+ <div class="metrics">${stats.map(([ic, title, v, c], i) => btn('metric', `<span class="tile ${c}">${icon(ic, 21)}</span><span><b>${v}</b><small>${title}</small></span>`, 'metric', i)).join('')}</div>${btn('prizeCenter', 'Проверка выигрышей '+icon('right',17), 'primary wide')}${btn('shopping', 'Список покупок '+icon('right',17), 'soft wide')}${btn('savings', 'Экономия '+icon('right',17), 'soft wide')}${btn('receiptLookup', 'Проверить чек '+icon('right',17), 'soft wide')}${attention()}</section>
  <section>${news.length ? head('Новые акции', btn('nav', 'Все акции ' + icon('right', 15), 'text', 1)) + cards(news.slice(0, 3)) : local.length ? head('Мои акции', btn('nav', 'Все', 'text', 2)) + cards(local.slice(0, 3)) : empty(fetching ? 'Загружаем каталог…' : 'Каталог недоступен. Добавьте акцию вручную.')}${feedInfo()}</section></div>`
 }
 function sourceHealth() {
@@ -481,7 +627,7 @@ function sourceHealth() {
     const reason=explain(s.reason)
     const stages=[['Страница',s.pageReason],['Документ',s.rulesReason],['Разбор',s.parseReason]]
       .map(([name,code])=>explain(code)?'<small>'+esc(name+': '+explain(code))+'</small>':'').join('')
-    return '<div class="line"><strong>'+esc(s.name||names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small>'+ (reason?'<small>'+esc(reason)+'</small>':'') +stages+(Number.isInteger(s.scanned)&&Number.isInteger(s.candidates)?'<small>Проверено '+esc(String(s.scanned))+' из '+esc(String(s.candidates))+' кандидатов за обход</small>':'')+'<small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>'
+    return '<div class="line"><strong>'+esc(s.name||names[k]||k)+'</strong><small>'+ (s.status==='ok'?'Доступен':'Недоступен · сохранены актуальные записи')+' · '+esc(String(s.count??'—'))+' акций</small>'+ (s.new || s.reconfirmed ? '<small>Новых: '+esc(String(s.new||0))+' · подтверждены повторно: '+esc(String(s.reconfirmed||0))+'</small>' : '') + (reason?'<small>'+esc(reason)+'</small>':'') +stages+(Number.isInteger(s.scanned)&&Number.isInteger(s.candidates)?'<small>Проверено '+esc(String(s.scanned))+' из '+esc(String(s.candidates))+' кандидатов за обход</small>':'')+'<small>'+esc(s.checkedAt?dateLocal(s.checkedAt):'Дата проверки неизвестна')+'</small></div>'
   }).join('') || empty('Автопоиск ещё не проверялся')
 }
 function feedInfo() {
@@ -1056,6 +1202,7 @@ async function sync(user = false) {
   try {
     feed = await refresh(feed)
     refreshShoppingView()
+    refreshSavingsView()
     if (
       !dialog.open &&
       (!main.contains(document.activeElement) || user) &&
@@ -1092,6 +1239,14 @@ async function action(act, id, el) {
       return compareReceipt()
     case 'pickLookupPhoto':
       return $('#lookup-' + id)?.click()
+    case 'savingsSection':
+      if (id==='food' || id==='stores') savingsSection=id
+      return openSavings()
+    case 'restaurantMode':
+      if (Object.hasOwn(restaurantModes,id)) restaurantMode=id
+      return openSavings()
+    case 'savings':
+      return openSavings()
     case 'shopping':
       shopVisit = {store:'',query:''}
       // fall through: keep the current store and query when returning from a product
@@ -1490,6 +1645,7 @@ document.addEventListener('change', (e) =>
   }),
 )
 function tick() {
+  if (dialog.open && dialog.querySelector('.savings-menu')) return refreshSavingsView()
   if (
     dialog.open ||
     main.contains(document.activeElement) ||

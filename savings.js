@@ -1,0 +1,132 @@
+// No recommendation claims a code will be accepted by a particular user's cart.
+export const savingsDirectory = 'https://fix-price.com/rules'
+export const vvSavingsDirectory = 'https://vkusvill.ru/promocodes/'
+export const metroSavingsDirectory = 'https://online.metro-cc.ru/promo/promocode/'
+const linkPattern = /^https:\/\/fix-price\.com\/doc\/pravila-provedeniya-akcii-promokod-edadil-na-([1-9]\d{1,3})-rublei-s-(\d{8})-po-(\d{8})$/
+const magnitPattern=/^https:\/\/magnit\.ru\/promo-product\/([1-9]\d{4,10})-detskie-igrushki\?shopCode=[1-9]\d{3,10}$/
+const instant = s => typeof s==='string' && /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().replace('.000Z','Z')===s
+const sourceStatuses = ['ok','blocked','unavailable','review']
+const localeDay = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric'})
+function validCoupon(f, link) {
+  return f && f.kind==='coupon' && Number.isInteger(f.discount) && f.discount===Number(link[1]) &&
+    f.code==='E-FIX'+f.discount && f.discount>0 && Number.isInteger(f.basket) && f.basket>f.discount && f.basket<1e6 &&
+    Number.isInteger(f.minimumFinal) && f.minimumFinal>0 && f.minimumFinal<=f.basket &&
+    instant(f.startAt) && instant(f.endAt) && f.startAt<f.endAt &&
+    localeDay.format(new Date(f.startAt)).replaceAll('/','')===link[2] &&
+    localeDay.format(new Date(f.endAt)).replaceAll('/','')===link[3]
+}
+const validDiscount = f => f && f.kind==='discount' && f.category==='Детские игрушки' &&
+  Number.isInteger(f.percent) && f.percent>=1 && f.percent<=99 &&
+  instant(f.startAt) && instant(f.endAt) && f.startAt<f.endAt && Date.parse(f.endAt)-Date.parse(f.startAt)<=32*86400000
+const validVv = f => f && f.kind==='vv-first' && /^[А-Яа-яЁёA-Za-z0-9-]{3,20}$/.test(f.code) &&
+  Number.isInteger(f.discount) && f.discount>0 && f.discount<=9999 &&
+  Number.isInteger(f.basket) && f.basket>f.discount && f.basket<1e6 && !f.startAt && !f.endAt
+const validMetro = f => f && f.kind==='metro-first' && f.code==='HAPPY' &&
+  Number.isInteger(f.percent) && f.percent>0 && f.percent<100 &&
+  Number.isInteger(f.cap) && f.cap>0 && f.cap<=50000 && !f.startAt && !f.endAt
+const storeRules = new Map([[vvSavingsDirectory,validVv],[metroSavingsDirectory,validMetro]])
+export function normaliseSavings(raw) {
+  if (!raw || !sourceStatuses.includes(raw.status) || !instant(raw.checkedAt) || !Array.isArray(raw.entries) || raw.entries.length>30) return null
+  const seen=new Set(), entries=[]
+  for(const r of raw.entries) {
+    const url=typeof r?.url==='string' && r.url, link=url && linkPattern.exec(url), mag=url && magnitPattern.exec(url), store=storeRules.get(url)
+    if ((!link && !mag && !store) || seen.has(url) || ![...sourceStatuses,'closed'].includes(r.status) || !instant(r.checkedAt)) continue
+    const facts = ['ok','blocked','unavailable'].includes(r.status) && instant(r.verifiedAt) && r.verifiedAt<=r.checkedAt && (link?validCoupon(r.facts,link):store?store(r.facts):validDiscount(r.facts)) ? r.facts : null
+    if (r.status==='ok' && !facts) continue
+    entries.push({url,status:r.status,checkedAt:r.checkedAt,...(facts?{facts,verifiedAt:r.verifiedAt}:{})})
+    seen.add(url)
+  }
+  const sources=Object.fromEntries(['fix','magnit','vv','metro'].filter(k=>[...sourceStatuses,'closed'].includes(raw.sources?.[k]))
+    .map(k=>[k,raw.sources[k]]))
+  return {status:raw.status,checkedAt:raw.checkedAt,sources,entries,restaurants:normaliseRestaurants(raw.restaurants)}
+}
+const restaurantRules = new Map([
+  ['https://kotelniki.setsushi.ru/promos/16','first-gift'],
+  ['https://kotelniki.setsushi.ru/promos/31','pickup-gift'],
+  ['https://kotelniki.setsushi.ru/promos/51','happy-hours'],
+  ['https://sushipati.ru/actions/4328','delivery-gift'],
+  ['https://sushipati.ru/actions/3741','pati-hours'],
+  ['https://upsushi.ru/kotelniki/landing/promotions','up-birthday'],
+  ['https://deluxe.pizza/action/skidka-40','deluxe-second'],
+  ['https://pirogi-osetinskie.ru/akczii/','pirogi-bundle'],
+])
+const hour=/^(?:[01]\d|2[0-3]):[0-5]\d$/
+const clockMsk=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Moscow',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+const scheduledDays = {'happy-hours':['Mon','Tue','Wed','Thu'],'pati-hours':['Mon','Tue','Wed','Thu','Fri'],
+  'deluxe-second':['Sun','Mon','Tue','Wed','Thu']}
+const goodPercent = p => Number.isInteger(p) && p>0 && p<=99
+const goodMin = p => Number.isInteger(p) && p>0 && p<=50000
+function validRestaurant(f,type) {
+  if (!f || f.type!==type) return false
+  const time=hour.test(f.from) && hour.test(f.until) && f.from<f.until
+  if (type==='pirogi-bundle') return f.mode==='delivery' && Number.isInteger(f.quantity) && f.quantity>=2 && f.quantity<=19
+  if (type==='deluxe-second') return f.mode==='unknown' && goodPercent(f.percent) && f.quantity===2 &&
+    Number.isInteger(f.size) && f.size>=20 && f.size<50 && typeof f.code==='string' && /^\d{3,8}$/.test(f.code)
+  if (type==='pati-hours') return f.mode==='delivery' && goodPercent(f.percent) && time
+  if (type==='up-birthday') return f.mode==='venue' && goodPercent(f.percent) && goodMin(f.min) &&
+    [f.before,f.after].every(x=>Number.isInteger(x) && x>=0 && x<=31)
+  if (typeof f.code!=='string' || !/^[А-ЯЁA-Z0-9-]{3,20}$/.test(f.code)) return false
+  if (type==='happy-hours') return ['delivery','pickup'].includes(f.mode) && goodPercent(f.percent) && time
+  const expected={'first-gift':'unknown','pickup-gift':'pickup','delivery-gift':'delivery'}
+  return expected[type]===f.mode && goodMin(f.min)
+}
+const week=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], ruWeek=['вс','пн','вт','ср','чт','пт','сб']
+export function restaurantSchedule(f,now=new Date()) {
+  if (!Object.hasOwn(scheduledDays,f.type)) return null
+  const days=scheduledDays[f.type]
+  const msk=Object.fromEntries(clockMsk.formatToParts(now).map(({type,value})=>[type,value]))
+  const at=msk.hour+':'+msk.minute
+  // End time is exclusive; the next visiting window is not a new campaign.
+  const wholeDay=f.type==='deluxe-second'
+  if (days.includes(msk.weekday) && (wholeDay || at>=f.from && at<f.until)) return {open:true}
+  for (let i=0;i<=7;i++) {
+    const j=(week.indexOf(msk.weekday)+i)%7
+    if (days.includes(week[j]) && (i>0 || at<f.from))
+      return {open:false,next:(i===0?'сегодня':ruWeek[j])+(wholeDay?'':', '+f.from)}
+  }
+  return {open:false}
+}
+export function restaurantWindow(f,now=new Date()) {
+  return restaurantSchedule(f,now)?.open ?? null
+}
+export function normaliseRestaurants(raw) {
+  if (!raw || raw.region!=='Котельники' || !instant(raw.checkedAt) || !Array.isArray(raw.entries) || raw.entries.length>10) return null
+  const registry=new Set(), entries=[]
+  for(const r of raw.entries){
+    if (!r || !restaurantRules.has(r.url) || registry.has(r.url) || ![...sourceStatuses,'closed'].includes(r.status) || !instant(r.checkedAt)) continue
+    const type=restaurantRules.get(r.url)
+    const facts=instant(r.verifiedAt) && r.verifiedAt<=r.checkedAt && !['review','closed'].includes(r.status) &&
+      Array.isArray(r.facts) && r.facts.length===(type==='happy-hours'?2:1) &&
+      new Set(r.facts.map(f=>f?.mode)).size===r.facts.length &&
+      r.facts.every(f=>validRestaurant(f,type)) ? r.facts : null
+    if (r.status==='ok' && !facts) continue
+    entries.push({url:r.url,status:r.status,...(facts?{facts,verifiedAt:r.verifiedAt}:{})})
+    registry.add(r.url)
+  }
+  const sources=Object.fromEntries(['setsushi','sushipati','upsushi','deluxe','pirogi'].filter(k=>sourceStatuses.includes(raw.sources?.[k]?.status))
+    .map(k=>[k,raw.sources[k].status]))
+  return {region:raw.region,checkedAt:raw.checkedAt,sources,entries}
+}
+export function activeRestaurants(data,mode='all',now=new Date()) {
+  const t=+now
+  return (data?.entries || []).flatMap(r=>r.facts && !['review','closed'].includes(r.status) &&
+    Date.parse(r.verifiedAt)<=t && t-Date.parse(r.verifiedAt)<=24*60*60*1000
+    ? r.facts.filter(f=>mode==='all' || f.mode===mode).map(f=>({url:r.url,verifiedAt:r.verifiedAt,status:r.status,f}))
+    : [])
+}
+export function activeSavings(feed, now=new Date()) {
+  const t=+now, freshness=48*60*60*1000, groups=new Map()
+  for (const r of feed?.entries || []) {
+    const undated=storeRules.has(r.url)
+    if (!r.facts || ['review','closed'].includes(r.status) || Date.parse(r.verifiedAt)>t ||
+      t-Date.parse(r.verifiedAt)>(undated?freshness/2:freshness) ||
+      !undated && (t<Date.parse(r.facts.startAt) || t>Date.parse(r.facts.endAt))) continue
+    const key=(undated?r.facts.kind+':':'')+(r.facts.code || magnitPattern.exec(r.url)?.[1])
+    const group=groups.get(key) || []
+    group.push(r)
+    groups.set(key,group)
+  }
+  return [...groups.values()].filter(g=>g.every(r=>JSON.stringify(r.facts)===JSON.stringify(g[0].facts)))
+    .map(g=>g.sort((a,b)=>b.verifiedAt.localeCompare(a.verifiedAt))[0])
+    .sort((a,b)=>(Date.parse(a.facts.endAt)||Infinity)-(Date.parse(b.facts.endAt)||Infinity))
+}

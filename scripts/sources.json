@@ -626,5 +626,11 @@
     "rulesFor": "https://probnick.ru/prizy-ot-milka-v-bristol-do-31-yanvarya-2027-goda/",
     "rulesFormat": "pdf",
     "publicRulesFallback": true
+  },
+  {
+    "id": "dobry-partners",
+    "name": "Добрый · розыгрыши в сетях",
+    "type": "partnerSections",
+    "url": "https://dobrycola-promo.ru/"
   }
 ]

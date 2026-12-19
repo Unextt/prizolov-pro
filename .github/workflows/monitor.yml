@@ -12,6 +12,8 @@ on:
       - 'tests/monitor_test.py'
       - 'tests/discover_test.py'
       - 'tests/shopping_test.py'
+      - 'tests/savings_test.py'
+      - 'tests/restaurant_savings_test.py'
       - 'tests/rss_probe_test.py'
       - '.github/workflows/monitor.yml'
 permissions:
@@ -25,6 +27,8 @@ jobs:
           python3 tests/monitor_test.py
           python3 tests/discover_test.py
           python3 tests/shopping_test.py
+          python3 tests/savings_test.py
+          python3 tests/restaurant_savings_test.py
           python3 tests/rss_probe_test.py
   live-discovery:
     if: github.event_name == 'push' && github.ref != 'refs/heads/main'

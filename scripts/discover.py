@@ -719,6 +719,10 @@ def official_path(url):
         (p.hostname or "").lower().removeprefix("www.")
         + p.path.rstrip("/")
         + ("?" + urllib.parse.urlencode(params) if params else "")
+        # This producer publishes independent promos on a single URL. Only
+        # our section links, not arbitrary fragments, identify those cards.
+        + ("#" + p.fragment if p.hostname == "dobrycola-promo.ru" and p.path in ("","/")
+           and p.fragment.startswith(":~:text=") else "")
     )
 
 
@@ -939,6 +943,16 @@ def discover(catalog, previous, source_ids=None):
         fresh = []
         closed = set()
         try:
+            if key == "dobry-partners" and opt.get("type") == "partnerSections":
+                from organizer_sections import read_sections
+                n, parsed, rows, expired = read_sections(fetch_html(url), day)
+                info.update(candidates=n, scanned=n, verifiedSections=parsed, errors=0)
+                if not parsed:
+                    info["parseReason"] = "unverified-rule-layout"
+                else:
+                    info["status"] = "ok"
+                fresh = [(r, None) for r in rows if eligible_offer(r) and official_path(r["site"]) not in known]
+                return key, info, fresh, {official_path(u) for u in expired}
             links = listing(key, url, pattern, opt)
             if not links:
                 raise ValueError("directory empty")
@@ -1066,6 +1080,8 @@ def discover(catalog, previous, source_ids=None):
                     hashes.add(digest)
                 items.append(row)
                 info["count"] += 1
+                metric = "reconfirmed" if before or any(duplicate(row, x) for x in prior.values()) else "new"
+                info[metric] = info.get(metric, 0) + 1
     cached = 0
     for row in prior.values():
         if not any(duplicate(row, x) for x in items + catalog["items"]):

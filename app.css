@@ -831,3 +831,25 @@ dialog:has(.shopping-menu) .modalHead .round:focus-visible { outline:2px solid #
 .shelf-automatic ul { padding-inline-start:18px; margin:4px 0 8px; font-size:14px; }
 .shelf-automatic li { padding:2px 0; }
 .shelf-source { margin-top:5px; }
+
+.savings-menu { display:grid; gap:10px; }
+.savings-menu > p { margin:2px 0; }
+.saving-card,.saving-empty { border:1px solid var(--border); border-radius:16px; padding:12px; overflow-wrap:anywhere; }
+.saving-card h3 { margin:8px 0 0; font-size:22px; }
+.saving-card p { margin:7px 0; }
+.saving-card code { font-size:14px; color:var(--accent); white-space:nowrap; }
+.saving-card details { margin:6px 0; }
+.saving-card summary { min-height:44px; padding-block:9px; }
+.saving-card details p,.saving-card small { font-size:13px; }
+.saving-card .row { gap:8px; justify-content:space-between; }
+.saving-foot,.saving-official { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; }
+.saving-official { border-top:1px solid var(--border); margin-top:4px; padding-top:6px; }
+.saving-official small { flex-basis:100%; }
+.saving-official .text { text-align:left; }
+.saving-uncertain { margin-top:5px; }
+
+.restaurant-savings { display:grid; gap:9px; }
+.restaurant-savings > h3 { margin:3px 0 0; }
+.saving-switches { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.saving-switches .chip { min-height:44px; padding-inline:9px; }
+.saving-switches .chip[aria-pressed="true"] { background:var(--tint); color:var(--accent); border-color:var(--accent); }

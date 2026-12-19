@@ -1,3 +1,4 @@
+import { normaliseSavings } from './savings.js'
 import { backup, fresh, catalog, canonical } from './core.js'
 let db,
   revision = 0
@@ -148,7 +149,7 @@ async function refreshMonitor(old) {
         discovery = {updated:m.discovery.updated,items:m.discovery.items,sources:m.discovery.sources || {}}
       }
     } catch { /* malformed discovery must not destroy the last valid data */ }
-    return {version: 1, updated: m.updated, entries, discovery, shopping: shelfFacts(m.shopping)}
+    return {version: 1, updated: m.updated, entries, discovery, shopping: shelfFacts(m.shopping), savings: normaliseSavings(m.savings) || old?.savings}
   } catch {
     return old
   } finally { clearTimeout(timer) }

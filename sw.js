@@ -1,5 +1,5 @@
 const prefix = 'prizolov-pro-shell-',
-  key = prefix + '0.4.2-r8'
+  key = prefix + '0.4.4-r12'
 const shell = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const shell = [
   './receipt-match.js',
   './vendor/jsQR-1.4.0.js',
   './storage.js',
+  './savings.js',
   './calendar.js',
   './view.js',
   './app.webmanifest',
