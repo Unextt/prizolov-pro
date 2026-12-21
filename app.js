@@ -1,7 +1,8 @@
-import { activeSavings, activeRestaurants, restaurantSchedule, savingsDirectory, vvSavingsDirectory, metroSavingsDirectory, activeDa, daSavingsDirectory, daShopDirectory, activeVvBulk, vvBulkDirectory, vvLocalShop, magnitCouponDirectory, chibbisDirectory, activeChibbis } from './savings.js'
+import { activeSavings, activeRestaurants, restaurantSchedule, savingsDirectory, vvSavingsDirectory, metroSavingsDirectory, activeDa, daSavingsDirectory, daShopDirectory, activeVvBulk, vvBulkDirectory, vvLocalShop, magnitCouponDirectory, chibbisDirectory, activeChibbis, yakitoriyaNewsletter } from './savings.js'
 import { matchReceiptPromos, receiptStores } from './receipt-match.js'
 import {
   states,
+  galamartCouponPhase,
   receiptStates,
   prizeStates,
   checks,
@@ -173,10 +174,11 @@ function card(a) {
   const [img, tone] = pictures.get(a.id) || ['ticket', 'mint']
   const text = [...new Set([a.brand, a.store].filter(Boolean))].join(' · ') || a.kind || 'Моя акция'
   const now = today(a.zone)
-  const registrationOnly = a.buyEnd && a.buyEnd < now && a.regEnd && now <= a.regEnd
+  const couponPhase = galamartCouponPhase(a,now)
+  const registrationOnly = couponPhase!=='conditional' && a.buyEnd && a.buyEnd < now && a.regEnd && now <= a.regEnd
   return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
  <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
- ${registrationOnly ? badge('Только регистрация чека', 'lilac') : ''}${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : a.kind==='Чек' && states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
+ ${couponPhase==='conditional' ? badge('Сначала уточни, есть ли купоны', 'lilac') : registrationOnly ? badge('Только регистрация чека', 'lilac') : ''}${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : a.kind==='Чек' && states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
 }
 const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
 function eventRow(e, choose = false) {
@@ -473,6 +475,15 @@ const restaurantModes={all:'Все',delivery:'Доставка',pickup:'Само
 const savingsSwitch=(action, options, current, label)=>'<div class="saving-switches" role="group" aria-label="'+esc(label)+'">'+
   Object.entries(options).map(([key,title])=>'<button class="chip" type="button" data-a="'+action+'" data-k="'+key+
     '" aria-pressed="'+(key===current)+'">'+title+'</button>').join('')+'</div>'
+function newsletterSavings() {
+  const f=yakitoriyaNewsletter(restaurantMode)
+  if (!f) return ''
+  return '<article class="saving-card"><div class="row">'+badge('Доставка','mint')+'<small>Якитория · персональный код</small></div>'+
+    '<h3>Ролл «Калифорния» за подписку</h3><p>К доставке от <b>'+savingRubles(f.min)+'</b> через сайт или приложение. До 31 декабря включительно (МСК).</p>'+
+    '<small>Код пришлют после подтверждения подписки на рассылку. Один раз; с другими скидками не суммируется. Проверьте доставку по своему адресу.</small>'+
+    '<div class="saving-foot">'+link(f.rules,'Правила ресторана','soft')+link(f.site,'Форма на сайте','text')+
+    '<small>Условия проверены вручную.</small></div></article>'
+}
 function restaurants() {
   const feedSlice=feed.monitor?.savings?.restaurants
   const offers=activeRestaurants(feedSlice,restaurantMode)
@@ -524,7 +535,7 @@ function restaurants() {
       '<div class="saving-foot">'+link(url,'Правила ресторана','soft')+
       (f.type==='niyama-pickup'?link('https://niyama.ru/restaurants/lyubertsy/','Точка у метро','text'):'')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
   }).join('')
-  const loyalty=chibbisSavings()
+  const loyalty=chibbisSavings()+newsletterSavings()
   const emptyInfo=restaurantMode==='venue'?'Подтверждённых скидок в заведениях пока нет.':
     restaurantMode==='all'?'Подтверждённых предложений ресторанов пока нет.':'Для этого способа заказа пока нет подтверждённых предложений.'
   const statuses=Object.values(feedSlice?.sources || {})
@@ -832,6 +843,10 @@ function details(id, purchaseStore = shopOrigin?.id === id ? shopOrigin.store : 
   selected = id
   const a = find(id),
     mine = !!a.status
+  const couponPhase=galamartCouponPhase(a,today(a.zone))
+  const couponNote=couponPhase==='regular' || couponPhase==='conditional'?
+    '<div class="info"><b>Купоны после 31 декабря</b><p>До 15 января их могут выдавать только при наличии остатков. Уточните наличие в магазине до покупки. Чек можно зарегистрировать до 31 января.</p></div>':
+    couponPhase==='registration'?'<div class="info"><b>Только регистрация чека</b><p>Выдача купонов закончилась. До 31 января можно зарегистрировать подходящий чек, если купон уже получен.</p></div>':''
   const canPurchase = purchaseStore !== null && a.kind === 'Чек' && (!mine || states.slice(0,4).includes(a.status))
   const stages = a.stages
     .map(
@@ -847,7 +862,7 @@ function details(id, purchaseStore = shopOrigin?.id === id ? shopOrigin.store : 
     .filter(([k]) => a[k])
     .map(
       ([k, l]) =>
-        `<div class="row stat"><span>${l}</span><b>${fmt(a[k])}</b></div>`,
+        `<div class="row stat"><span>${couponPhase && k==='buyEnd' ? 'Обычная выдача купонов до' : l}</span><b>${fmt(a[k])}</b></div>`,
     )
     .join('')
   const entries = (arr, kind) =>
@@ -880,7 +895,7 @@ function details(id, purchaseStore = shopOrigin?.id === id ? shopOrigin.store : 
   modal(
     a.title,
     `${purchaseStore !== null ? btn('backToShopping','← В список покупок','text') : ''}<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
- ${delta}${monitorInfo}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
+ ${delta}${monitorInfo}${couponNote}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
  <div class="summary"><b>${due(a)}</b><small>${a.id.startsWith('auto-') ? 'Период участия до' : 'Вся акция до'} · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
  <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', purchaseStore !== null ? 'Отметить участие у себя' : 'Участвую', 'primary', id) : ''}${canPurchase ? '<button type="button" class="soft" data-a="purchaseReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore)+'">Купила · новый чек</button>' : !mine && showReceipts ? btn('quickReceipt', '+1 отправленный чек', 'soft', id) : ''}${a.kind === 'Чек' && (!mine || states.slice(0,4).includes(a.status)) ? '<button type="button" class="soft" data-a="scanReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore || '')+'">Сканировать чек</button>' : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>

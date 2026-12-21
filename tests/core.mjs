@@ -180,3 +180,8 @@ const x5Payload={...fixture,source:x5ShelfSource,facts:{scope:'x5-brand',brand:'
 assert.equal(shelfFacts({x:x5Payload}).x.brand,'Даниссимо')
 assert(!shelfFacts({x:x5Payload}).x.products)
 assert(!shelfFacts({x:{...x5Payload,facts:{...x5Payload.facts,brand:'<img>'}}}).x)
+const {galamartCouponPhase}=await import('../core.js')
+const gala={kind:'Чек',site:'https://galamart.ru/offers/2026_12_01_novogodnij_rozygrysh_prizov_v_galamart/',buyEnd:'2026-12-31',regEnd:'2027-01-31'}
+for(const [date,phase] of [['2026-12-31','regular'],['2027-01-01','conditional'],['2027-01-15','conditional'],['2027-01-16','registration'],['2027-01-31','registration'],['2027-02-01','']])
+  assert.equal(galamartCouponPhase(gala,date),phase)
+assert.equal(galamartCouponPhase({...gala,site:gala.site.replace('galamart.ru','example.org')},'2027-01-14'),'')

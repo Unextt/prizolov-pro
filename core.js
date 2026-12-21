@@ -235,6 +235,21 @@ const local = {
     'key',
   ),
 }
+// A store may keep issuing coupons after the ordinary purchase period.
+// Never promote this conditional window into the standard shopping plan.
+export function galamartCouponPhase(card,day) {
+  const match=[card?.site,card?.source,card?.rules].some(value=>{
+    try {
+      const u=new URL(value)
+      return u.origin==='https://galamart.ru' && [
+        '/offers/2026_12_01_novogodnij_rozygrysh_prizov_v_galamart/',
+        '/pravila-provedeniia-aktsii-v-novyi-god-s-novym-avtomobilem/',
+      ].includes(u.pathname.replace(/\/?$/,'/'))
+    } catch { return false }
+  })
+  if (!match || card.kind!=='Чек' || card.buyEnd!=='2026-12-31' || card.regEnd!=='2027-01-31' || day<'2026-12-01' || day>card.regEnd) return ''
+  return day<=card.buyEnd?'regular':day<='2027-01-15'?'conditional':'registration'
+}
 export function validateCard(x, privateData = false) {
   shape(
     x,

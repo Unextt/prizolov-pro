@@ -212,3 +212,11 @@ export function activeSavings(feed, now=new Date()) {
     .map(g=>g.sort((a,b)=>b.verifiedAt.localeCompare(a.verifiedAt))[0])
     .sort((a,b)=>(Date.parse(a.facts.endAt)||Infinity)-(Date.parse(b.facts.endAt)||Infinity))
 }
+
+// Manually checked official offer; do not treat as a reusable code or a
+// successful automated scan. The stated expiry is inclusive in Moscow.
+export function yakitoriyaNewsletter(mode,now=new Date()) {
+  const t=+now
+  if (!['all','delivery'].includes(mode) || !(t>=Date.parse('2026-12-21T18:16:14Z') && t<Date.parse('2026-12-31T21:00:00Z'))) return null
+  return {min:1990,end:'2026-12-31',rules:'https://yakitoriya.ru/roll-za-podpisku-usloviya',site:'https://yakitoriya.ru/'}
+}
