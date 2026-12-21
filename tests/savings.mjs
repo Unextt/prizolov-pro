@@ -131,3 +131,17 @@ const appCode={...magnitFirst,code:'ПРОСТО',profile:'app-formats',percent:
 assert.equal(normal(entry(couponUrl,appCode)).entries.length,1)
 assert.equal(normal(entry(couponUrl,{...appCode,profile:'unknown'})).entries.length,0)
 assert.equal(normal(entry(couponUrl,{...appCode,percent:'25'})).entries.length,0)
+const nearby=[
+  entry('https://niyama.ru/about/bonus-program/',[{type:'niyama-pickup',mode:'pickup',percent:15}]),
+  entry('https://beliysad.com/aktsii/besplatnaya-dostavka-edy-',[{type:'sad-delivery',mode:'delivery',percent:10,min:3000}]),
+  entry('https://beliysad.com/aktsii/skidka-v-den-rozhdeniya',[{type:'sad-birthday',mode:'venue',percent:10,maxPeople:9}])
+]
+const officialLocal=normaliseRestaurants({region:'Котельники',checkedAt,entries:nearby})
+for(const [mode,type] of [['pickup','niyama-pickup'],['delivery','sad-delivery'],['venue','sad-birthday']]) {
+  const match=activeRestaurants(officialLocal,mode,active)
+  assert.equal(match.length,1)
+  assert.equal(match[0].f.type,type)
+}
+assert.equal(activeRestaurants(officialLocal,'all',twoDaysLater).length,0)
+const badLocal=normaliseRestaurants({region:'Котельники',checkedAt,entries:[{...nearby[0],facts:[{type:'niyama-pickup',mode:'delivery',percent:15}]}]})
+assert.equal(badLocal.entries.length,0)

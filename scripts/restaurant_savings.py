@@ -18,10 +18,22 @@ DELUXE_SECOND = DELUXE+"/action/skidka-40"
 PIROG = "https://pirogi-osetinskie.ru"
 PIROG_ZONE = PIROG+"/osetinskie-pirogi-kotelniki/"
 PIROG_RULES = PIROG+"/akczii/"
-INDEX = {"setsushi": SET+"/promos", "sushipati": PATI+"/actions",
+NIYAMA = "https://niyama.ru"
+NIYAMA_PICKUP = NIYAMA+"/about/bonus-program/"
+NIYAMA_BRANCH = NIYAMA+"/restaurants/lyubertsy/"
+NIYAMA_ORDER = NIYAMA+"/delivery/"
+SAD = "https://beliysad.com"
+SAD_DELIVERY = SAD+"/aktsii/besplatnaya-dostavka-edy-"
+SAD_BIRTHDAY = SAD+"/aktsii/skidka-v-den-rozhdeniya"
+SAD_ORDER = SAD+"/delivery"
+
+INDEX = {"niyama":NIYAMA_PICKUP,"beliysad":SAD+"/","setsushi": SET+"/promos", "sushipati": PATI+"/actions",
          "upsushi": UP_PROMOS, "deluxe": DELUXE_INDEX, "pirogi":PIROG_ZONE}
 SET_ZONE = SET+"/delivery"
 RULES = {
+    NIYAMA_PICKUP:("niyama","niyama-pickup"),
+    SAD_DELIVERY:("beliysad","sad-delivery"),
+    SAD_BIRTHDAY:("beliysad","sad-birthday"),
     SET+"/promos/16":("setsushi","first-gift"),
     SET+"/promos/31":("setsushi","pickup-gift"),
     SET+"/promos/51":("setsushi","happy-hours"),
@@ -183,11 +195,53 @@ def parse_deluxe(body):
     return [{"type":"deluxe-second","mode":"unknown","quantity":2,**facts}]
 
 
+def niyama_local(page,body):
+    place=compact(body)
+    return bool(re.search(r"Нияма в Люберцах"," ".join(page.title_parts),re.I)
+                and re.search(r"Люберцы, Новорязанское шоссе, 7(?:\s|$)",place,re.I)
+                and re.search(r"метро Котельники.{0,100}пешком",place,re.I)
+                and not re.search(r"ресторан (?:временно |навсегда )?закрыт",place,re.I))
+
+
+def niyama_pickup(body):
+    matches=re.findall(r"Скидка ([1-9]\d?)% на самовывоз Постоянная скидка ([1-9]\d?)% при заказе самовывоза(?= Скидка |\s*$)",body,re.I)
+    pairs=set(matches) # desktop/mobile may repeat the exact same copy
+    if len(pairs)!=1 or matches[0][0]!=matches[0][1]:
+        return None
+    return [{"type":"niyama-pickup","mode":"pickup","percent":int(matches[0][0])}]
+
+
+def sad_local(body):
+    return bool(re.search(r"м\. Котельники, микрорайон Белая Дача д\.\s*2(?:\s|$)",compact(body),re.I)
+                and not re.search(r"ресторан (?:временно |навсегда )?закрыт",body,re.I))
+
+
+def parse_sad(body, template):
+    body=re.sub(r"\bС кидку\b","Скидку",body)
+    block=re.search(r"\b(?:Бесплатная доставка еды|Скидка в день рождения) (?:\d{2}\.\d{2}\.20\d{2}) (.{10,520}?) Ресторан Белый сад -",body,re.I)
+    if not block or excludes(block[1]) or re.search(r"только на банкеты|доставка не осуществляется",block[1],re.I):
+        return None
+    if template=="sad-birthday":
+        m=re.fullmatch(r"Скидка ([1-9]\d?)% в ресторане Белый сад, имениннику ко дню рождения! Скидка распространяется на компанию до (\d{1,2}) человек\.",block[1],re.I)
+        return [{"type":template,"mode":"venue","percent":int(m[1]),"maxPeople":int(m[2])}] if m and 1<=int(m[2])<=30 else None
+    m=re.fullmatch(
+        r"Бесплатная доставка еды по районам: ([А-Яа-яЕе, ]+)\. Скидку на доставку от ([\d ]{3,8}) руб\. составляет ([1-9]\d?)%",
+        block[1],re.I)
+    if not m or "котельники" not in {x.strip().casefold() for x in m[1].split(",")}:
+        return None
+    minimum=amount(m[2])
+    return [{"type":template,"mode":"delivery","percent":int(m[3]),"min":minimum}] if 1<=minimum<=50000 else None
+
+
 def parse(url, body):
     body=compact(body)
     template=RULES.get(url,("",None))[1]
     if not template:
         return None
+    if template in ("sad-delivery","sad-birthday"):
+        return parse_sad(body,template)
+    if template=="niyama-pickup":
+        return niyama_pickup(body)
     if template=="deluxe-second":
         return parse_deluxe(body)
     if template=="pirogi-bundle":
@@ -300,13 +354,29 @@ def collect(previous,permission,download,text_class,now=None):
     for name,url in INDEX.items():
         state,page,body=read(url)
         source_rules=[doc for doc in RULES if RULES[doc][0]==name]
-        inline=name=="upsushi"
+        inline=name in ("upsushi","niyama")
         if state=="ok":
-            if inline:
+            if name=="niyama":
+                scope,zone,place=read(NIYAMA_BRANCH)
+                if scope!="ok" or not niyama_local(zone,place):
+                    state=scope if scope!="ok" else "review"
+                else:
+                    order,_,order_body=read(NIYAMA_ORDER)
+                    offer=parse(NIYAMA_PICKUP,body)
+                    if order!="ok":
+                        state=order
+                    elif not offer or not re.search(
+                        rf"Самовывоз со скидкой {offer[0]['percent']}% Выберите удобный ресторан и сделайте заказ «самовывоз»",
+                        compact(order_body),re.I
+                    ):
+                        state="review"
+            elif inline:
                 scope,zone,place=read(UP_ZONE)
                 if scope!="ok" or not up_local(zone,place):
                     state=scope if scope!="ok" else "review"
             elif not set(source_rules)&page.links:
+                state="review"
+            elif name=="beliysad" and not sad_local(body):
                 state="review"
             elif name=="setsushi":
                 scope,_,place=read(SET_ZONE)
@@ -337,7 +407,12 @@ def collect(previous,permission,download,text_class,now=None):
                         facts=parse(doc,terms)
                         if name=="pirogi" and facts and facts[0]["quantity"]!=pirogi_amount(body,local=True):
                             facts=None
-                        if not facts:
+                        if name=="beliysad" and facts and doc==SAD_DELIVERY:
+                            order,_,order_body=read(SAD_ORDER)
+                            if order!="ok" or not sad_local(order_body) or not re.search(r"доступна услуга доставки еды",compact(order_body),re.I):
+                                facts=None
+                                status=order if order!="ok" else "review"
+                        if not facts and status=="ok":
                             status="review"
             row={"url":doc,"status":status,"checkedAt":when}
             if facts:

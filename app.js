@@ -479,14 +479,15 @@ function restaurants() {
   const rows=offers.map(({url,f,verifiedAt,status})=>{
     const merchant={
       'delivery-gift':'Суши Пати','pati-hours':'Суши Пати','up-birthday':'UP SUSHI',
-      'deluxe-second':'Deluxe Pizza','pirogi-bundle':'Пироги родной Осетии',
+      'deluxe-second':'Deluxe Pizza','pirogi-bundle':'Пироги родной Осетии','niyama-pickup':'Нияма','sad-delivery':'Белый сад','sad-birthday':'Белый сад',
     }[f.type] || 'СУШИСЕТ'
     const schedule=restaurantSchedule(f)
     const headline={
       'first-gift':'Филадельфия в подарок','pickup-gift':'Калифорния в подарок',
       'delivery-gift':'Пицца «Маргарита» в подарок','happy-hours':'−'+f.percent+'% · счастливые часы',
       'pati-hours':'−'+f.percent+'% · скидка в будни','up-birthday':'−'+f.percent+'% в день рождения',
-      'deluxe-second':'−'+f.percent+'% на вторую пиццу '+f.size+' см','pirogi-bundle':'Пирог в подарок',
+      'deluxe-second':'−'+f.percent+'% на вторую пиццу '+f.size+' см','pirogi-bundle':'Пирог в подарок','niyama-pickup':'−'+f.percent+'% на самовывоз',
+      'sad-delivery':'−'+f.percent+'% на заказ с доставкой','sad-birthday':'−'+f.percent+'% имениннику',
     }[f.type]
     const terms={
       'first-gift':'Только первый заказ в приложении. Один раз на номер телефона. Гарниры не входят; с другими промокодами не суммируется.',
@@ -496,6 +497,9 @@ function restaurants() {
       'pati-hours':'Заказ на сайте, по телефону или в приложении ресторана. Не действует на сеты, роллы, суши, соусы и напитки, а также при заказе через сторонние сервисы. Не суммируется с акциями и подарками.',
       'up-birthday':'Сообщите дату рождения администратору и покажите документ. Дату в программе вводят один раз. Скидка не суммируется с другими акциями и промокодами.',
       'deluxe-second':'Добавьте минимум две пиццы; одна должна быть '+f.size+' см. Скидка только на одну пиццу '+f.size+' см. Без XXL, половинок и совмещения с другими акциями.',
+      'sad-delivery':'Скидка на заказ от указанной суммы. Ресторан указывает бесплатную доставку в Котельники; уточните условия и адрес при заказе.',
+      'sad-birthday':'В ресторане, на компанию до '+f.maxPeople+' человек. Подтвердите детали у ресторана.',
+      'niyama-pickup':'Выберите «Самовывоз» и точку в Люберцах. Проверьте итог в корзине.',
       'pirogi-bundle':'Не суммируется с другими скидками и акциями. Какой пирог в подарок, уточните при заказе.',
     }[f.type]
     const where=f.mode==='unknown'?'Способ получения уточняйте':restaurantModes[f.mode]
@@ -510,11 +514,14 @@ function restaurants() {
       (f.type==='pati-hours'?'<small>В праздники не действует.</small>':'')+
       (f.type==='deluxe-second'?'<small>Сайт или приложение. Доставка в Котельники есть, способ получения со скидкой уточните.</small>':'')+
       (f.type==='pirogi-bundle'?'<small>Район м. Котельники. Срок не указан.</small>':'')+
+      (f.type==='sad-birthday'?'<small>Белая Дача, дом 2.</small>':'')+
+      (f.type==='niyama-pickup'?'<small>Люберцы, Новорязанское шоссе, 7 · рядом с м. Котельники. Это самовывоз, не доставка.</small>':'')+
       (f.type==='up-birthday'?'<small>В день рождения, за '+f.before+' дн. до и '+f.after+' дн. после.</small>':'')+
       (f.mode==='delivery'?'<small>Точную зону и итог проверьте по адресу у ресторана.</small>':'')+
       (status==='ok'?'':'<small class="saving-uncertain">Сохранённые правила: источник не ответил.</small>')+
       '<details><summary>Условия</summary><p>'+terms+'</p></details>'+
-      '<div class="saving-foot">'+link(url,'Правила ресторана','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
+      '<div class="saving-foot">'+link(url,'Правила ресторана','soft')+
+      (f.type==='niyama-pickup'?link('https://niyama.ru/restaurants/lyubertsy/','Точка у метро','text'):'')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
   }).join('')
   const loyalty=chibbisSavings()
   const emptyInfo=restaurantMode==='venue'?'Подтверждённых скидок в заведениях пока нет.':

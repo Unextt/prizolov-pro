@@ -113,6 +113,9 @@ export function normaliseSavings(raw) {
   return {status:raw.status,checkedAt:raw.checkedAt,sources,entries,da:normaliseDa(raw.da),vvBulk:normaliseVvBulk(raw.vvBulk),chibbis:normaliseChibbis(raw.chibbis),restaurants:normaliseRestaurants(raw.restaurants)}
 }
 const restaurantRules = new Map([
+  ["https://beliysad.com/aktsii/besplatnaya-dostavka-edy-","sad-delivery"],
+  ["https://beliysad.com/aktsii/skidka-v-den-rozhdeniya","sad-birthday"],
+  ["https://niyama.ru/about/bonus-program/","niyama-pickup"],
   ['https://kotelniki.setsushi.ru/promos/16','first-gift'],
   ['https://kotelniki.setsushi.ru/promos/31','pickup-gift'],
   ['https://kotelniki.setsushi.ru/promos/51','happy-hours'],
@@ -131,6 +134,10 @@ const goodMin = p => Number.isInteger(p) && p>0 && p<=50000
 function validRestaurant(f,type) {
   if (!f || f.type!==type) return false
   const time=hour.test(f.from) && hour.test(f.until) && f.from<f.until
+  if (type==='sad-delivery') return f.mode==='delivery' && goodPercent(f.percent) && goodMin(f.min) && f.code===undefined
+  if (type==='sad-birthday') return f.mode==='venue' && goodPercent(f.percent) &&
+    Number.isInteger(f.maxPeople) && f.maxPeople>=1 && f.maxPeople<=30 && f.code===undefined
+  if (type==='niyama-pickup') return f.mode==='pickup' && goodPercent(f.percent) && f.code===undefined && f.min===undefined
   if (type==='pirogi-bundle') return f.mode==='delivery' && Number.isInteger(f.quantity) && f.quantity>=2 && f.quantity<=19
   if (type==='deluxe-second') return f.mode==='unknown' && goodPercent(f.percent) && f.quantity===2 &&
     Number.isInteger(f.size) && f.size>=20 && f.size<50 && typeof f.code==='string' && /^\d{3,8}$/.test(f.code)
@@ -162,7 +169,7 @@ export function restaurantWindow(f,now=new Date()) {
   return restaurantSchedule(f,now)?.open ?? null
 }
 export function normaliseRestaurants(raw) {
-  if (!raw || raw.region!=='Котельники' || !instant(raw.checkedAt) || !Array.isArray(raw.entries) || raw.entries.length>10) return null
+  if (!raw || raw.region!=='Котельники' || !instant(raw.checkedAt) || !Array.isArray(raw.entries) || raw.entries.length>16) return null
   const registry=new Set(), entries=[]
   for(const r of raw.entries){
     if (!r || !restaurantRules.has(r.url) || registry.has(r.url) || ![...sourceStatuses,'closed'].includes(r.status) || !instant(r.checkedAt)) continue
@@ -175,7 +182,7 @@ export function normaliseRestaurants(raw) {
     entries.push({url:r.url,status:r.status,...(facts?{facts,verifiedAt:r.verifiedAt}:{})})
     registry.add(r.url)
   }
-  const sources=Object.fromEntries(['setsushi','sushipati','upsushi','deluxe','pirogi'].filter(k=>sourceStatuses.includes(raw.sources?.[k]?.status))
+  const sources=Object.fromEntries(['setsushi','sushipati','upsushi','deluxe','pirogi','niyama','beliysad'].filter(k=>sourceStatuses.includes(raw.sources?.[k]?.status))
     .map(k=>[k,raw.sources[k].status]))
   return {region:raw.region,checkedAt:raw.checkedAt,sources,entries}
 }

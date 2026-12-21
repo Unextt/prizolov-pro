@@ -197,5 +197,36 @@ class Restaurants(unittest.TestCase):
         page.feed(Path(os.environ["PATI_HTTP_HTML"]).read_text())
         self.assertIsNone(parse(PATI_GIFT," ".join(page.parts)))
 
+class NearbyRestaurantSources(unittest.TestCase):
+    def test_exact_pickup_and_verified_venue_and_delivery(self):
+        from datetime import datetime, timezone
+        from monitor import TextOnly
+        from restaurant_savings import (collect,NIYAMA_PICKUP,NIYAMA_BRANCH,NIYAMA_ORDER,
+            SAD,SAD_DELIVERY,SAD_BIRTHDAY,SAD_ORDER)
+        pages={
+            NIYAMA_PICKUP:'<h3>Скидка 15% на самовывоз</h3><p>Постоянная скидка 15% при заказе самовывоза</p><h3>Скидка на день рождения</h3>',
+            NIYAMA_BRANCH:'<title>Японский ресторан Нияма в Люберцах</title><p>Люберцы, Новорязанское шоссе, 7</p><p>метро Котельники, далее пешком</p>',
+            NIYAMA_ORDER:'<h3>Самовывоз со скидкой 15%</h3><p>Выберите удобный ресторан и сделайте заказ «самовывоз»</p>',
+            SAD+'/':f'<p>м. Котельники, микрорайон Белая Дача д.2</p><a href="{SAD_DELIVERY}">Доставка</a><a href="{SAD_BIRTHDAY}">День рождения</a>',
+            SAD_ORDER:'<p>м. Котельники, микрорайон Белая Дача д.2</p><p>Сегодня у нас доступна услуга доставки еды</p>',
+            SAD_DELIVERY:'<h1>Бесплатная доставка еды</h1><p>26.07.2023 Бесплатная доставка еды по районам: Котельники, Жулебино, Дзержинский. С кидку на доставку от 3000 руб. составляет 10% Ресторан Белый сад - </p>',
+            SAD_BIRTHDAY:'<h1>Скидка в день рождения</h1><p>26.07.2023 Скидка 10% в ресторане Белый сад, имениннику ко дню рождения! Скидка распространяется на компанию до 9 человек. Ресторан Белый сад - </p>',
+        }
+        def run(pages):
+            moment=datetime(2026,12,21,15,tzinfo=timezone.utc)
+            r=collect({},lambda u:(u in pages,2),lambda u,d:(pages[u].encode(),"text/html","utf-8"),TextOnly,moment)
+            return {k['url']:k.get('facts') for k in r['entries']}
+        facts=run(pages)
+        self.assertEqual(facts[NIYAMA_PICKUP],[dict(type="niyama-pickup",mode="pickup",percent=15)])
+        self.assertEqual(facts[SAD_DELIVERY],[dict(type="sad-delivery",mode="delivery",percent=10,min=3000)])
+        self.assertEqual(facts[SAD_BIRTHDAY],[dict(type="sad-birthday",mode="venue",percent=10,maxPeople=9)])
+        for page,before,after,remove in [
+            (NIYAMA_BRANCH,"Котельники","Выхино",NIYAMA_PICKUP),(NIYAMA_ORDER,"15%","20%",NIYAMA_PICKUP),
+            (SAD_ORDER,"доступна услуга доставки еды","доставка прекращена",SAD_DELIVERY),
+            (SAD_DELIVERY,"Котельники, ","",SAD_DELIVERY),(SAD+'/',f'<a href="{SAD_BIRTHDAY}">День рождения</a>',"",SAD_BIRTHDAY),
+        ]:
+            self.assertIsNone(run({**pages,page:pages[page].replace(before,after)})[remove])
+
+
 if __name__=="__main__":
     unittest.main()
