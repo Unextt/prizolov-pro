@@ -228,5 +228,27 @@ class NearbyRestaurantSources(unittest.TestCase):
             self.assertIsNone(run({**pages,page:pages[page].replace(before,after)})[remove])
 
 
+class NiyamaFirstDelivery(unittest.TestCase):
+    def test_delivery_needs_active_detail_and_matching_official_conditions(self):
+        from datetime import datetime, timezone
+        from monitor import TextOnly
+        from restaurant_savings import collect, NIYAMA_FIRST, NIYAMA_PROMOS, NIYAMA_PICKUP
+        detail=("Скидка 20% на ваш первый заказ в мобильном приложении по промокоду SMART20! "
+                "Введите в корзине промокод SMART20 "
+                "Акция не суммируется между собой, а также с другими скидками и спецпредложениями. "
+                "Распространяется только на первый заказ из мобильного приложения! Применить промокод")
+        pages={NIYAMA_FIRST:detail, NIYAMA_PROMOS:f'<a href="{NIYAMA_FIRST}">20% на первый заказ через мобильное приложение!</a>',
+               NIYAMA_PICKUP:"20% скидка на заказы доставки по промокоду SMART20"}
+        def run(pages):
+            out=collect({},lambda u:(u in pages,2),lambda u,d:(pages[u].encode(),"text/html","utf-8"),
+                        TextOnly,datetime(2026,12,21,15,tzinfo=timezone.utc))
+            return next(x for x in out["entries"] if x["url"]==NIYAMA_FIRST)
+        self.assertEqual(run(pages)["facts"],[dict(type="niyama-first",mode="delivery",percent=20,code="SMART20")])
+        for url,change in ((NIYAMA_PICKUP,"15% скидка на заказы доставки по промокоду SMART20"),
+                           (NIYAMA_FIRST,detail.replace("Введите в корзине промокод SMART20","Введите в корзине промокод SMART10")),
+                           (NIYAMA_PROMOS,"<p>Новых предложений нет</p>")):
+            self.assertNotIn("facts",run({**pages,url:change}))
+
+
 if __name__=="__main__":
     unittest.main()

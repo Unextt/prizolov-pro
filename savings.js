@@ -113,6 +113,7 @@ export function normaliseSavings(raw) {
   return {status:raw.status,checkedAt:raw.checkedAt,sources,entries,da:normaliseDa(raw.da),vvBulk:normaliseVvBulk(raw.vvBulk),chibbis:normaliseChibbis(raw.chibbis),restaurants:normaliseRestaurants(raw.restaurants)}
 }
 const restaurantRules = new Map([
+  ["https://niyama.ru/promos/20_na_pervyy_zakaz_cherez_mobilnoe_prilozhenie/","niyama-first"],
   ["https://beliysad.com/aktsii/besplatnaya-dostavka-edy-","sad-delivery"],
   ["https://beliysad.com/aktsii/skidka-v-den-rozhdeniya","sad-birthday"],
   ["https://niyama.ru/about/bonus-program/","niyama-pickup"],
@@ -134,6 +135,8 @@ const goodMin = p => Number.isInteger(p) && p>0 && p<=50000
 function validRestaurant(f,type) {
   if (!f || f.type!==type) return false
   const time=hour.test(f.from) && hour.test(f.until) && f.from<f.until
+  if (type==='niyama-first') return f.mode==='delivery' && goodPercent(f.percent) &&
+    typeof f.code==='string' && /^[А-ЯЁA-Z0-9-]{3,20}$/.test(f.code) && f.min===undefined
   if (type==='sad-delivery') return f.mode==='delivery' && goodPercent(f.percent) && goodMin(f.min) && f.code===undefined
   if (type==='sad-birthday') return f.mode==='venue' && goodPercent(f.percent) &&
     Number.isInteger(f.maxPeople) && f.maxPeople>=1 && f.maxPeople<=30 && f.code===undefined
@@ -182,7 +185,7 @@ export function normaliseRestaurants(raw) {
     entries.push({url:r.url,status:r.status,...(facts?{facts,verifiedAt:r.verifiedAt}:{})})
     registry.add(r.url)
   }
-  const sources=Object.fromEntries(['setsushi','sushipati','upsushi','deluxe','pirogi','niyama','beliysad'].filter(k=>sourceStatuses.includes(raw.sources?.[k]?.status))
+  const sources=Object.fromEntries(['setsushi','sushipati','upsushi','deluxe','pirogi','niyama','niyamaDelivery','beliysad'].filter(k=>sourceStatuses.includes(raw.sources?.[k]?.status))
     .map(k=>[k,raw.sources[k].status]))
   return {region:raw.region,checkedAt:raw.checkedAt,sources,entries}
 }

@@ -145,3 +145,8 @@ for(const [mode,type] of [['pickup','niyama-pickup'],['delivery','sad-delivery']
 assert.equal(activeRestaurants(officialLocal,'all',twoDaysLater).length,0)
 const badLocal=normaliseRestaurants({region:'Котельники',checkedAt,entries:[{...nearby[0],facts:[{type:'niyama-pickup',mode:'delivery',percent:15}]}]})
 assert.equal(badLocal.entries.length,0)
+const niyamaFirstLink='https://niyama.ru/promos/20_na_pervyy_zakaz_cherez_mobilnoe_prilozhenie/'
+const niyamaFirst=entry(niyamaFirstLink,[{type:'niyama-first',mode:'delivery',percent:20,code:'SMART20'}])
+const niyamaFeed=normaliseRestaurants({region:'Котельники',checkedAt,entries:[niyamaFirst,...nearby]})
+assert.equal(activeRestaurants(niyamaFeed,'delivery',active).find(o=>o.f.type==='niyama-first').f.code,'SMART20')
+assert.equal(activeRestaurants(niyamaFeed,'pickup',active).some(o=>o.f.code==='SMART20'),false)

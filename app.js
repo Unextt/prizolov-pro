@@ -479,14 +479,14 @@ function restaurants() {
   const rows=offers.map(({url,f,verifiedAt,status})=>{
     const merchant={
       'delivery-gift':'Суши Пати','pati-hours':'Суши Пати','up-birthday':'UP SUSHI',
-      'deluxe-second':'Deluxe Pizza','pirogi-bundle':'Пироги родной Осетии','niyama-pickup':'Нияма','sad-delivery':'Белый сад','sad-birthday':'Белый сад',
+      'deluxe-second':'Deluxe Pizza','pirogi-bundle':'Пироги родной Осетии','niyama-pickup':'Нияма','niyama-first':'Нияма','sad-delivery':'Белый сад','sad-birthday':'Белый сад',
     }[f.type] || 'СУШИСЕТ'
     const schedule=restaurantSchedule(f)
     const headline={
       'first-gift':'Филадельфия в подарок','pickup-gift':'Калифорния в подарок',
       'delivery-gift':'Пицца «Маргарита» в подарок','happy-hours':'−'+f.percent+'% · счастливые часы',
       'pati-hours':'−'+f.percent+'% · скидка в будни','up-birthday':'−'+f.percent+'% в день рождения',
-      'deluxe-second':'−'+f.percent+'% на вторую пиццу '+f.size+' см','pirogi-bundle':'Пирог в подарок','niyama-pickup':'−'+f.percent+'% на самовывоз',
+      'deluxe-second':'−'+f.percent+'% на вторую пиццу '+f.size+' см','pirogi-bundle':'Пирог в подарок','niyama-pickup':'−'+f.percent+'% на самовывоз','niyama-first':'−'+f.percent+'% на первую доставку',
       'sad-delivery':'−'+f.percent+'% на заказ с доставкой','sad-birthday':'−'+f.percent+'% имениннику',
     }[f.type]
     const terms={
@@ -499,6 +499,7 @@ function restaurants() {
       'deluxe-second':'Добавьте минимум две пиццы; одна должна быть '+f.size+' см. Скидка только на одну пиццу '+f.size+' см. Без XXL, половинок и совмещения с другими акциями.',
       'sad-delivery':'Скидка на заказ от указанной суммы. Ресторан указывает бесплатную доставку в Котельники; уточните условия и адрес при заказе.',
       'sad-birthday':'В ресторане, на компанию до '+f.maxPeople+' человек. Подтвердите детали у ресторана.',
+      'niyama-first':'Только первый заказ в приложении «Нияма». С другими скидками и спецпредложениями не суммируется.',
       'niyama-pickup':'Выберите «Самовывоз» и точку в Люберцах. Проверьте итог в корзине.',
       'pirogi-bundle':'Не суммируется с другими скидками и акциями. Какой пирог в подарок, уточните при заказе.',
     }[f.type]

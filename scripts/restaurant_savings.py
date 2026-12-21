@@ -22,16 +22,20 @@ NIYAMA = "https://niyama.ru"
 NIYAMA_PICKUP = NIYAMA+"/about/bonus-program/"
 NIYAMA_BRANCH = NIYAMA+"/restaurants/lyubertsy/"
 NIYAMA_ORDER = NIYAMA+"/delivery/"
+NIYAMA_PROMOS = NIYAMA+"/promos/"
+NIYAMA_FIRST = NIYAMA_PROMOS+"20_na_pervyy_zakaz_cherez_mobilnoe_prilozhenie/"
+
 SAD = "https://beliysad.com"
 SAD_DELIVERY = SAD+"/aktsii/besplatnaya-dostavka-edy-"
 SAD_BIRTHDAY = SAD+"/aktsii/skidka-v-den-rozhdeniya"
 SAD_ORDER = SAD+"/delivery"
 
-INDEX = {"niyama":NIYAMA_PICKUP,"beliysad":SAD+"/","setsushi": SET+"/promos", "sushipati": PATI+"/actions",
+INDEX = {"niyama":NIYAMA_PICKUP,"niyamaDelivery":NIYAMA_PROMOS,"beliysad":SAD+"/","setsushi": SET+"/promos", "sushipati": PATI+"/actions",
          "upsushi": UP_PROMOS, "deluxe": DELUXE_INDEX, "pirogi":PIROG_ZONE}
 SET_ZONE = SET+"/delivery"
 RULES = {
     NIYAMA_PICKUP:("niyama","niyama-pickup"),
+    NIYAMA_FIRST:("niyamaDelivery","niyama-first"),
     SAD_DELIVERY:("beliysad","sad-delivery"),
     SAD_BIRTHDAY:("beliysad","sad-birthday"),
     SET+"/promos/16":("setsushi","first-gift"),
@@ -233,6 +237,26 @@ def parse_sad(body, template):
     return [{"type":template,"mode":"delivery","percent":int(m[3]),"min":minimum}] if 1<=minimum<=50000 else None
 
 
+def niyama_first(body):
+    header = re.search(r"Скидка ([1-9]\d?)% на ваш первый заказ в мобильном приложении по промокоду ([А-ЯA-Z0-9-]{3,20})!",body,re.I)
+    if not header:
+        return None
+    rule=body[header.start():].split("Применить промокод",1)[0]
+    steps=re.findall(r"Введите в корзине промокод ([А-ЯA-Z0-9-]{3,20})",rule,re.I)
+    if (len(rule)>1400 or excludes(rule) or [c.upper() for c in steps]!=[header[2].upper()]
+        or "Применить промокод" not in body[header.end():]
+        or not re.search(r"не суммируется между собой, а также с другими скидками и спецпредложениями",rule,re.I)
+        or not re.search(r"Распространяется только на первый заказ из мобильного приложения",rule,re.I)
+        or re.search(r"заказ от \d|не менее \d|(?:только|не действует при) на самовывоз",rule,re.I)):
+        return None
+    return [{"type":"niyama-first","mode":"delivery","percent":int(header[1]),"code":header[2].upper()}]
+
+
+def niyama_delivery_confirmed(body,f):
+    offer=re.findall(r"([1-9]\d?)% скидка на заказы доставки по промокоду ([А-ЯA-Z0-9-]{3,20})",compact(body),re.I)
+    return {(int(percent),code.upper()) for percent,code in offer}=={(f["percent"],f["code"])}
+
+
 def parse(url, body):
     body=compact(body)
     template=RULES.get(url,("",None))[1]
@@ -240,6 +264,8 @@ def parse(url, body):
         return None
     if template in ("sad-delivery","sad-birthday"):
         return parse_sad(body,template)
+    if template=="niyama-first":
+        return niyama_first(body)
     if template=="niyama-pickup":
         return niyama_pickup(body)
     if template=="deluxe-second":
@@ -374,6 +400,9 @@ def collect(previous,permission,download,text_class,now=None):
                 scope,zone,place=read(UP_ZONE)
                 if scope!="ok" or not up_local(zone,place):
                     state=scope if scope!="ok" else "review"
+            elif name=="niyamaDelivery":
+                if not re.search(r"(?<![\d-])[1-9]\d?% на первый заказ через мобильное приложение!",compact(body),re.I):
+                    state="review"
             elif not set(source_rules)&page.links:
                 state="review"
             elif name=="beliysad" and not sad_local(body):
@@ -399,7 +428,7 @@ def collect(previous,permission,download,text_class,now=None):
                     facts=parse(doc,body)
                     if not facts:
                         status="review"
-                elif doc not in page.links:
+                elif doc not in page.links and name!="niyamaDelivery":
                     status="closed"
                 else:
                     status,_,terms=read(doc)
@@ -407,6 +436,12 @@ def collect(previous,permission,download,text_class,now=None):
                         facts=parse(doc,terms)
                         if name=="pirogi" and facts and facts[0]["quantity"]!=pirogi_amount(body,local=True):
                             facts=None
+                        if doc==NIYAMA_FIRST and facts:
+                            confirm,_,delivery_rules=read(NIYAMA_PICKUP)
+                            if (confirm!="ok" or not niyama_delivery_confirmed(delivery_rules,facts[0])
+                                or not re.search(rf"(?<![\d-]){facts[0]['percent']}% на первый заказ через мобильное приложение!",compact(body),re.I)):
+                                facts=None
+                                status=confirm if confirm!="ok" else "review"
                         if name=="beliysad" and facts and doc==SAD_DELIVERY:
                             order,_,order_body=read(SAD_ORDER)
                             if order!="ok" or not sad_local(order_body) or not re.search(r"доступна услуга доставки еды",compact(order_body),re.I):
