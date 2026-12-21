@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import threading
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 ROOT=Path.cwd()
 MOMENT=datetime(2026,12,19,16,39,tzinfo=timezone.utc)
@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 def fit():
                     assert p.evaluate('()=>document.documentElement.scrollWidth<=innerWidth && (!document.querySelector("dialog[open]") || document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth)')
                 p.goto(url)
-                assert p.locator('nav button').count()==5
+                expect(p.locator('nav button')).to_have_count(5)
                 act('savings')
                 p.get_by_text('Подтверждённых предложений пока нет').wait_for()
                 assert p.locator('.saving-card').count()==0
