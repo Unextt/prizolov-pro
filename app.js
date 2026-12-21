@@ -467,7 +467,8 @@ async function copySavingCoupon(el) {
     input.setSelectionRange(0,input.value.length)
   }
 }
-let savingsSection='stores', restaurantMode='all'
+let savingsSection='stores', restaurantMode='all', savingsKind='all'
+const savingsKinds={all:'Все',products:'Цены на товары',coupons:'Промокоды'}
 const restaurantModes={all:'Все',delivery:'Доставка',pickup:'Самовывоз',venue:'В заведении'}
 const savingsSwitch=(action, options, current, label)=>'<div class="saving-switches" role="group" aria-label="'+esc(label)+'">'+
   Object.entries(options).map(([key,title])=>'<button class="chip" type="button" data-a="'+action+'" data-k="'+key+
@@ -590,7 +591,7 @@ function savings() {
     ? 'Источник не разрешил автоматическую проверку.'
     : status==='unavailable' ? 'Источник не ответил. Проверим при следующем обновлении.'
     : !snapshot ? 'Автопоиск ещё не проверил источники.' : ''
-  const rows=offers.map(({url,facts:f,verifiedAt,status:itemStatus})=>{
+  const renderOffer=({url,facts:f,verifiedAt,status:itemStatus})=>{
     const stale=itemStatus==='ok'?'':'<small class="saving-uncertain">Сохранённые правила. Повторная проверка не удалась.</small>'
     if (f.kind==='vv-first') return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>ВкусВилл · доставка</small></div>'+
       '<h3>'+savingRubles(f.discount)+' скидки на первую доставку</h3>'+
@@ -604,10 +605,15 @@ function savings() {
       '<details><summary>Условия</summary><p>Для новых клиентов на сайте или в приложении METRO. Самовывоз и касса не участвуют. Есть исключения по товарам; с другими скидками код не суммируется.</p></details>'+
       '<div class="saving-foot">'+link(url,'Правила METRO','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
     const dates='<small>С '+savingDay.format(new Date(f.startAt))+' до '+savingDay.format(new Date(f.endAt))+' включительно (МСК)</small>'
-    if (f.kind==='magnit-first') return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>Магнит · первый онлайн-заказ</small></div>'+
-      '<h3>Скидка до '+savingRubles(f.cap)+'</h3><p>На первый заказ от <b>'+savingRubles(f.basket)+'</b> на сайте или в приложении.</p>'+
-      savingCoupon(f.code,url)+dates+stale+'<small>Гипермаркеты не участвуют. Проверьте применение к своему адресу.</small>'+
-      '<div class="saving-foot">'+link(url,'Правила Магнита','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
+    if (f.kind==='magnit-first') {
+      const appOnly=f.profile==='app-formats'
+      return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>Магнит · первый онлайн-заказ</small></div>'+
+       '<h3>'+(appOnly?'−'+f.percent+'%, максимум ':'Скидка до ')+savingRubles(f.cap)+'</h3><p>На первый заказ от <b>'+savingRubles(f.basket)+'</b>'+
+       (appOnly?' в приложении.':' на сайте или в приложении.')+'</p>'+savingCoupon(f.code,url)+dates+stale+
+       '<small>'+(appOnly?'Один раз. Только «Экспресс», «Мигом» и «Косметик».':'Гипермаркеты не участвуют.')+
+       ' Проверьте применение к своему адресу.</small>'+
+       '<div class="saving-foot">'+link(url,'Правила Магнита','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
+    }
     if (f.kind==='discount') return '<article class="saving-card"><div class="row">'+badge('Скидка','mint')+'<small>Магнит</small></div>'+
       '<h3>−'+f.percent+'% · '+esc(f.category)+'</h3>'+dates+stale+
       '<p>С картой Магнит Плюс в магазинах «Семейный» и «Экстра». Проверьте свой адрес на сайте сети.</p>'+
@@ -622,18 +628,22 @@ function savings() {
     '<p>Применяется один раз. После сборки итог должен быть не ниже '+savingRubles(f.minimumFinal)+
     '. Если часть товаров недоступна, скидка может уменьшиться. Не действует на заказы с алкоголем и на стоимость доставки. Не суммируется с предложениями программы лояльности. Организатор может завершить акцию досрочно.</p></details>'+
     '<div class="saving-foot">'+link(url,'Правила Fix Price','soft')+'<small>Правила сверены '+savingDay.format(new Date(verifiedAt))+'</small></div></article>'
-  }).join('')
-  return '<div class="savings-menu">'+tabs+'<p class="muted">Скидки и промокоды. Розыгрыши отдельно, в «Акциях».</p>'+
+  }
+  const products=savingsKind==='coupons'?'':daSavings(snapshot)+vvBulkSavings(snapshot)+offers.filter(o=>o.facts.kind==='discount').map(renderOffer).join('')
+  const coupons=savingsKind==='products'?'':offers.filter(o=>o.facts.kind!=='discount').map(renderOffer).join('')
+  const section=(id,title,content)=>content?'<section class="saving-group" data-saving-group="'+id+'" aria-label="'+title+'"><h3>'+title+'</h3>'+content+'</section>':''
+  const links=savingsKind==='coupons'?'':link('https://magnit.ru/promo-catalog','Каталог акций Магнита','text')+
+    link(vvBulkDirectory,'Каталог «Больше — выгодней»','text')+link(daSavingsDirectory,'Еженедельный каталог «ДА!»','text')
+  const rules=savingsKind==='products'?'':link(savingsDirectory,'Правила и скидки Fix Price','text')+
+    link(magnitCouponDirectory,'Промокоды и правила Магнита','text')+link(vvSavingsDirectory,'Все промокоды ВкусВилла','text')+
+    link(metroSavingsDirectory,'Промокоды METRO','text')
+  return '<div class="savings-menu">'+tabs+
+    savingsSwitch('savingsKind',savingsKinds,savingsKind,'Вид предложения')+
+    '<p class="muted">Розыгрыши отдельно, в «Акциях».</p>'+
     (banner?'<div class="info" role="status">'+esc(banner)+'</div>':'')+
-    (daSavings(snapshot)+vvBulkSavings(snapshot)+rows || '<div class="saving-empty"><strong>Подтверждённых предложений пока нет</strong><p class="muted">Не показываем просроченные предложения и те, чьи условия не удалось проверить.</p></div>')+
-    '<div class="saving-official"><small>Официальные каталоги магазинов</small>'+
-    link(savingsDirectory,'Правила и скидки Fix Price','text')+
-    link('https://magnit.ru/promo-catalog','Каталог акций Магнита','text')+
-    link(magnitCouponDirectory,'Промокоды и правила Магнита','text')+
-    link(vvSavingsDirectory,'Все промокоды ВкусВилла','text')+
-    link(vvBulkDirectory,'Каталог «Больше — выгодней»','text')+
-    link(metroSavingsDirectory,'Промокоды METRO','text')+
-    link(daSavingsDirectory,'Еженедельный каталог «ДА!»','text')+'</div></div>'
+    (section('products','Цены на товары',products)+section('coupons','Промокоды и условия',coupons) ||
+     '<div class="saving-empty"><strong>Подтверждённых предложений пока нет</strong><p class="muted">Не показываем просроченные предложения и те, чьи условия не удалось проверить.</p></div>')+
+    '<div class="saving-official"><small>Официальные источники</small>'+links+rules+'</div></div>'
 }
 let savingsMarkup=''
 function openSavings() {
@@ -1317,6 +1327,9 @@ async function action(act, id, el) {
       return $('#lookup-' + id)?.click()
     case 'savingsSection':
       if (id==='food' || id==='stores') savingsSection=id
+      return openSavings()
+    case 'savingsKind':
+      if (Object.hasOwn(savingsKinds,id)) savingsKind=id
       return openSavings()
     case 'restaurantMode':
       if (Object.hasOwn(restaurantModes,id)) restaurantMode=id

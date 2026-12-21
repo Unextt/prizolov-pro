@@ -32,7 +32,7 @@ class Links(HTMLParser):
         self.anchor = None
         text = " ".join(" ".join(label).split())
         if not re.match(r"^(?:Условия|Правила) проведения акции",text,re.I) or not re.search(
-            r"скидк\w* на первый заказ.{0,100}магнит.{0,80}доставка.{0,75}промокод\w*\s+[«\"]?([А-ЯЁA-Z0-9-]{3,20})",text,re.I):
+            r"скидк\w*(?: [1-9]\d?%)? на первый заказ.{0,100}магнит.{0,80}доставка.{0,75}промокод\w*\s+[«\"]?([А-ЯЁA-Z0-9-]{3,20})",text,re.I):
             return
         u = urlsplit(urljoin(INDEX,href))
         url = u._replace(scheme="https").geturl() if u.scheme in ("http","https") and u.netloc=="magnit.ru" else ""
@@ -58,7 +58,20 @@ def parse(text, label):
         rf"в поле «Промокод»[.;]? промокод рассчитан на использование Клиентом только при оформлении первого заказа "
         rf"в сервисе[.;]? промокод не действует в магазинах формата «Гипермаркет»[.;]? максимальная сумма скидки по промокоду "
         rf"([1-9]\d{{2,4}}) рублей[.;]?",section[1],re.I)
-    if not rule or not re.search(r"(?<![\w-])"+re.escape(rule[2])+r"(?![\w-])",label,re.I):
+    profile = {}
+    if not rule:
+        rule = re.fullmatch(
+            rf"в приложении «Магнит: акции и доставка» выбрать доступный формат магазина: Экспресс, Косметик или Мигом "
+            rf"и оформить первый заказ на сумму от ([1-9]\d{{2,5}}) рублей[.;]? при оформлении заказа ввести промокод «({CODE})» "
+            rf"в поле «Промокод»[.;]? промокод можно использовать только один раз[.;]? промокод действует в магазинах формата "
+            rf"«Магнит Мигом», «Магнит Экспресс», «Магнит Косметик»[.;]? максимальная сумма скидки по промокоду "
+            rf"([1-9]\d{{2,4}}) рублей[.;]?",section[1],re.I)
+        percent = re.search(r"скидка ([1-9]\d?)% на первый заказ",label,re.I)
+        heading = re.search(r"Условия проведения акции «[^«»]{0,80}?Скидка ([1-9]\d?)% на первый заказ",text[:2200],re.I)
+        if not (rule and percent and heading and percent[1] == heading[1]):
+            return None
+        profile = {"profile":"app-formats","percent":int(percent[1])}
+    if not re.search(r"(?<![\w-])"+re.escape(rule[2])+r"(?![\w-])",label,re.I):
         return None
     if not re.search(r"2\. Форма проведения Открытая Акция\.",text,re.I):
         return None
@@ -70,7 +83,7 @@ def parse(text, label):
         return None
     return {"kind":"magnit-first","code":rule[2].upper(),"basket":int(rule[1]),"cap":int(rule[3]),
             "startAt":stamp(dt.datetime.combine(start,dt.time.min,MOSCOW)),
-            "endAt":stamp(dt.datetime.combine(end,dt.time(23,59,59),MOSCOW))}
+            "endAt":stamp(dt.datetime.combine(end,dt.time(23,59,59),MOSCOW)),**profile}
 
 
 def collect(previous, read, text_class, now):

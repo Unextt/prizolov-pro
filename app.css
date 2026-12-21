@@ -833,6 +833,8 @@ dialog:has(.shopping-menu) .modalHead .round:focus-visible { outline:2px solid #
 .shelf-source { margin-top:5px; }
 
 .savings-menu { display:grid; gap:10px; }
+.saving-group { display:grid; gap:8px; min-width:0; }
+.saving-group > h3 { margin:2px 0; font-size:var(--text-sm, 14px); }
 .savings-menu > p { margin:2px 0; }
 .saving-card,.saving-empty { border:1px solid var(--border); border-radius:16px; padding:12px; overflow-wrap:anywhere; }
 .saving-card h3 { margin:8px 0 0; font-size:22px; }

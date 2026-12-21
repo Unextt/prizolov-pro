@@ -27,7 +27,7 @@ snapshot=dict(status="ok",checkedAt=stamp,sources={},entries=[entry],
     chibbis=dict(region="Котельники",status="ok",checkedAt=stamp,verifiedAt=stamp,offers=[dict(id="tanuki",name="Тануки",basket=990)]))
 if os.getenv("SOURCE_LIVE_FIXTURES"):
     names={CATALOG:"vv.html",SHOP:"vvshop.html",CITY:"chibbis.html",INDEX:"magnit-promo_rules",
-           entry["url"]:"magnit-akcii_uslovia_2"}
+           entry["url"]:"magnit-akcii_uslovia_2","https://magnit.ru/akcii_uslovia_10":"magnit-akcii_uslovia_10"}
     def download(url,delay):
         data=Path("/tmp",names[url]).read_bytes()
         return (gzip.decompress(data) if data.startswith(b"\x1f\x8b") else data),"text/html","utf-8"
@@ -35,6 +35,7 @@ if os.getenv("SOURCE_LIVE_FIXTURES"):
     assert len(snapshot["vvBulk"]["offers"])>=15
     assert len(snapshot["chibbis"]["offers"])>=3
     assert any(r.get("facts",{}).get("code")=="ДОСТАВКА25" for r in snapshot["entries"])
+    assert any(r.get("facts",{}).get("code")=="ПРОСТО" for r in snapshot["entries"])
     Path("/tmp/prize-source-live.json").write_text(json.dumps(snapshot,ensure_ascii=False))
 
 class Handler(SimpleHTTPRequestHandler):
@@ -59,6 +60,15 @@ with ThreadingHTTPServer(("127.0.0.1",0),Handler) as server,sync_playwright() as
         p.locator('[data-a="savings"]:visible').last.tap()
         p.get_by_role("heading",name="Больше — выгодней").wait_for()
         p.get_by_text("ДОСТАВКА25",exact=True).wait_for()
+        assert p.locator('[data-saving-group="products"]').get_by_role("heading",name="Больше — выгодней").count()==1
+        assert p.locator('[data-saving-group="coupons"]').get_by_text("ДОСТАВКА25",exact=True).count()==1
+        p.get_by_role("button",name="Цены на товары",exact=True).tap()
+        assert not p.get_by_text("ДОСТАВКА25",exact=True).count()
+        p.get_by_role("button",name="Промокоды",exact=True).tap()
+        assert not p.get_by_role("heading",name="Больше — выгодней").count()
+        if os.getenv("SOURCE_LIVE_FIXTURES"):
+            p.get_by_text("ПРОСТО",exact=True).wait_for()
+            p.get_by_text("Один раз. Только «Экспресс», «Мигом» и «Косметик».",exact=False).wait_for()
         p.get_by_role("button",name="Скопировать промокод ДОСТАВКА25").tap()
         p.locator('.saving-code-fallback:not([hidden]) input').wait_for()
         assert p.locator('.saving-code-fallback:not([hidden]) input').input_value()=="ДОСТАВКА25"
@@ -78,6 +88,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),Handler) as server,sync_playwright() as
         p.evaluate("()=>document.dispatchEvent(new Event('visibilitychange'))")
         assert not p.get_by_role("heading",name="Блюдо за баллы к заказу").count()
         p.get_by_role("button",name="Магазины",exact=True).tap()
+        assert p.get_by_role("button",name="Промокоды",exact=True).get_attribute("aria-pressed")=="true"
+        p.get_by_role("button",name="Все",exact=True).tap()
         assert not p.get_by_role("heading",name="Больше — выгодней").count()
         assert not p.get_by_text("ДОСТАВКА25",exact=True).count()
         assert not errors,errors

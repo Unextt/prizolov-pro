@@ -127,3 +127,7 @@ assert.equal(normal(entry(couponUrl+'?redirect=x',magnitFirst)).entries.length,0
 const badBulk={...vvBulk,offers:[{...vvRow,path:'//evil.test/goroshek-55217/'}]}
 assert.equal(normaliseSavings({status:'ok',checkedAt,entries:[],vvBulk:badBulk}).vvBulk,null)
 console.log('OK: official delivery coupons, multi-buy prices and address-sensitive loyalty dishes are isolated and expire')
+const appCode={...magnitFirst,code:'ПРОСТО',profile:'app-formats',percent:25,cap:2000}
+assert.equal(normal(entry(couponUrl,appCode)).entries.length,1)
+assert.equal(normal(entry(couponUrl,{...appCode,profile:'unknown'})).entries.length,0)
+assert.equal(normal(entry(couponUrl,{...appCode,percent:'25'})).entries.length,0)

@@ -79,7 +79,9 @@ export function activeVvBulk(raw,now=new Date()) {
   return raw?.offers && t>=v && t-v<=86400000 ? raw.offers.filter(o=>t<=Date.parse(o.endAt)) : []
 }
 const magnitDeliveryPattern=/^https:\/\/magnit\.ru\/akcii_uslovia_[1-9]\d{0,3}$/
-const validMagnitDelivery=f=>f && f.kind==='magnit-first' && typeof f.code==='string' && /^[А-ЯЁA-Z0-9][А-ЯЁA-Z0-9-]{2,19}$/.test(f.code) &&
+const validMagnitDelivery=f=>f && f.kind==='magnit-first' &&
+  (f.profile==='app-formats'?Number.isInteger(f.percent) && f.percent>0 && f.percent<=99:f.profile===undefined && f.percent===undefined) &&
+  typeof f.code==='string' && /^[А-ЯЁA-Z0-9][А-ЯЁA-Z0-9-]{2,19}$/.test(f.code) &&
   Number.isInteger(f.basket) && f.basket>=100 && f.basket<1e6 && Number.isInteger(f.cap) && f.cap>=100 && f.cap<1e5 &&
   instant(f.startAt) && instant(f.endAt) && f.startAt.endsWith('T21:00:00Z') && f.endAt.endsWith('T20:59:59Z') &&
   f.startAt<f.endAt && Date.parse(f.endAt)-Date.parse(f.startAt)<=5*366*86400000
