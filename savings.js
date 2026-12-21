@@ -1,6 +1,10 @@
 // No recommendation claims a code will be accepted by a particular user's cart.
 export const savingsDirectory = 'https://fix-price.com/rules'
 export const vvSavingsDirectory = 'https://vkusvill.ru/promocodes/'
+export const vvBulkDirectory = 'https://vkusvill.ru/offers/bolshe-vygodney.html'
+export const vvLocalShop = 'https://vkusvill.ru/shops/?shop_id=3261'
+export const magnitCouponDirectory = 'https://magnit.ru/promo_rules'
+export const chibbisDirectory = 'https://chibbis.ru/kotelniki/restaurants'
 export const metroSavingsDirectory = 'https://online.metro-cc.ru/promo/promocode/'
 export const daSavingsDirectory = 'https://market-da.ru/actions/'
 export const daShopDirectory = 'https://market-da.ru/shops/'
@@ -54,21 +58,57 @@ export function activeDa(r,now=new Date()) {
   return r.offers.filter(o=>t>=Date.parse(o.startAt) && t<=Date.parse(o.endAt))
     .sort((a,b)=>a.endAt.localeCompare(b.endAt))
 }
+function normaliseVvBulk(raw) {
+  if (!raw || raw.region!=='Котельники' || !daStatuses.includes(raw.status) || !instant(raw.checkedAt)) return null
+  const base={region:raw.region,status:raw.status,checkedAt:raw.checkedAt}
+  if (!['ok','blocked','unavailable'].includes(raw.status) || !instant(raw.verifiedAt) || raw.verifiedAt>raw.checkedAt ||
+      raw.address!=='Кузьминская, 17' || !Array.isArray(raw.offers) || raw.offers.length>40) return raw.status==='ok'?null:base
+  const rows=raw.offers.filter(o=>o && typeof o.path==='string' && typeof o.id==='string' &&
+    /^\d{1,9}$/.test(o.id) && /^\/goods\/[a-z0-9][a-z0-9-]{0,135}-[0-9]{1,9}\/$/.test(o.path) && o.path.endsWith('-'+o.id+'/') &&
+    daText(o.name,150) && !daRestricted.test(o.name) && typeof o.pack==='string' &&
+    (!o.pack || /^\d+(?:[.,]\d+)? (?:г|кг|л|мл|шт)$/.test(o.pack)) && daPrice(o.priceKop) && daPrice(o.wasKop) && o.wasKop>o.priceKop &&
+    ['шт','кг'].includes(o.unit) && Number.isInteger(o.minimum100) && o.minimum100>0 && o.minimum100<=10000 &&
+    (o.unit==='кг' || o.minimum100>=200 && o.minimum100%100===0) && typeof o.onlineOnly==='boolean' && instant(o.endAt) &&
+    o.endAt.endsWith('T20:59:59Z') && Date.parse(o.endAt)-Date.parse(raw.verifiedAt)<=32*86400000)
+  const offers=rows.filter(o=>rows.filter(p=>p.id===o.id).length===1)
+  if (!offers.length) return raw.status==='ok'?null:base
+  return {...base,verifiedAt:raw.verifiedAt,address:raw.address,offers}
+}
+export function activeVvBulk(raw,now=new Date()) {
+  const t=+now,v=Date.parse(raw?.verifiedAt)
+  return raw?.offers && t>=v && t-v<=86400000 ? raw.offers.filter(o=>t<=Date.parse(o.endAt)) : []
+}
+const magnitDeliveryPattern=/^https:\/\/magnit\.ru\/akcii_uslovia_[1-9]\d{0,3}$/
+const validMagnitDelivery=f=>f && f.kind==='magnit-first' && typeof f.code==='string' && /^[А-ЯЁA-Z0-9][А-ЯЁA-Z0-9-]{2,19}$/.test(f.code) &&
+  Number.isInteger(f.basket) && f.basket>=100 && f.basket<1e6 && Number.isInteger(f.cap) && f.cap>=100 && f.cap<1e5 &&
+  instant(f.startAt) && instant(f.endAt) && f.startAt.endsWith('T21:00:00Z') && f.endAt.endsWith('T20:59:59Z') &&
+  f.startAt<f.endAt && Date.parse(f.endAt)-Date.parse(f.startAt)<=5*366*86400000
+function normaliseChibbis(r) {
+  if (!r || r.region!=='Котельники' || r.status!=='ok' || !instant(r.checkedAt) ||
+      !instant(r.verifiedAt) || r.verifiedAt!==r.checkedAt || !Array.isArray(r.offers) || r.offers.length>20) return null
+  const rows=r.offers.filter(o=>o && typeof o.id==='string' && /^[a-z0-9-]{1,60}$/.test(o.id) &&
+    daText(o.name,70) && !daRestricted.test(o.name) && Number.isInteger(o.basket) && o.basket>=100 && o.basket<1e5)
+  return {verifiedAt:r.verifiedAt,offers:rows.filter(o=>rows.filter(p=>p.id===o.id).length===1)}
+}
+export function activeChibbis(r,now=new Date()) {
+  const t=+now,v=Date.parse(r?.verifiedAt)
+  return r?.offers && t>=v && t-v<=12*60*60*1000 ? r.offers : []
+}
 const storeRules = new Map([[vvSavingsDirectory,validVv],[metroSavingsDirectory,validMetro]])
 export function normaliseSavings(raw) {
   if (!raw || !sourceStatuses.includes(raw.status) || !instant(raw.checkedAt) || !Array.isArray(raw.entries) || raw.entries.length>30) return null
   const seen=new Set(), entries=[]
   for(const r of raw.entries) {
-    const url=typeof r?.url==='string' && r.url, link=url && linkPattern.exec(url), mag=url && magnitPattern.exec(url), store=storeRules.get(url)
-    if ((!link && !mag && !store) || seen.has(url) || ![...sourceStatuses,'closed'].includes(r.status) || !instant(r.checkedAt)) continue
-    const facts = ['ok','blocked','unavailable'].includes(r.status) && instant(r.verifiedAt) && r.verifiedAt<=r.checkedAt && (link?validCoupon(r.facts,link):store?store(r.facts):validDiscount(r.facts)) ? r.facts : null
+    const url=typeof r?.url==='string' && r.url, link=url && linkPattern.exec(url), mag=url && magnitPattern.exec(url), magCode=url && magnitDeliveryPattern.test(url), store=storeRules.get(url)
+    if ((!link && !mag && !magCode && !store) || seen.has(url) || ![...sourceStatuses,'closed'].includes(r.status) || !instant(r.checkedAt)) continue
+    const facts = ['ok','blocked','unavailable'].includes(r.status) && instant(r.verifiedAt) && r.verifiedAt<=r.checkedAt && (link?validCoupon(r.facts,link):store?store(r.facts):magCode?validMagnitDelivery(r.facts):validDiscount(r.facts)) ? r.facts : null
     if (r.status==='ok' && !facts) continue
     entries.push({url,status:r.status,checkedAt:r.checkedAt,...(facts?{facts,verifiedAt:r.verifiedAt}:{})})
     seen.add(url)
   }
-  const sources=Object.fromEntries(['fix','magnit','vv','metro','da'].filter(k=>[...sourceStatuses,'closed'].includes(raw.sources?.[k]))
+  const sources=Object.fromEntries(['fix','magnit','vv','metro','da','vvBulk','magnitDelivery','chibbis'].filter(k=>[...sourceStatuses,'closed'].includes(raw.sources?.[k]))
     .map(k=>[k,raw.sources[k]]))
-  return {status:raw.status,checkedAt:raw.checkedAt,sources,entries,da:normaliseDa(raw.da),restaurants:normaliseRestaurants(raw.restaurants)}
+  return {status:raw.status,checkedAt:raw.checkedAt,sources,entries,da:normaliseDa(raw.da),vvBulk:normaliseVvBulk(raw.vvBulk),chibbis:normaliseChibbis(raw.chibbis),restaurants:normaliseRestaurants(raw.restaurants)}
 }
 const restaurantRules = new Map([
   ['https://kotelniki.setsushi.ru/promos/16','first-gift'],
@@ -149,9 +189,9 @@ export function activeSavings(feed, now=new Date()) {
   for (const r of feed?.entries || []) {
     const undated=storeRules.has(r.url)
     if (!r.facts || ['review','closed'].includes(r.status) || Date.parse(r.verifiedAt)>t ||
-      t-Date.parse(r.verifiedAt)>(undated?freshness/2:freshness) ||
+      t-Date.parse(r.verifiedAt)>(undated || magnitDeliveryPattern.test(r.url)?freshness/2:freshness) ||
       !undated && (t<Date.parse(r.facts.startAt) || t>Date.parse(r.facts.endAt))) continue
-    const key=(undated?r.facts.kind+':':'')+(r.facts.code || magnitPattern.exec(r.url)?.[1])
+    const key=(undated || magnitDeliveryPattern.test(r.url)?r.facts.kind+':':'')+(r.facts.code || magnitPattern.exec(r.url)?.[1])
     const group=groups.get(key) || []
     group.push(r)
     groups.set(key,group)

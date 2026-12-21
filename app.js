@@ -1,4 +1,4 @@
-import { activeSavings, activeRestaurants, restaurantSchedule, savingsDirectory, vvSavingsDirectory, metroSavingsDirectory, activeDa, daSavingsDirectory, daShopDirectory } from './savings.js'
+import { activeSavings, activeRestaurants, restaurantSchedule, savingsDirectory, vvSavingsDirectory, metroSavingsDirectory, activeDa, daSavingsDirectory, daShopDirectory, activeVvBulk, vvBulkDirectory, vvLocalShop, magnitCouponDirectory, chibbisDirectory, activeChibbis } from './savings.js'
 import { matchReceiptPromos, receiptStores } from './receipt-match.js'
 import {
   states,
@@ -515,6 +515,7 @@ function restaurants() {
       '<details><summary>Условия</summary><p>'+terms+'</p></details>'+
       '<div class="saving-foot">'+link(url,'Правила ресторана','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
   }).join('')
+  const loyalty=chibbisSavings()
   const emptyInfo=restaurantMode==='venue'?'Подтверждённых скидок в заведениях пока нет.':
     restaurantMode==='all'?'Подтверждённых предложений ресторанов пока нет.':'Для этого способа заказа пока нет подтверждённых предложений.'
   const statuses=Object.values(feedSlice?.sources || {})
@@ -525,9 +526,9 @@ function restaurants() {
   return '<section class="restaurant-savings"><h3>Котельники</h3>'+
     '<small>Местные заведения и доставка в Котельники.</small>'+
     savingsSwitch('restaurantMode',restaurantModes,restaurantMode,'Способ заказа')+
-    (!rows && notice?'<div class="info" role="status">'+notice+'</div>':'')+
-    (rows||'<div class="saving-empty"><strong>'+emptyInfo+'</strong></div>')+
-    (rows && notice?'<small role="status">'+notice+'</small>':'')+
+    (!rows && !loyalty && notice?'<div class="info" role="status">'+notice+'</div>':'')+
+    (rows+loyalty||'<div class="saving-empty"><strong>'+emptyInfo+'</strong></div>')+
+    ((rows || loyalty) && notice?'<small role="status">'+notice+'</small>':'')+
     '<div class="saving-official"><small>Официальные страницы ресторанов</small>'+
     (restaurantMode==='venue'?
       link('https://www.xn----7sbbh4bxaammk1b0e.xn--p1ai/','Меню «Царь Востока»','text')+
@@ -538,6 +539,16 @@ function restaurants() {
       link('https://deluxe.pizza/actions','Акции Deluxe Pizza','text'))+'</div></section>'
 }
 
+function chibbisSavings() {
+  const data=feed.monitor?.savings?.chibbis, rows=activeChibbis(data)
+  if (restaurantMode!=='all' && restaurantMode!=='delivery' || !rows.length) return ''
+  return '<article class="saving-card saving-da"><div class="row">'+badge('За баллы','mint')+'<small>Чиббис · доставка</small></div>'+
+    '<h3>Блюдо за баллы к заказу</h3><p>Нужны баллы Чиббис. Выбери блюдо в корзине; доступность и сумма заказа зависят от адреса.</p>'+
+    '<details><summary>Рестораны и минимальные суммы · '+rows.length+'</summary><ul>'+rows.map(r=>
+      '<li class="saving-da-item"><strong>'+esc(r.name)+'</strong> · от '+esc(savingRubles(r.basket))+'</li>').join('')+'</ul></details>'+
+    '<div class="saving-foot">'+link(chibbisDirectory,'Рестораны в Котельниках','soft')+
+    '<small>Проверено '+esc(dateLocal(data.verifiedAt))+'</small></div></article>'
+}
 function daSavings(snapshot) {
   const da=snapshot?.da, rows=activeDa(da)
   if (!rows.length) return ''
@@ -553,6 +564,21 @@ function daSavings(snapshot) {
     '<details><summary>Магазины в Котельниках</summary><ul>'+da.shops.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></details>'+
     '<div class="saving-foot">'+link(daSavingsDirectory,'Каталог «ДА!»','soft')+
     link(daShopDirectory,'Адреса магазинов «ДА!»','text')+'<small>Проверено '+esc(dateLocal(da.verifiedAt))+'</small></div></article>'
+}
+function vvBulkSavings(snapshot) {
+  const catalog=snapshot?.vvBulk, rows=activeVvBulk(catalog)
+  if (!rows.length) return ''
+  const money=k=>(k/100).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽'
+  const line=o=>'<li class="saving-da-item"><strong>'+link('https://vkusvill.ru'+o.path,o.name,'text')+'</strong>'+
+    (o.pack?'<span>'+esc(o.pack)+'</span>':'')+'<br><b>'+esc(money(o.priceKop))+'/'+esc(o.unit)+'</b> <del>'+esc(money(o.wasKop))+'</del>'+
+    '<small>От '+esc((o.minimum100/100).toLocaleString('ru-RU'))+' '+esc(o.unit)+' · до '+esc(savingDay.format(new Date(o.endAt)))+(o.onlineOnly?' · только онлайн':'')+'</small></li>'
+  const list=a=>'<ul>'+a.map(line).join('')+'</ul>'
+  return '<article class="saving-card saving-da"><div class="row">'+badge('Каталог','mint')+'<small>ВкусВилл · Котельники</small></div>'+
+    '<h3>Больше — выгодней</h3><p>Цена за штуку или килограмм при покупке указанного количества одного товара. Наличие и итоговую цену проверьте по адресу.</p>'+
+    (catalog.status==='ok'?'':'<small class="saving-uncertain">Сохранённый каталог. Повторная проверка не удалась.</small>')+
+    list(rows.slice(0,4))+(rows.length>4?'<details><summary>Ещё '+(rows.length-4)+' из каталога</summary>'+list(rows.slice(4))+'</details>':'')+
+    '<div class="saving-foot">'+link(vvBulkDirectory,'Условия ВкусВилла','soft')+
+    link(vvLocalShop,'Магазин на Кузьминской, 17','text')+'<small>Проверено '+esc(dateLocal(catalog.verifiedAt))+'</small></div></article>'
 }
 function savings() {
   const tabs=savingsSwitch('savingsSection',{stores:'Магазины',food:'Рестораны'},savingsSection,'Раздел экономии')
@@ -578,6 +604,10 @@ function savings() {
       '<details><summary>Условия</summary><p>Для новых клиентов на сайте или в приложении METRO. Самовывоз и касса не участвуют. Есть исключения по товарам; с другими скидками код не суммируется.</p></details>'+
       '<div class="saving-foot">'+link(url,'Правила METRO','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
     const dates='<small>С '+savingDay.format(new Date(f.startAt))+' до '+savingDay.format(new Date(f.endAt))+' включительно (МСК)</small>'
+    if (f.kind==='magnit-first') return '<article class="saving-card"><div class="row">'+badge('Промокод','mint')+'<small>Магнит · первый онлайн-заказ</small></div>'+
+      '<h3>Скидка до '+savingRubles(f.cap)+'</h3><p>На первый заказ от <b>'+savingRubles(f.basket)+'</b> на сайте или в приложении.</p>'+
+      savingCoupon(f.code,url)+dates+stale+'<small>Гипермаркеты не участвуют. Проверьте применение к своему адресу.</small>'+
+      '<div class="saving-foot">'+link(url,'Правила Магнита','soft')+'<small>Проверено '+esc(dateLocal(verifiedAt))+'</small></div></article>'
     if (f.kind==='discount') return '<article class="saving-card"><div class="row">'+badge('Скидка','mint')+'<small>Магнит</small></div>'+
       '<h3>−'+f.percent+'% · '+esc(f.category)+'</h3>'+dates+stale+
       '<p>С картой Магнит Плюс в магазинах «Семейный» и «Экстра». Проверьте свой адрес на сайте сети.</p>'+
@@ -595,11 +625,13 @@ function savings() {
   }).join('')
   return '<div class="savings-menu">'+tabs+'<p class="muted">Скидки и промокоды. Розыгрыши отдельно, в «Акциях».</p>'+
     (banner?'<div class="info" role="status">'+esc(banner)+'</div>':'')+
-    (daSavings(snapshot)+rows || '<div class="saving-empty"><strong>Подтверждённых предложений пока нет</strong><p class="muted">Не показываем просроченные предложения и те, чьи условия не удалось проверить.</p></div>')+
+    (daSavings(snapshot)+vvBulkSavings(snapshot)+rows || '<div class="saving-empty"><strong>Подтверждённых предложений пока нет</strong><p class="muted">Не показываем просроченные предложения и те, чьи условия не удалось проверить.</p></div>')+
     '<div class="saving-official"><small>Официальные каталоги магазинов</small>'+
     link(savingsDirectory,'Правила и скидки Fix Price','text')+
     link('https://magnit.ru/promo-catalog','Каталог акций Магнита','text')+
+    link(magnitCouponDirectory,'Промокоды и правила Магнита','text')+
     link(vvSavingsDirectory,'Все промокоды ВкусВилла','text')+
+    link(vvBulkDirectory,'Каталог «Больше — выгодней»','text')+
     link(metroSavingsDirectory,'Промокоды METRO','text')+
     link(daSavingsDirectory,'Еженедельный каталог «ДА!»','text')+'</div></div>'
 }

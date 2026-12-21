@@ -109,3 +109,21 @@ assert.deepEqual(activeDa(normDa({...daRaw,verifiedAt:last,checkedAt:last}),cuto
 assert.equal(activeDa(normDa(daRaw),new Date('2026-12-20T16:35:01Z')).length,0)
 assert.deepEqual(activeDa(normDa({...daRaw,offers:[daBread,{...daBread,priceKop:4290},daHerring]}),active).map(o=>o.id),['124'])
 console.log('OK: official Да catalogue, Kotelniki branches, date-specific expiry, restricted products, 24-hour caution')
+
+const {activeVvBulk, activeChibbis}=await import('../savings.js')
+const vvRow={id:'55217',path:'/goods/goroshek-55217/',name:'Горошек',pack:'400 г',
+  priceKop:13600,wasKop:15600,unit:'шт',minimum100:200,onlineOnly:true,endAt:'2026-12-20T20:59:59Z'}
+const vvBulk={region:'Котельники',status:'ok',checkedAt,verifiedAt:checkedAt,address:'Кузьминская, 17',offers:[vvRow]}
+const chibbis={region:'Котельники',status:'ok',checkedAt,verifiedAt:checkedAt,offers:[{id:'tanuki',name:'Тануки',basket:990}]}
+const couponUrl='https://magnit.ru/akcii_uslovia_2'
+const magnitFirst={kind:'magnit-first',code:'ДОСТАВКА25',basket:1000,cap:4000,startAt:'2023-08-31T21:00:00Z',endAt:'2026-12-31T20:59:59Z'}
+const extra=normaliseSavings({status:'ok',checkedAt,entries:[entry(couponUrl,magnitFirst)],vvBulk,chibbis})
+assert.equal(activeVvBulk(extra.vvBulk,active)[0].onlineOnly,true)
+assert.equal(activeVvBulk(extra.vvBulk,twoDaysLater).length,0)
+assert.equal(activeChibbis(extra.chibbis,active)[0].basket,990)
+assert.equal(activeChibbis(extra.chibbis,new Date('2026-12-20T05:00:00Z')).length,0)
+assert.equal(activeSavings(extra,active)[0].facts.code,'ДОСТАВКА25')
+assert.equal(normal(entry(couponUrl+'?redirect=x',magnitFirst)).entries.length,0)
+const badBulk={...vvBulk,offers:[{...vvRow,path:'//evil.test/goroshek-55217/'}]}
+assert.equal(normaliseSavings({status:'ok',checkedAt,entries:[],vvBulk:badBulk}).vvBulk,null)
+console.log('OK: official delivery coupons, multi-buy prices and address-sensitive loyalty dishes are isolated and expire')

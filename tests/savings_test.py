@@ -114,8 +114,8 @@ class Savings(unittest.TestCase):
             checked.append(url)
             return offers.get(url,"unrelated").encode(),"text/html","utf-8"
         denied=collect({},lambda url:(not url.startswith("https://fix-price.com/"),2),download,TextOnly,MOMENT)
-        self.assertEqual(denied["sources"],{"fix":"blocked","magnit":"ok","vv":"review","metro":"review","da":"review"})
-        self.assertEqual(checked,[MAGNIT_INDEX,VV_PROMOS,METRO_PROMOS,TOYS,DA_SHOPS])
+        self.assertEqual(denied["sources"],{"fix":"blocked","magnit":"ok","vv":"review","metro":"review","da":"review","vvBulk":"review","magnitDelivery":"review","chibbis":"review"})
+        self.assertEqual(checked,[MAGNIT_INDEX,VV_PROMOS,METRO_PROMOS,TOYS,DA_SHOPS,"https://vkusvill.ru/shops/?shop_id=3261","https://magnit.ru/promo_rules","https://chibbis.ru/kotelniki/restaurants"])
         self.assertEqual([x.get("facts",{}).get("kind") for x in denied["entries"]], [None,None,None,None,"discount"])
         permitted=collect(denied,lambda u:(True,2),download,TextOnly,MOMENT)
         self.assertEqual([x["facts"]["kind"] for x in permitted["entries"] if x["status"]=="ok"],["coupon","discount"])
@@ -209,6 +209,69 @@ class DaSavings(unittest.TestCase):
         rows={x['id']:x for x in result['offers']}
         self.assertEqual((rows['6905']['priceKop'],rows['6905']['endAt']),(4490,'2026-12-23T20:59:59Z'))
         self.assertEqual((rows['6811']['priceKop'],rows['6811']['endAt']),(19990,'2026-12-30T20:59:59Z'))
+
+class AdditionalSources(unittest.TestCase):
+    def test_vv_bulk_requires_exact_display_price_units_and_dates(self):
+        from vv_bulk_savings import parse_catalogue, collect_vv_bulk, SHOP
+        intro = ("<p>Выгодная цена действует при покупке нескольких штук одного продукта</p>"
+                 "<p>Акция действует во всех магазинах ВкусВилл, а также при заказе доставки и самовывозе.</p>")
+        def item(id="91",title="Горошек",notice="При покупке от 2 шт по 22.12",shown="136 ₽/шт",old="156"):
+            return f'''<div class="ProductCard" data-id="{id}"><a class="ProductCard__link" href="/goods/goroshek-{id}/">
+            <span class="js-product-v-tizer__title-text">{title}</span><span class="js-product-v-tizer__title-weight">400 г</span>
+            </a><span class="Price--label">{shown}</span><span class="Price _last">{old} ₽</span>
+            <span class="js-datalayer-catalog-list-price">136</span><span class="js-datalayer-catalog-list-price-old">{old}</span>
+            <div class="ProductCard__notice">{notice}</div></div>'''
+        wrap = lambda blocks: intro+'<div data-hash="bonus_product_list">'+blocks+'</div>'
+        one=parse_catalogue(wrap(item()),MOMENT)[0]
+        self.assertEqual((one['priceKop'],one['minimum100'],one['unit'],one['endAt']),(13600,200,'шт','2026-12-22T20:59:59Z'))
+        for x in (item(shown="137 ₽/шт"),item(notice="При покупке от 0.3 кг по 22.12"),item(notice="При покупке от 2 шт по 18.12"),
+                  item(title="Сидр"),item()+item(notice="При покупке от 3 шт по 22.12")):
+            self.assertEqual(parse_catalogue(wrap(x),MOMENT),[])
+        january=parse_catalogue(wrap(item(notice="При покупке от 2 шт по 08.01 только онлайн")),MOMENT)[0]
+        self.assertTrue(january['onlineOnly'])
+        self.assertEqual(january['endAt'],'2027-01-08T20:59:59Z')
+        def read(url):
+            return "ok",("<title>ВкусВилл - г. Котельники, ул. Кузьминская, д. 17</title>" if url==SHOP else wrap(item()))
+        first=collect_vv_bulk({},read,MOMENT)
+        self.assertEqual(first["offers"],[one])
+        self.assertEqual(collect_vv_bulk(first,lambda _:("blocked",""),MOMENT)["offers"],[one])
+        self.assertNotIn("offers",collect_vv_bulk(first,lambda _:("blocked",""),MOMENT.replace(day=21)))
+
+    def test_magnit_coupon_index_and_exact_terms(self):
+        from magnit_delivery import collect, INDEX
+        detail='''2. Форма проведения Открытая Акция.
+        5.1. Срок проведения Акции: с 1 сентября 2023 г по 31 декабря 2026 г. 5.2.
+        7.1.2. В период, указанный в п. 5.1. Участник должен: на сайте magnit.ru или в приложении «Магнит: акции и доставка» оформить заказ первый заказ
+        в сервисе на сумму от 1000 рублей при оформлении заказа ввести промокод «ДОСТАВКА25»
+        в поле «Промокод» промокод рассчитан на использование Клиентом только при оформлении первого заказа
+        в сервисе промокод не действует в магазинах формата «Гипермаркет» максимальная сумма скидки по промокоду
+        4000 рублей 7.1.3.'''
+        url="https://magnit.ru/akcii_uslovia_2"
+        label='Условия проведения акции «Скидка на первый заказ в приложении Магнит: акции и доставка по промокоду «Доставка25»»'
+        index=f'<a href="{url.replace("https:", "http:")}">{label}</a><a href="https://example.org/akcii_uslovia_99">{label}</a>'
+        def run(body=detail, now=MOMENT):
+            return collect([],lambda u:("ok", index if u==INDEX else "<p>"+body+"</p>" if u==url else self.fail(u)),TextOnly,now)
+        status,rows=run()
+        self.assertEqual(status,"ok")
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["facts"],{"kind":"magnit-first","code":"ДОСТАВКА25","basket":1000,"cap":4000,
+            "startAt":"2023-08-31T21:00:00Z","endAt":"2026-12-31T20:59:59Z"})
+        for body in (detail.replace("Открытая","Персональная"),detail.replace("ДОСТАВКА25","ДОСТАВКА30"),
+                     detail.replace("максимальная сумма","для приглашённых максимальная сумма")):
+            self.assertEqual(run(body)[1][0]["status"],"review")
+        self.assertEqual(run(now=MOMENT.replace(year=2027,month=1,day=1))[1][0]["status"],"closed")
+
+    def test_chibbis_local_points_not_generic_badges(self):
+        from chibbis_savings import parse
+        import json
+        event={"@type":"Event","name":"🎁 Одно блюдо в подарок к заказу","organizer":{"url":"https://chibbis.ru"},
+               "location":{"address":{"addressLocality":"Котельники"}},"startDate":"2026-12-01T00:00:00Z","endDate":"2026-12-31T23:59:59Z"}
+        item='<div title="От 990 ₽ подарок">За баллы от 990 ₽</div><a href="/kotelniki/restaurant/tanuki/menu"><span>Тануки</span></a>'
+        page=lambda evt,body: '<script type="application/ld+json">'+json.dumps(evt,ensure_ascii=False)+'</script>'+body
+        self.assertEqual(parse(page(event,item),MOMENT),[{"id":"tanuki","name":"Тануки","basket":990}])
+        for bad in (item.replace("За баллы от 990","За баллы от 500"),item.replace("/kotelniki/","/moscow/"),item.replace("За баллы от","Акция от")):
+            self.assertEqual(parse(page(event,bad),MOMENT),[])
+        self.assertEqual(parse(page({**event,"endDate":"2026-12-18T00:00:00Z"},item),MOMENT),[])
 
 if __name__=="__main__":
     unittest.main()

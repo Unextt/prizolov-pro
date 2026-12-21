@@ -309,5 +309,17 @@ class Discovery(unittest.TestCase):
             curated=discover({"items":catalog["items"]+first["items"]},{"discovery":again},src)
         self.assertFalse(curated["items"])
 
+class MagnitRulesHost(unittest.TestCase):
+    def test_scoped_grocery_campaign_pdf(self):
+        from discover import rules_pdf_link
+        origin="https://magnit.ru/promo-product/2191470-example"
+        url=("https://storage.yandexcloud.net/web-admin-api-core-prod/web-common-content/upload/"
+             "8477c717-d0f9-49e1-861b-e7d3477d98f5.pdf")
+        link=lambda u: f'<a href="{u}">Полные правила акции</a>'
+        self.assertEqual(rules_pdf_link(link(url),origin),url)
+        self.assertIsNone(rules_pdf_link(link(url),origin.replace("magnit.ru","example.org")))
+        self.assertIsNone(rules_pdf_link(link(url.replace("web-admin-api-core-prod","other-bucket")),origin))
+        self.assertIsNone(rules_pdf_link(link(url+"?other=1"),origin))
+
 if __name__=="__main__":
     unittest.main()

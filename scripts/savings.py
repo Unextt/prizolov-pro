@@ -6,6 +6,9 @@ import re
 from urllib.error import HTTPError
 from urllib.parse import urljoin
 from da_savings import collect_da
+from vv_bulk_savings import collect_vv_bulk
+from magnit_delivery import collect as collect_magnit_delivery
+from chibbis_savings import collect as collect_chibbis
 
 INDEX = "https://fix-price.com/rules"
 DOC = (
@@ -252,6 +255,10 @@ def collect(previous, permission, download, text_class, now=None):
             row.update(facts=previous_row["facts"],verifiedAt=previous_row["verifiedAt"])
         entries.append(row)
     da=collect_da(previous.get("da"),read,now)
-    sources={"fix":status,"magnit":magnit_status,**standalone_status,"da":da["status"]}
+    vv_bulk=collect_vv_bulk(previous.get("vvBulk"),read,now)
+    magnit_delivery,coupons=collect_magnit_delivery(previous.get("entries",[]),read,text_class,now)
+    chibbis=collect_chibbis(read,now)
+    entries.extend(coupons)
+    sources={"fix":status,"magnit":magnit_status,**standalone_status,"da":da["status"],"vvBulk":vv_bulk["status"],"magnitDelivery":magnit_delivery,"chibbis":chibbis["status"]}
     overall="ok" if "ok" in sources.values() else "blocked" if all(x=="blocked" for x in sources.values()) else "unavailable"
-    return {"status":overall,"checkedAt":when,"sources":sources,"entries":entries,"da":da}
+    return {"status":overall,"checkedAt":when,"sources":sources,"entries":entries,"da":da,"vvBulk":vv_bulk,"chibbis":chibbis}

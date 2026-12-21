@@ -321,7 +321,19 @@ def rules_pdf_link(html, page):
         p = urllib.parse.urlsplit(url)
         if p.scheme != "https" or p.username or p.password or p.query:
             continue
-        if p.hostname not in RULE_HOSTS and p.hostname != urllib.parse.urlsplit(page).hostname:
+        origin = urllib.parse.urlsplit(page)
+        magnit_rules_bucket = (
+            origin.scheme == "https" and origin.netloc == "magnit.ru"
+            and re.fullmatch(r"/(?:promo-product|anons|popular)/[a-zA-Z0-9_-]+/?", origin.path)
+            and p.netloc == "storage.yandexcloud.net"
+            and re.fullmatch(
+                r"/web-admin-api-core-prod/web-common-content/upload/"
+                r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.pdf", p.path
+            )
+        )
+        if p.port not in (None, 443) or (
+            not magnit_rules_bucket and p.hostname not in RULE_HOSTS and p.hostname != origin.hostname
+        ):
             continue
         if (
             p.path.lower().endswith(".pdf")
