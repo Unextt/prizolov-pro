@@ -185,3 +185,47 @@ const gala={kind:'Чек',site:'https://galamart.ru/offers/2026_12_01_novogodnij
 for(const [date,phase] of [['2026-12-31','regular'],['2027-01-01','conditional'],['2027-01-15','conditional'],['2027-01-16','registration'],['2027-01-31','registration'],['2027-02-01','']])
   assert.equal(galamartCouponPhase(gala,date),phase)
 assert.equal(galamartCouponPhase({...gala,site:gala.site.replace('galamart.ru','example.org')},'2027-01-14'),'')
+
+// Exact SEVEN cutoff uses existing feed fields, preserves date-only behaviour
+// for unrelated cards and leaves saved records untouched.
+const {sevenDeadline,sevenClosed,sevenCutoffLabel}=await import('../core.js')
+const seven = {id:'auto-323d32807a00285b458b',title:'Гонка за чеками!',brand:'SEVEN',kind:'Чек',zone:'Europe/Moscow',
+  source:'https://promo-seven.ru/',site:'https://promo-seven.ru/',rules:'https://promo-seven.ru/rules',results:'https://promo-seven.ru/results',
+  start:'2026-11-01',end:'2026-12-30',buyStart:'2026-11-01',buyEnd:'2026-12-30',regStart:'2026-11-12',regEnd:'2026-12-30',
+  min:'500',store:'Ozon, Wildberries, Яндекс Маркет, GMA',checked:'2026-12-23',stages:[],
+  limit:'Отдельные чеки и заказы не складываются. Покупка и загрузка чека до 30.12.2026 19:00 МСК.'}
+const justBefore=new Date('2026-12-30T15:59:59Z'), cutoff=new Date('2026-12-30T16:00:00Z')
+assert(catalog({version:1,updated:'2026-12-23',items:[seven]}))
+assert.equal(sevenDeadline(seven),'2026-12-30T16:00:00Z')
+assert.equal(sevenCutoffLabel(seven),'30.12.2026, 19:00 МСК')
+assert.equal(sevenClosed(seven,justBefore),false)
+assert.equal(sevenClosed(seven,cutoff),true)
+assert.equal(shoppingPlan([seven],justBefore).count,1)
+assert.equal(shoppingPlan([seven],cutoff).count,0)
+for (const other of [{...seven,id:'auto-other'},{...seven,rules:'https://example.org/rules'},
+    {...seven,limit:'Финальный розыгрыш 30.12.2026 19:00 МСК.'},{...seven,regEnd:'2026-12-31'}]) {
+  assert.equal(sevenDeadline(other),'')
+  assert.equal(sevenClosed(other,cutoff),false)
+}
+const {regStart:rs,regEnd:re,limit:li,results:res,...oldSeven}=seven
+const oldSevenRecord=record(oldSeven); oldSevenRecord.receipts.push(quickReceipt(oldSevenRecord)); oldSevenRecord.revision=signature(oldSeven)
+const oldJSON=JSON.stringify(oldSevenRecord)
+assert.equal(sevenClosed(oldSevenRecord,cutoff,seven),true)
+assert.equal(JSON.stringify(oldSevenRecord),oldJSON)
+assert.equal(backup({...fresh(),items:[oldSevenRecord]}).items[0].receipts.length,1)
+assert.equal(sevenDeadline(oldSevenRecord,{...seven,limit:'Нет подтверждения'}),'')
+console.log('OK: exact SEVEN Moscow cutoff, old saved participation preserved, no generic draw-time inference')
+
+const {correctOldSeven}=await import('../core.js')
+const legacySeven=(await import('./fixtures/seven/old-row.json',{with:{type:'json'}})).default
+const legacyBefore=JSON.stringify(legacySeven)
+const correctedSeven=correctOldSeven(legacySeven)
+assert.equal(correctedSeven.checked,legacySeven.checked)
+assert.equal(correctedSeven.id,legacySeven.id)
+assert.equal(JSON.stringify(legacySeven),legacyBefore)
+assert.equal(correctedSeven.min,'500')
+assert.equal(correctedSeven.regEnd,'2026-12-30')
+assert.equal(sevenClosed(correctedSeven,cutoff),true)
+assert(catalog({version:1,updated:'2026-12-23',items:[correctedSeven]}))
+for(const custom of [{...legacySeven,min:'700'},{...legacySeven,summary:'Мои условия'},record(legacySeven),{...legacySeven,checked:'2026-12-24'},{...legacySeven,checked:'2026-11-99'},{...legacySeven,rules:'https://example.org/rules'},correctedSeven]) assert.equal(correctOldSeven(custom),custom)
+console.log('OK: exact old SEVEN cache only, no personal or fresh overwrite, checked/ID retained')

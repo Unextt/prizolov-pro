@@ -3,6 +3,9 @@ import { matchReceiptPromos, receiptStores } from './receipt-match.js'
 import {
   states,
   galamartCouponPhase,
+  sevenClosed,
+  correctOldSeven,
+  sevenCutoffLabel,
   receiptStates,
   prizeStates,
   checks,
@@ -75,11 +78,37 @@ function correctOldMilkaLink(a) {
   return {...a,rules:milkaX5Rules,
     title:['X5 Клуб','Х5 Клуб'].includes(a.title)?'Отмечайте нежность вместе':a.title}
 }
+function correctOldGurmanCard(a) {
+  // The exact December 2026 legacy discovery used the default regional tab.
+  // Correct the public cached feed immediately, without modifying personal
+  // records, their participation, edited terms, or the source check date.
+  if (a.id!=='auto-1ac4854e30efa04a3f8a' ||
+      a.site!=='https://shopgurman.ru/iphonezakolbasu/' || a.source!==a.site ||
+      a.rules!==a.site+'rules.html' || a.store!=='Мясной Гурман' ||
+      a.buyStart!=='2026-12-01' || a.buyEnd!=='2026-12-27' ||
+      a.min!=='600' || a.kind!=='Покупка или заказ' || a.region) return a
+  return {...a,region:'Москва и Московская область',kind:'Карта лояльности',min:'800',
+    product:'Любые товары в фирменных магазинах',
+    loyalty:'Бонусная карта или привязанный номер телефона при каждой покупке',
+    summary:'Москва и МО: 5 отдельных чеков, каждый от 800 ₽ после скидок (всего от 4 000 ₽). '+
+      'Один чек — один шаг. Предъявляйте бонусную карту или называйте привязанный номер телефона. '+
+      'Шаги учитываются автоматически. Только фирменные магазины; доставка не участвует. '+
+      'Проверьте адрес магазина на сайте.',
+    point:'Правила акции, пп. 2.2, 3.1–3.3, 6.1. Минимум покупки указан за один чек в Москве и МО.'}
+}
+function projectOldGurmanCard(a) {
+  // For an untouched saved automatic snapshot, display the corrected terms in
+  // derived views. Do not write to IndexedDB or alter the saved fingerprint.
+  // An intentional personal edit remains the person's own record.
+  return a.status && a.revision!==signature(a) ? a : correctOldGurmanCard(a)
+}
+const currentSeven = a => correctOldSeven(feed.monitor?.discovery?.items?.find(c => c.id===a.id && c.site===a.site))
+const cutoffReached = a => sevenClosed(a,new Date(),currentSeven(a))
 const catalog = () => {
   const verified = feed.catalog?.items || []
   const seen = new Set(verified.flatMap(a => [a.source,a.site,a.registration,a.rules]).filter(Boolean).map(officialPath))
-  const found = (feed.monitor?.discovery?.items || []).filter(a => a.end && (!a.start || a.start <= today(a.zone)) && a.end >= today(a.zone) && (!(a.regEnd || a.buyEnd) || (a.regEnd || a.buyEnd) >= today(a.zone)) && a.site && !seen.has(officialPath(a.site)))
-  return [...verified, ...found.map(correctOldMilkaLink)]
+  const found = (feed.monitor?.discovery?.items || []).map(correctOldSeven).filter(a => a.end && (!a.start || a.start <= today(a.zone)) && a.end >= today(a.zone) && (!(a.regEnd || a.buyEnd) || (a.regEnd || a.buyEnd) >= today(a.zone)) && a.site && !cutoffReached(a) && !seen.has(officialPath(a.site)))
+  return [...verified, ...found.map(correctOldMilkaLink).map(correctOldGurmanCard)]
 }
 const personal = (id) => data.items.find((x) => x.id === id)
 const find = (id) => personal(id) || catalog().find((x) => x.id === id)
@@ -177,7 +206,7 @@ function card(a) {
   const couponPhase = galamartCouponPhase(a,now)
   const registrationOnly = couponPhase!=='conditional' && a.buyEnd && a.buyEnd < now && a.regEnd && now <= a.regEnd
   return `<article class="card"><div class="row">${btn('detail', `<span class="tile ${tone}">${icon(img, 26)}</span><span class="grow"><small>${esc(text)}</small><strong>${esc(a.title)}</strong></span>`, 'cardTitle', a.id)}${btn('fav', icon('book'), a.fav ? 'favorite marked' : 'favorite', a.id, a.fav ? 'Убрать из избранного' : 'В избранное')}</div>
- <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a)}</small></div>
+ <div class="row foot">${a.status ? badge(a.status, 'mint') : badge(a.kind || 'Вид не указан', tone)}<small>${icon('clock', 15)} ${due(a,currentSeven(a))}</small></div>
  ${couponPhase==='conditional' ? badge('Сначала уточни, есть ли купоны', 'lilac') : registrationOnly ? badge('Только регистрация чека', 'lilac') : ''}${isUnseen(a) ? badge('Не просмотрена','lilac') : ''}${a.id.startsWith('auto-') ? '<small>Найдена автоматически · условия могут требовать сверки</small>' : ''}${a.summary ? `<p class="muted">${esc(a.summary)}</p>` : ''}${a.awards ? `<p><b>Призы:</b> ${esc(a.awards)}</p>` : ''}${`<div class="actions">${a.status ? (states.slice(0,2).includes(a.status) ? btn('join', 'Участвую', 'soft', a.id) : a.kind==='Чек' && states.slice(2,4).includes(a.status) ? btn('quickReceipt', '+1 отправленный чек · ' + a.receipts.length, 'soft', a.id) : '') : btn('join', 'Участвую', 'soft', a.id)}${detailButton(a, 'Подробнее ' + icon('right', 15))}</div>`}</article>`
 }
 const cards = (list) => `<div class="cards">${list.map(card).join('')}</div>`
@@ -397,8 +426,9 @@ function shoppingResults(plan) {
 }
 function buildShopPlan() {
   const current=new Map(catalog().map(a=>[a.id,a]))
-  return shoppingPlan(all().map(saved=>{
-    const a=shoppingSnapshot(saved,current.get(saved.id))
+  return shoppingPlan(all().filter(a=>!cutoffReached(a)).map(saved=>{
+    const gurman=projectOldGurmanCard(saved)
+    const a=gurman!==saved ? {...gurman,shopNotice:'Уточнённые условия. Ваша запись не изменена.'} : shoppingSnapshot(saved,current.get(saved.id))
     const r=feed.monitor?.shopping?.[a.id]
     if (!r || r.source!==a.rules || (saved.status && saved.revision!==signature(saved)) ||
       (r.source===x5ShelfSource ? (a.store!=='Перекрёсток' || a.site!=='https://x5club.ru/danissimo_sparkle') : a.store!=='Бристоль') || a.kind!=='Карта лояльности' ||
@@ -438,6 +468,7 @@ function updateShopResults(el) {
   if (el.name==='shopStore') shopVisit.store=el.value
   else if (el.name==='shopQuery') shopVisit.query=el.value
   else return
+  if (shopPlan.groups.some(g=>g.items.some(cutoffReached))) return refreshShoppingView()
   dialog.querySelector('.shop-results').innerHTML=shoppingResults(shopPlan)
 }
 const savingDay = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'Europe/Moscow'})
@@ -748,10 +779,10 @@ const fNames = {
   category: 'Призы',
 }
 const participationEnd = a => a.regEnd || a.buyEnd || (a.id.startsWith('auto-') ? a.end : '')
-const remaining = a => participationEnd(a) ? gap(participationEnd(a), today(a.zone)) : Infinity
+const remaining = a => cutoffReached(a) ? -1 : participationEnd(a) ? gap(participationEnd(a), today(a.zone)) : Infinity
 function results() {
-  const list = (tab === 2 ? data.items : all()).filter((a) => {
-    const d = a.regEnd ? gap(a.regEnd, today(a.zone)) : null
+  const list = (tab === 2 ? data.items : all()).map(projectOldGurmanCard).filter((a) => {
+    const d = cutoffReached(a) ? -1 : a.regEnd ? gap(a.regEnd, today(a.zone)) : null
     if (tab === 1 && !filters.end && (remaining(a) < 0 || !participationEnd(a) && a.end && a.end < today(a.zone))) return false
     if (filters.new && (!isUnseen(a) || remaining(a) < 0 || a.end && a.end < today(a.zone))) return false
     if (filters.pending && !a.prizes?.some((p) => p.state !== 'Получен'))
@@ -841,8 +872,10 @@ let formType = '',
   incoming
 function details(id, purchaseStore = shopOrigin?.id === id ? shopOrigin.store : null) {
   selected = id
-  const a = find(id),
+  const saved = find(id), a = projectOldGurmanCard(saved),
     mine = !!a.status
+  const cutoffLabel = sevenCutoffLabel(a,currentSeven(a))
+  const cutoffNote = cutoffLabel ? '<div class="info"><b>Приём чеков и покупок до '+esc(cutoffLabel)+'</b>'+(cutoffReached(a)?'<p>Регистрация закрыта. Сохранённые данные участия доступны.</p>':'')+'</div>' : ''
   const couponPhase=galamartCouponPhase(a,today(a.zone))
   const couponNote=couponPhase==='regular' || couponPhase==='conditional'?
     '<div class="info"><b>Купоны после 31 декабря</b><p>До 15 января их могут выдавать только при наличии остатков. Уточните наличие в магазине до покупки. Чек можно зарегистрировать до 31 января.</p></div>':
@@ -880,7 +913,7 @@ function details(id, purchaseStore = shopOrigin?.id === id ? shopOrigin.store : 
       .join('')
   const acts = events.filter((e) => e.a.id === a.id)
   const delta = changed(a)
-    ? '<div class="warn">Каталог изменился. Ваши даты сохранены.' +
+    ? '<div class="warn">'+(a!==saved?'Показаны уточнённые условия. Ваша запись и чеки сохранены.':'Каталог изменился. Ваши даты сохранены.') +
       btn('compare', 'Сверить изменения', 'text', id) +
       '</div>'
     : ''
@@ -895,8 +928,8 @@ function details(id, purchaseStore = shopOrigin?.id === id ? shopOrigin.store : 
   modal(
     a.title,
     `${purchaseStore !== null ? btn('backToShopping','← В список покупок','text') : ''}<div class="row">${badge(a.brand || a.kind || 'Личная акция', 'lilac')}${btn('fav', icon('book', 17) + (a.fav ? 'В избранном' : 'В избранное'), 'text ' + (a.fav ? 'marked' : ''), id)}</div>
- ${delta}${monitorInfo}${couponNote}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
- <div class="summary"><b>${due(a)}</b><small>${a.id.startsWith('auto-') ? 'Период участия до' : 'Вся акция до'} · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
+ ${delta}${monitorInfo}${couponNote}${cutoffNote}<p class="lead">${esc(a.summary || 'Условия требуют проверки')}</p>
+ <div class="summary"><b>${due(a,currentSeven(a))}</b><small>${a.id.startsWith('auto-') ? 'Период участия до' : 'Вся акция до'} · ${fmt(a.end)}</small><small>${a.id.startsWith('auto-') ? 'Найдено' : 'Проверено'} · ${fmt(a.checked)}</small></div>
  ${mine ? select('status', 'Мой статус', a.status, states) : ''}
  <div class="actions">${!mine || states.slice(0, 2).includes(a.status) ? btn('join', purchaseStore !== null ? 'Отметить участие у себя' : 'Участвую', 'primary', id) : ''}${canPurchase ? '<button type="button" class="soft" data-a="purchaseReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore)+'">Купила · новый чек</button>' : !mine && showReceipts ? btn('quickReceipt', '+1 отправленный чек', 'soft', id) : ''}${a.kind === 'Чек' && (!mine || states.slice(0,4).includes(a.status)) ? '<button type="button" class="soft" data-a="scanReceipt" data-k="'+esc(id)+'" data-shop-store="'+esc(purchaseStore || '')+'">Сканировать чек</button>' : ''}${link(a.registration, 'Открыть регистрацию', 'soft')}${btn('edit', 'Изменить', 'text', id)}</div>
  <div class="actions">${Object.entries(links)
@@ -1042,7 +1075,7 @@ function openFilters() {
       .map(([k, l]) =>
         select(k, l, filters[k], [
           ['', 'Все'],
-          ...new Set(all().map((a) => a[k] || 'Не указано')),
+          ...new Set(all().map(projectOldGurmanCard).map((a) => a[k] || 'Не указано')),
         ]),
       )
       .join('') +
@@ -1437,6 +1470,11 @@ async function action(act, id, el) {
       return openFilters()
     case 'detail':
     case 'shopDetail':
+      if (!find(id) || (act==='shopDetail' && cutoffReached(find(id)))) {
+        if (dialog.querySelector('.shopping-menu')) refreshShoppingView()
+        else render()
+        return notify('Срок участия завершён')
+      }
       shopOrigin = act === 'shopDetail' ? {id,store:el.dataset.shopStore || ''} : null
       markViewed(id)
       return details(id)
@@ -1758,7 +1796,19 @@ document.addEventListener('change', (e) =>
     }
   }),
 )
+let sevenWasClosed = false
 function tick() {
+  // Refresh only the visible catalog/list when the known exact cutoff crosses.
+  // Keep the search and any open receipt/editor form intact.
+  const closed = [...(feed?.monitor?.discovery?.items || []), ...(data?.items || [])].some(cutoffReached)
+  const crossed = closed && !sevenWasClosed
+  sevenWasClosed = closed
+  if (crossed && dialog.open && dialog.querySelector('.shopping-menu')) return refreshShoppingView()
+  if (crossed && !dialog.open && tab===1) {
+    if (!main.contains(document.activeElement)) render()
+    else if ($('#results')) $('#results').innerHTML = results()
+    return
+  }
   if (dialog.open && dialog.querySelector('.savings-menu')) return refreshSavingsView()
   if (
     dialog.open ||

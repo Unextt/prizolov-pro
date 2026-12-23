@@ -1,4 +1,4 @@
-import { today, gap } from './core.js'
+import { today, gap, sevenClosed, sevenCutoffLabel } from './core.js'
 export const esc = (x) =>
   String(x ?? '').replace(
     /[<>&"']/g,
@@ -80,7 +80,9 @@ export const select = (k, title, v, options) =>
     .join('')}</select></label>`
 export const stageRow = (s) =>
   `<div class="stage" data-personal="${s.personal ? 1 : 0}" data-id="${esc(s.id)}">${field('name', 'Название этапа', s.name, 'text', 'Например, неделя 1')}<div class="pair">${field('draw', 'Розыгрыш', s.draw, 'date')}${field('result', s.personal ? 'Личная проверка' : 'Публикация итогов', s.result, 'date')}</div>${btn('removeStage', 'Убрать этап', 'text danger')}</div>`
-export function due(a) {
+export function due(a, live) {
+  const cutoff = sevenCutoffLabel(a,live)
+  if (cutoff) return sevenClosed(a,new Date(),live) ? 'Регистрация закрыта' : 'До ' + cutoff
   if (a.regStart && a.regStart > today(a.zone))
     return 'Регистрация с ' + fmt(a.regStart, false)
   if (a.buyEnd && a.buyEnd < today(a.zone) && a.regEnd && a.regEnd >= today(a.zone))

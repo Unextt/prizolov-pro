@@ -228,18 +228,52 @@ def title_for_card(title, key):
     return title.strip()
 
 
-def purchase_minimum(text):
+MONEY = r"(\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,2}|\d{1,9})(?:[,.](\d{2}))?\s*(?:₽|руб(?:лей|ля)?\b)"
+
+
+def purchase_minimum_amounts(text):
+    """Collect threshold amounts, including coordinated regional alternatives."""
     amounts = set()
     pattern = (
         r"(?:покупк\w*|чек\w*|(?:приобретите|купите|покупайте)\s+[^.;!?]{0,55}?)"
         r"(?:\s+на\s+сумму)?\s+(?:от|не менее)\s+"
-        r"(\d{1,3}(?:[ \u00a0\u202f]\d{3}){1,2}|\d{1,9})(?:[,.](\d{2}))?\s*(?:₽|руб(?:лей|ля)?\b)"
+        + MONEY
     )
-    for m in re.finditer(pattern, text, re.I):
-        integer = int(re.sub(r"\s+", "", m[1]))
-        fraction = m[2] or "00"
+
+    def add(amount):
+        integer = int(re.sub(r"\s+", "", amount[1]))
+        fraction = amount[2] or "00"
         if integer or fraction != "00":
             amounts.add(str(integer) + ("." + fraction if fraction != "00" else ""))
+
+    for m in re.finditer(pattern, text, re.I):
+        add(m)
+        # E.g. a receipt of at least X (region A) and Y (region B).
+        # Only follow adjacent, explicitly regional parenthetical alternatives;
+        # never collect a prize, other purchase, or number from another clause.
+        pos = m.end()
+        region = r"\s*\(([^()!?;]{1,160})\)"
+        connector = r"\s*(?:,\s*(?:а|и|или)?|и|или|а(?:\s+также)?)\s*(?:от\s+|не\s+менее\s+)?"
+        regional = r"обл\b|област|кра[йяе]|республик|москв|город|регион"
+        while True:
+            first = re.match(region, text[pos:], re.I)
+            if not first or not re.search(regional, first[1], re.I):
+                break
+            next_pos = pos + first.end()
+            extra = re.match(connector + MONEY, text[next_pos:], re.I)
+            if not extra:
+                break
+            second = re.match(region, text[next_pos + extra.end():], re.I)
+            if not second or not re.search(regional, second[1], re.I):
+                break
+            add(extra)
+            # Its own parenthesis may precede another regional alternative.
+            pos = next_pos + extra.end()
+    return amounts
+
+
+def purchase_minimum(text):
+    amounts = purchase_minimum_amounts(text)
     return next(iter(amounts)) if len(amounts) == 1 else None
 
 
@@ -441,6 +475,115 @@ def read_pdf(url):
     return " ".join(result.stdout.decode("utf-8", errors="replace").split())[:100000]
 
 
+# Compatibility correction only for the exact old r18 auto-discovery row.
+# Verified against the organizer's landing + rules on 2026-12-23. Keep the
+# original checked date and do not claim a successful refresh during outage.
+_SEVEN_OLD = {
+    "id":"auto-323d32807a00285b458b", "title":"ГОНКА ЗА ЧЕКАМИ!",
+    "store":"Ozon, Wildberries, Яндекс Маркет, GMA", "region":"", "kind":"Чек",
+    "zone":"Europe/Moscow", "site":"https://promo-seven.ru/", "source":"https://promo-seven.ru/",
+    "start":"2026-11-01", "end":"2026-12-30", "buyStart":"2026-11-01", "buyEnd":"2026-12-30",
+    "summary":"Период участия по данным организатора. Проверьте точное время и условия на сайте.",
+    "point":"Автоматическое обнаружение; не проверено редактором.", "stages":[],
+    "brand":"SEVEN", "rules":"https://promo-seven.ru/rules", "registration":"https://promo-seven.ru/",
+}
+
+
+def correct_seven_cache(row):
+    checked = row.get("checked", "")
+    if not isinstance(checked, str) or not re.fullmatch(r"2026-\d{2}-\d{2}", checked) or not "2026-11-12" <= checked <= "2026-12-23":
+        return row
+    try:
+        dt.date.fromisoformat(checked)
+    except ValueError:
+        return row
+    if {k:v for k,v in row.items() if k != "checked"} != _SEVEN_OLD:
+        return row
+    return {**row, "region":"Россия", "regStart":"2026-11-12", "regEnd":"2026-12-30", "min":"500",
+            "results":"https://promo-seven.ru/results", "product":"Продукция SEVEN из магазинов-участников",
+            "summary":"Купите товары SEVEN у продавцов из списка на официальном сайте. Загрузите оплаченный чек или заказ: каждые полные 500 ₽ в одном чеке дают один купон. Покупки и загрузка чеков до 30.12.2026 19:00 МСК.",
+            "limit":"Отдельные чеки и заказы не складываются. Покупка и загрузка чека до 30.12.2026 19:00 МСК.",
+            "point":"Правила, пункты 3.4, 5.2–5.5; срок регистрации и ссылки на магазины указаны на сайте организатора. Сверено 23.12.2026; свежесть уточните на сайте.",
+            "stages":[{"id":f"auto-draw-{i}","name":name+" розыгрыш","draw":date,"result":""}
+                       for i,(name,date) in enumerate((("Первый","2026-11-29"),("Второй","2026-12-13"),("Третий","2026-12-27"),("Финальный","2026-12-30")),1)]}
+
+
+def seven_card(url, html, body, rules, rules_url, day):
+    """One official campaign: corroborate purchase dates/terms with legal rules,
+    and exact receipt-upload cutoff with the organizer's separate landing clause.
+    No draw date is used as an inferred upload deadline.
+    """
+    if url != "https://promo-seven.ru/" or rules_url != "https://promo-seven.ru/rules":
+        return None
+    if not re.search(r"акци[яи]\s+под названием\s+«Гонка за чеками!»", rules, re.I):
+        return None
+    buy = purchase_dates(rules)
+    if not buy or not re.search(r"до момента окончания регистрации купонов для финального розыгрыша", rules, re.I):
+        return None
+    # The landing omits the year; accept it only when the end day agrees with
+    # the explicit legal purchase interval and the start resolves uniquely inside it.
+    dates_seen = list(re.finditer(
+        r"регистрация чеков\s+с\s+(\d{1,2})\s+(" + MONTH + r")\s+по\s+(\d{1,2})\s+(" + MONTH +
+        r")\s+до\s+(\d{1,2}):(\d{2})\s*мск\b", body, re.I
+    ))
+    if len(dates_seen) != 1:
+        return None
+    r = dates_seen[0]
+    try:
+        end = dt.date(buy[1].year, MONTHS[r[4].lower()], int(r[3]))
+        hour, minute = int(r[5]), int(r[6])
+        dt.time(hour, minute)
+        starts = [dt.date(y, MONTHS[r[2].lower()], int(r[1])) for y in range(buy[0].year, buy[1].year + 1)]
+        starts = [x for x in starts if buy[0] <= x <= end]
+    except ValueError:
+        return None
+    if end != buy[1] or len(starts) != 1 or not starts[0] <= day <= end:
+        return None
+    amount = re.search(r"за каждые полные (\d+)\s*\([^)]{1,30}\)\s*рублей в одном чеке или одном оплаченном заказе\s+участнику предоставляется 1\s*\([^)]{1,30}\)\s*купон", rules, re.I)
+    if not amount or not re.search(r"суммирование нескольких отдельных чеков или заказов для получения дополнительных купонов не производится", rules, re.I):
+        return None
+    value = amount[1]
+    if not re.search(r"каждые\s+" + value + r"\s*₽\s+в чеке", body, re.I):
+        return None
+    links = Links()
+    links.feed(html)
+    anchors = [(urllib.parse.urljoin(url, target), label) for target, label in links.links]
+    if not any(k == "https://promo-seven.ru/results" and re.fullmatch(r"итоги", v, re.I) for k,v in anchors):
+        return None
+    if not all(any(urllib.parse.urlsplit(k).scheme == "https" and urllib.parse.urlsplit(k).hostname == host
+                   and re.search(label, v, re.I) for k,v in anchors) for host,label in (
+        ("ozon.onelink.me", r"Ozon"), ("market.yandex.ru", r"Яндекс Маркет"),
+        ("www.wildberries.ru", r"Wildberries"), ("gma-shop.ru", r"GMA"),
+    )):
+        return None
+    stages = []
+    # The actual planned draws are separate dates, not publication deadlines.
+    for match in re.finditer(r"(\d{1,2})\s+(" + MONTH + r")\s+(20\d{2})\s*(?:года|г[.]?)?\s*(?:в \d{1,2}:\d{2}\s*)?[—–-]\s*(первый|второй|третий|финальный) розыгрыш", rules, re.I):
+        try:
+            draw = dt.date(int(match[3]), MONTHS[match[2].lower()], int(match[1]))
+        except ValueError:
+            continue
+        label = match[4].lower()
+        index = ("первый", "второй", "третий", "финальный").index(label) + 1
+        if buy[0] <= draw <= end and not any(x["id"] == f"auto-draw-{index}" for x in stages):
+            stages.append({"id":f"auto-draw-{index}","name":label.capitalize()+" розыгрыш","draw":str(draw),"result":""})
+    cutoff = f"{end:%d.%m.%Y} {hour:02d}:{minute:02d} МСК"
+    return {
+        "id":"auto-" + hashlib.sha256(url.encode()).hexdigest()[:20],
+        "title":"Гонка за чеками!", "store":"Ozon, Wildberries, Яндекс Маркет, GMA",
+        "brand":"SEVEN", "region":"Россия", "kind":"Чек", "zone":"Europe/Moscow",
+        "site":url, "source":url, "rules":rules_url, "registration":url,
+        "results":"https://promo-seven.ru/results", "checked":str(day),
+        "start":str(buy[0]), "end":str(end), "buyStart":str(buy[0]), "buyEnd":str(buy[1]),
+        "regStart":str(starts[0]), "regEnd":str(end), "min":value,
+        "product":"Продукция SEVEN из магазинов-участников",
+        "summary":f"Купите товары SEVEN у продавцов из списка на официальном сайте. Загрузите оплаченный чек или заказ: каждые полные {value} ₽ в одном чеке дают один купон. Покупки и загрузка чеков до {cutoff}.",
+        "limit":f"Отдельные чеки и заказы не складываются. Покупка и загрузка чека до {cutoff}.",
+        "point":"Правила, пункты 3.4, 5.2–5.5; отдельный срок регистрации и ссылки на магазины указаны на сайте организатора.",
+        "stages": stages,
+    }
+
+
 def card(key, store, url, label, html, day, rules_text="", rules_url=""):
     from shopping import X5_DANISSIMO, X5_DANISSIMO_PAGE, x5_brand_facts
     if rules_url == X5_DANISSIMO and url == X5_DANISSIMO_PAGE and store == "Перекрёсток":
@@ -461,6 +604,8 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
     parser = TextOnly()
     parser.feed(html)
     body = " ".join(parser.parts)
+    if key == "seven-market":
+        return seven_card(url, html, body, rules_text, rules_url, day)
     opt = CONFIG.get(key, {})
     text = rules_text + " ; " + body
     if not re.search(
@@ -670,7 +815,12 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
             row["product"] = products[1]
     if opt.get("bodyStart") and opt["bodyStart"] in body:
         body = body[body.index(opt["bodyStart"]) :]
-    minimum = purchase_minimum(rules_text) or purchase_minimum(body)
+    # An ambiguous official rule is not absent evidence. A narrower landing
+    # page excerpt must not turn it into a universal amount.
+    amounts = purchase_minimum_amounts(rules_text)
+    if not amounts:
+        amounts = purchase_minimum_amounts(body)
+    minimum = next(iter(amounts)) if len(amounts) == 1 else None
     if minimum:
         row["min"] = minimum
     if key == "gallery":
@@ -711,6 +861,14 @@ def card(key, store, url, label, html, day, rules_text="", rules_url=""):
         if not row["stages"]:
             row["stages"] = [{"id": "auto-result", "name": "Розыгрыш", "draw": "", "result": ""}]
         row["stages"][0]["draw"] = str(draw)
+    from gurman import GURMAN_PAGE, GURMAN_RULES, apply_terms, terms_from_rules
+    if key == "gurman" and url == GURMAN_PAGE:
+        # Never convert the default 600 RUB tab on this landing page to a
+        # universal threshold when the region-specific rules are missing.
+        facts = terms_from_rules(rules_text) if rules_url == GURMAN_RULES and purchase else None
+        if not facts:
+            return None
+        apply_terms(row, facts)
     if re.search(
         r"[\w.+-]+@[\w.-]+\.[a-z]+|(?:\+7|8)[ -]?\(?\d{3}\)?[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}",
         row["title"],
@@ -927,11 +1085,13 @@ def discover(catalog, previous, source_ids=None):
     from organizer_sections import verified_cached_app
     old = previous.get("discovery", {})
     prior = {
-        official_path(x["site"]): dict(x)
+        official_path(x["site"]): correct_seven_cache(dict(x))
         for x in old.get("items", [])
         if eligible_offer(x) and still_active(x, str(day)) and official_path(x["site"]) not in known
     }
+    from gurman import correct_cached_gurman
     for path, row in prior.items():
+        correct_cached_gurman(row)
         if verified_cached_app(row):
             row["kind"] = "Приложение"
         if path==milka_path:

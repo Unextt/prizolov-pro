@@ -6,6 +6,79 @@ from unittest.mock import patch
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"scripts"))
 from discover import candidates, dates, card, registration_dates, official_path, purchase_dates, rules_pdf_link
 class Discovery(unittest.TestCase):
+    def test_seven_receipt_cutoff_and_sellers_from_official_sources(self):
+        from discover import TextOnly, discover
+        root = "https://promo-seven.ru/"
+        fixtures = pathlib.Path(__file__).with_name("fixtures") / "seven"
+        landing = (fixtures / "landing.html").read_text()
+        rules_page = (fixtures / "rules.html").read_text()
+        parser = TextOnly(); parser.feed(rules_page)
+        rules = " ".join(parser.parts)
+        day = dt.date(2026, 12, 23)
+        def parse(html=landing, text=rules, link=root+"rules", when=day):
+            return card("seven-market", "SEVEN", root, "", html, when, text, link)
+        row = parse()
+        self.assertEqual(row["id"], "auto-323d32807a00285b458b")
+        self.assertEqual((row["buyStart"], row["buyEnd"], row["regStart"], row["regEnd"]),
+                         ("2026-11-01", "2026-12-30", "2026-11-12", "2026-12-30"))
+        self.assertEqual(row["min"], "500")
+        self.assertIn("одном чеке",row["summary"])
+        self.assertIn("30.12.2026 19:00 МСК",row["limit"])
+        self.assertEqual(row["results"], root+"results")
+        self.assertEqual([x["draw"] for x in row["stages"]], ["2026-11-29", "2026-12-13", "2026-12-27", "2026-12-30"])
+        self.assertTrue(all(not x["result"] for x in row["stages"]))
+        # Do not infer the final draw time as the upload cutoff or trust arbitrary
+        # link hosts, conflicting amounts/dates, or missing legal evidence.
+        for bad in [landing.replace("Регистрация чеков", "Финальный розыгрыш"),
+                    landing.replace("19:00 мск", "19:00"),
+                    landing.replace("30 декабря", "31 декабря"),
+                    landing.replace("500₽", "600₽"),
+                    landing.replace('href="/results"', 'href="https://evil.example/results"'),
+                    landing.replace("www.wildberries.ru", "evil.example")]:
+            self.assertIsNone(parse(html=bad))
+        self.assertIsNone(parse(text=""))
+        self.assertIsNone(parse(link="https://evil.example/rules"))
+        self.assertIsNone(parse(when=dt.date(2026,12,31)))
+        # Monitor entry point, prior card ID and outage cache preserved.
+        class ReviewTime(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                value = cls(2026,12,23,12,0,tzinfo=dt.timezone.utc)
+                return value.astimezone(tz) if tz else value.replace(tzinfo=None)
+        previous = {"discovery":{"items":[dict(row, summary="Old snapshot", stages=[])]}}
+        with patch("discover.dt.datetime", ReviewTime), patch("discover.fetch_html", side_effect=lambda url: landing if url==root else rules_page):
+            current=discover({"items":[]}, previous, ["seven-market"])
+        self.assertEqual(current["items"], [row])
+        self.assertEqual(current["sources"]["seven-market"]["reconfirmed"],1)
+        with patch("discover.dt.datetime", ReviewTime), patch("discover.fetch_html", side_effect=TimeoutError):
+            cached=discover({"items":[]}, {"discovery":current}, ["seven-market"])
+        self.assertEqual(cached["items"], [row])
+
+    def test_correct_exact_old_seven_on_outage_without_rechecking(self):
+        import json
+        from discover import correct_seven_cache, discover
+        old = json.loads((pathlib.Path(__file__).with_name("fixtures") / "seven" / "old-row.json").read_text())
+        before = dict(old)
+        corrected = correct_seven_cache(old)
+        self.assertEqual(old, before)
+        self.assertEqual((corrected["id"],corrected["checked"]),(old["id"],old["checked"]))
+        self.assertEqual((corrected["regStart"],corrected["regEnd"],corrected["min"]),("2026-11-12","2026-12-30","500"))
+        self.assertIn("19:00 МСК",corrected["limit"])
+        self.assertEqual(corrected["results"],"https://promo-seven.ru/results")
+        self.assertIs(correct_seven_cache(corrected),corrected)
+        for custom in [dict(old,min="700"),dict(old,summary="Мои условия"),dict(old,status="Участвую"),dict(old,checked="2026-12-24"),dict(old,checked="2026-11-99"),dict(old,end="2026-12-29"),dict(old,rules="https://example.org/rules")]:
+            self.assertIs(correct_seven_cache(custom),custom)
+        class ReviewTime(dt.datetime):
+            @classmethod
+            def now(cls,tz=None):
+                value=cls(2026,12,23,12,0,tzinfo=dt.timezone.utc)
+                return value.astimezone(tz) if tz else value.replace(tzinfo=None)
+        with patch("discover.dt.datetime",ReviewTime),patch("discover.fetch_html",side_effect=TimeoutError):
+            out=discover({"items":[]},{"discovery":{"items":[old]}},["seven-market"])
+        self.assertEqual(out["items"],[corrected])
+        self.assertEqual(out["cached"],1)
+        self.assertEqual(out["sources"]["seven-market"]["status"],"unavailable")
+
     def test_outage_retains_active_and_tracks_ended(self):
         from discover import discover
         day=dt.datetime.now(dt.timezone(dt.timedelta(hours=3))).date()
@@ -208,6 +281,76 @@ class Discovery(unittest.TestCase):
         self.assertEqual(title_for_card("Энергетик MY ELEMENT (Май Элемент) | Официальный сайт", "element"), "MY ELEMENT · Розыгрыш")
         self.assertFalse(eligible_offer({"site":"https://example.org/l","kind":"Найдена автоматически"}))
         self.assertTrue(eligible_offer({"site":"https://example.org/l","kind":"Чек"}))
+
+    def test_regional_minimum_no_amount_fallback(self):
+        from discover import purchase_minimum, purchase_minimum_amounts
+        region = ("Чек на сумму не менее 600 рублей (в Костромской области) и 800 рублей "
+                  "(Москва и Московская обл. и Тверь) после скидок.")
+        self.assertEqual(purchase_minimum_amounts(region), {"600", "800"})
+        self.assertIsNone(purchase_minimum(region))
+        three = ("Чек от 600 рублей (Костромская область), 800 рублей (Москва) "
+                 "и 1 200,50 рублей (другой регион)")
+        self.assertEqual(purchase_minimum_amounts(three), {"600", "800", "1200.50"})
+        self.assertEqual(purchase_minimum("Чек от 800 рублей (только продукты). Главный приз — 50 000 рублей."), "800")
+        body = "Розыгрыш. Период покупки 01.12.2026 по 27.12.2026. Чек от 600 рублей."
+        for rules in [region, "Чек от 600 рублей. Чек от 800 рублей."]:
+            r=card("test","Сеть","https://example.org/a","",body,dt.date(2026,12,23),rules)
+            self.assertNotIn("min",r)
+        self.assertEqual(card("test","Сеть","https://example.org/a","",body,dt.date(2026,12,23),"Чек от 800 рублей.")["min"],"800")
+
+    def test_gurman_local_loyalty_minimum_and_cache(self):
+        from discover import discover
+        from gurman import GURMAN_PAGE, GURMAN_RULES, GURMAN_ID, terms_from_rules
+        # Reduced rules-shape fixture: only participation evidence needed by the parser.
+        rules = ("Розыгрыш. Период покупки 01.12.2026 по 27.12.2026. "
+                 "Предъявить бонусную карту или назвать номер телефона, зарегистрированный в программе. "
+                 "Чек на сумму не менее 600 рублей (в Костромской, Ивановской, Ярославской и Владимирской обл.) "
+                 "и 800 рублей (Москва и Московская обл. и Тверь) после применения всех скидок: 1 шаг из 5. "
+                 "Шаги фиксируются автоматически в Программе Лояльности. "
+                 "Минимальное количество шагов для получения гарантированного приза — 5 шагов. "
+                 "В Акции учитываются покупки любых товаров в фирменных торговых точках, за исключением покупок с доставкой. "
+                 "В розыгрыше главного приза участвуют все участники, завершившие 5 шагов.")
+        body = "<title>Выиграй iPhone 18 Pro</title><p>Розыгрыш. Чек от 600 рублей. Период покупки 01.12.2026 по 27.12.2026.</p>"
+        day = dt.date(2026,12,23)
+        self.assertEqual(terms_from_rules(rules), (5,800))
+        row = card("gurman","Мясной Гурман",GURMAN_PAGE,"",body,day,rules,GURMAN_RULES)
+        self.assertEqual(row["id"], GURMAN_ID)
+        self.assertEqual((row["min"],row["kind"],row["region"]), ("800","Карта лояльности","Москва и Московская область"))
+        self.assertIn("5 отдельных чеков",row["summary"])
+        self.assertIn("4 000 ₽",row["summary"])
+        self.assertIn("доставка не участвует",row["summary"])
+        self.assertNotIn("registration",row)
+        self.assertIsNone(card("gurman","Мясной Гурман",GURMAN_PAGE,"",body,day,"",GURMAN_RULES))
+        self.assertIsNone(card("gurman","Мясной Гурман",GURMAN_PAGE,"",body,day,rules,"https://example.org/rules"))
+        self.assertIsNone(terms_from_rules(rules.replace("за исключением покупок с доставкой","включая доставку")))
+        self.assertIsNone(terms_from_rules(rules.replace("завершившие 5 шагов","завершившие 6 шагов")))
+        self.assertIsNone(card("gurman","Мясной Гурман",GURMAN_PAGE,"",body,dt.date(2026,12,28),rules,GURMAN_RULES))
+
+        legacy=dict(row,min="600",kind="Покупка или заказ",region="",summary="Старые сведения",checked="2026-12-22")
+        old={"discovery":{"items":[legacy]}}
+        class ReviewTime(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                instant=cls(2026,12,23,1,tzinfo=dt.timezone.utc)
+                return instant.astimezone(tz) if tz else instant.replace(tzinfo=None)
+        with patch("discover.dt.datetime",ReviewTime),patch("discover.fetch_html",side_effect=TimeoutError()):
+            cached=discover({"items":[]},old,["gurman"])
+        self.assertEqual(cached["cached"],1)
+        self.assertEqual((cached["items"][0]["id"],cached["items"][0]["min"],cached["items"][0]["checked"]),
+                         (GURMAN_ID,"800","2026-12-22"))
+        self.assertEqual(legacy["min"],"600") # No mutation of caller's saved snapshot.
+        def fetch(url):
+            if url == GURMAN_PAGE:
+                return body
+            if url == GURMAN_RULES:
+                return rules
+            return '<a href="/iphonezakolbasu/">Выиграй iPhone</a>'
+        with patch("discover.dt.datetime",ReviewTime),patch("discover.fetch_html",side_effect=fetch):
+            fresh=discover({"items":[]},old,["gurman"])
+        self.assertEqual(fresh["sources"]["gurman"]["reconfirmed"],1)
+        self.assertEqual(fresh["items"][0]["id"],GURMAN_ID)
+        self.assertEqual(fresh["items"][0]["min"],"800")
+        self.assertEqual(fresh["cached"],0)
 
     def test_official_dates_win_and_new_year_registration_survives(self):
         from discover import still_active

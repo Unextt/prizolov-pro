@@ -35,3 +35,6 @@ jobs:
           CHROME="$CHROME" ENGINES=chromium python tests/mobile_shopping.py
           CHROME="$CHROME" python tests/mobile_savings.py
           CHROME="$CHROME" python tests/mobile_savings_expansion.py
+          CHROME="$CHROME" ENGINES=chromium python tests/mobile_gurman.py
+          CHROME="$CHROME" BROWSER=chromium python tests/mobile_seven_cutoff.py
+          CHROME="$CHROME" BROWSER=chromium OLD_FEED=1 python tests/mobile_seven_cutoff.py

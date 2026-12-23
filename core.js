@@ -250,6 +250,52 @@ export function galamartCouponPhase(card,day) {
   if (!match || card.kind!=='Чек' || card.buyEnd!=='2026-12-31' || card.regEnd!=='2027-01-31' || day<'2026-12-01' || day>card.regEnd) return ''
   return day<=card.buyEnd?'regular':day<='2027-01-15'?'conditional':'registration'
 }
+// The SEVEN organizer gives an exact receipt-upload cutoff on its landing
+// page and ties purchase eligibility to that cutoff in §3.4. Store proof in
+// existing text/date fields so older offline clients still accept the feed.
+const sevenMarker = 'Покупка и загрузка чека до 30.12.2026 19:00 МСК.'
+function sameSeven(card) {
+  return card?.id==='auto-323d32807a00285b458b' && card.site==='https://promo-seven.ru/' &&
+    card.source===card.site && card.rules==='https://promo-seven.ru/rules' &&
+    card.brand==='SEVEN' && card.kind==='Чек' && card.zone==='Europe/Moscow' &&
+    card.buyStart==='2026-11-01' && card.buyEnd==='2026-12-30' && card.end==='2026-12-30'
+}
+// Exactly the previously published r18 row (public cache only). Do not apply
+// this to newly discovered, edited, or personal records. Checked is retained.
+const oldSeven = {
+  id:'auto-323d32807a00285b458b', title:'ГОНКА ЗА ЧЕКАМИ!', store:'Ozon, Wildberries, Яндекс Маркет, GMA',
+  region:'', kind:'Чек', zone:'Europe/Moscow', site:'https://promo-seven.ru/', source:'https://promo-seven.ru/',
+  start:'2026-11-01', end:'2026-12-30', buyStart:'2026-11-01', buyEnd:'2026-12-30',
+  summary:'Период участия по данным организатора. Проверьте точное время и условия на сайте.',
+  point:'Автоматическое обнаружение; не проверено редактором.', stages:[], brand:'SEVEN',
+  rules:'https://promo-seven.ru/rules', registration:'https://promo-seven.ru/',
+}
+export function correctOldSeven(a) {
+  if (!a || !isDate(a.checked) || a.checked<'2026-11-12' || a.checked>'2026-12-23' ||
+    Object.keys(a).length!==Object.keys(oldSeven).length+1 ||
+    !Object.entries(oldSeven).every(([k,v])=>k==='stages'?Array.isArray(a[k]) && !a[k].length:a[k]===v)) return a
+  return {...a,region:'Россия',regStart:'2026-11-12',regEnd:'2026-12-30',min:'500',results:'https://promo-seven.ru/results',
+    product:'Продукция SEVEN из магазинов-участников',
+    summary:'Купите товары SEVEN у продавцов из списка на официальном сайте. Загрузите оплаченный чек или заказ: каждые полные 500 ₽ в одном чеке дают один купон. Покупки и загрузка чеков до 30.12.2026 19:00 МСК.',
+    limit:'Отдельные чеки и заказы не складываются. '+sevenMarker,
+    point:'Правила, пункты 3.4, 5.2–5.5; срок регистрации и ссылки на магазины указаны на сайте организатора. Сверено 23.12.2026; свежесть уточните на сайте.',
+    stages:[['Первый','2026-11-29'],['Второй','2026-12-13'],['Третий','2026-12-27'],['Финальный','2026-12-30']].map(([name,draw],i)=>({id:`auto-draw-${i+1}`,name:name+' розыгрыш',draw,result:''})),
+  }
+}
+export function sevenDeadline(card, live) {
+  const proven = a => sameSeven(a) && a.regStart==='2026-11-12' && a.regEnd==='2026-12-30' &&
+    a.results==='https://promo-seven.ru/results' && a.limit?.includes(sevenMarker)
+  // Old saved campaign snapshots are not modified; current official evidence
+  // can still prevent advertising expired participation on the same campaign.
+  return sameSeven(card) && (proven(live) || (!live && proven(card))) ? '2026-12-30T16:00:00Z' : ''
+}
+export function sevenClosed(card, now = new Date(), live) {
+  const at = sevenDeadline(card, live)
+  return Boolean(at && +now >= Date.parse(at))
+}
+export function sevenCutoffLabel(card, live) {
+  return sevenDeadline(card, live) ? '30.12.2026, 19:00 МСК' : ''
+}
 export function validateCard(x, privateData = false) {
   shape(
     x,
@@ -452,7 +498,7 @@ export function shoppingPlan(items, now = new Date()) {
     const day = today(a.zone, now)
     if (!a.buyEnd && !a.regEnd && !a.end) return false
     if ([a.start,a.buyStart,a.regStart].some(v => v && v > day)) return false
-    if ([a.buyEnd,a.regEnd,a.end].some(v => v && v < day)) return false
+    if ([a.buyEnd,a.regEnd,a.end].some(v => v && v < day) || sevenClosed(a, now)) return false
     if (!['Чек','Карта лояльности','Код с упаковки','Приложение','Промокод'].includes(a.kind)) return false
     if (!a.product && !a.brand && !a.min) return false
     seen.add(a.id)
