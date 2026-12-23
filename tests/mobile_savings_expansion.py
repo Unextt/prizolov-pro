@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 metro="https://online.metro-cc.ru/promo/promocode/"
 deluxe="https://deluxe.pizza/action/skidka-40"
@@ -57,7 +57,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Handler) as server, sync_playwright() a
             if os.getenv("R12_CAPTURE") and width==393:
                 p.screenshot(path=Path(os.environ["R12_CAPTURE"])/name,animations="disabled")
         p.goto(url)
-        assert p.locator("nav button").count()==5
+        expect(p.locator("nav button")).to_have_count(5, timeout=9000)
         act("savings")
         p.get_by_text("HAPPY",exact=True).wait_for()
         m=p.locator(".saving-card").filter(has_text="METRO")
