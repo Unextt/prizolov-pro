@@ -1,92 +1,92 @@
 {
   "version": 1,
-  "updated": "2026-12-28T19:07:26Z",
+  "updated": "2026-12-29T02:04:14Z",
   "entries": {
-    "dobry-fix-26:rules": {
-      "url": "https://fix-price.com/doc/pravila-provedeniya-i-uchastiya-v-stimuliruushchem-meropriyatii-ispolnyaite-mechty-vmeste-s-dobryi",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "blocked",
-      "digest": "10475ec950ffd4edbb9851beaf5b9a31c27aa87a1ef9e40670c5b1519dbb5a8d",
-      "changedAt": "",
-      "lastSuccess": "2026-12-17T07:17:29Z"
-    },
     "skittles-fix-26:rules": {
       "url": "https://fix-price.com/doc/pravila-provedeniya-akcii-promo-skittles-v-fix-price",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "blocked",
       "digest": "8ef4b812b12205532ff22374b139961f6fa44f1278e050eaaf43eceefd87b708",
       "changedAt": "",
       "lastSuccess": "2026-12-17T07:17:29Z"
     },
-    "winter-combo-26:rules": {
-      "url": "https://winter-combo.storage.yandexcloud.net/6-adv-vkusno-i-tochka-4/documents/rules_1795680346_49ee6b30.pdf",
+    "dobry-fix-26:rules": {
+      "url": "https://fix-price.com/doc/pravila-provedeniya-i-uchastiya-v-stimuliruushchem-meropriyatii-ispolnyaite-mechty-vmeste-s-dobryi",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "3c5dc2bf5e581aea8fcff71e2ba4844e3271d47765c508c3e4f317d1f0246c67",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "blocked",
+      "digest": "10475ec950ffd4edbb9851beaf5b9a31c27aa87a1ef9e40670c5b1519dbb5a8d",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-17T07:17:29Z"
     },
     "dobry-5ka-26:rules": {
       "url": "https://dobrycola-promo.ru/5ka/rules.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "6edefa6e9ba5e8f537e8945995026c88cc8acf9faf271d743baf672600a0bf9c",
       "changedAt": "2026-12-17T07:17:29Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "dobry-fix-26:results": {
-      "url": "https://dobrycola-fixprice.ru/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "8219d4e0d8b14916034800a986aedf2da7c3361b24abec10f3fa64dbf4dd3a42",
-      "changedAt": "2026-12-25T19:00:02Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "magnit-ny-26:rules": {
-      "url": "https://magnit-api-cdn.prod.ya.magnit.ru/cms-media/cms-hub/3c/qb/i6i32sy2orhnwuxsfsaxedprhlr3qb3c.pdf",
+    "winter-combo-26:rules": {
+      "url": "https://winter-combo.storage.yandexcloud.net/6-adv-vkusno-i-tochka-4/documents/rules_1795680346_49ee6b30.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "babd36b3432dd9980091541b85c829fd6927e75548062f6c28bd9532b4fa4e29",
+      "digest": "3c5dc2bf5e581aea8fcff71e2ba4844e3271d47765c508c3e4f317d1f0246c67",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "skittles-fix-26:results": {
       "url": "https://skittles-fixprice.ru/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "68066769441ba8a2b0a77129264a84e3db626b57802b4c8081718321845ea385",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "dobry-monetka-26:results": {
-      "url": "https://xmas.monetka.ru/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+    "magnit-ny-26:rules": {
+      "url": "https://magnit-api-cdn.prod.ya.magnit.ru/cms-media/cms-hub/3c/qb/i6i32sy2orhnwuxsfsaxedprhlr3qb3c.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "404b7dbf867cf8fac1ac9e643a1cd415092e7d037cb03e1d231b3991b23b12d9",
+      "digest": "babd36b3432dd9980091541b85c829fd6927e75548062f6c28bd9532b4fa4e29",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "dobry-fix-26:results": {
+      "url": "https://dobrycola-fixprice.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "8219d4e0d8b14916034800a986aedf2da7c3361b24abec10f3fa64dbf4dd3a42",
+      "changedAt": "2026-12-25T19:00:02Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "dobry-5ka-26:results": {
       "url": "https://dobrycola-promo.ru/5ka/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "5e293f4009f37d254538e4e5b58945ef73d13834663b1d0df3bbd81b5dc8b0e1",
       "changedAt": "2026-12-28T13:22:20Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "dobry-monetka-26:results": {
+      "url": "https://xmas.monetka.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "404b7dbf867cf8fac1ac9e643a1cd415092e7d037cb03e1d231b3991b23b12d9",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "dobry-lenta-26:results": {
       "url": "https://dobry.lenta.com/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "blocked",
       "digest": "",
       "changedAt": "",
@@ -95,133 +95,142 @@
     "borjomi-5ka-26:results": {
       "url": "https://actions.5ka.ru/borjomi",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "a51d8bb157979f1645edfe2917ff1ebef0a4ce3d5bb549e0ceac6bf343760613",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "lays-5ka-26:results": {
-      "url": "https://actions.5ka.ru/vkusneevmeste",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "f4546aa3f0deefecf4c021ee81a3e5f9eba8d9bc5a79b8807f22a1992e1cdc85",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "zollider-5ka-26:rules": {
-      "url": "https://5ka-media.x5static.net/media/hosting/file/4904ffaf-d11b-4a8c-bd6d-b64153ca877c.pdf",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "f2828c6be7aaa02fea993c1bd1c7fd000dad9a6c3140e15204499a411c96de61",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "gastro-magnit-26:results": {
       "url": "https://xn----7sbi9bjcdidk.xn--p1ai/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "blocked",
       "digest": "",
       "changedAt": "",
       "lastSuccess": ""
     },
-    "zollider-5ka-26:results": {
-      "url": "https://actions.5ka.ru/zollider",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+    "zollider-5ka-26:rules": {
+      "url": "https://5ka-media.x5static.net/media/hosting/file/4904ffaf-d11b-4a8c-bd6d-b64153ca877c.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "c3921b1ef8d703efe44dfae279cc09306e0658779bf65424d13b8883bb360e65",
-      "changedAt": "2026-12-16T13:15:14Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "f2828c6be7aaa02fea993c1bd1c7fd000dad9a6c3140e15204499a411c96de61",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "lays-5ka-26:results": {
+      "url": "https://actions.5ka.ru/vkusneevmeste",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "f4546aa3f0deefecf4c021ee81a3e5f9eba8d9bc5a79b8807f22a1992e1cdc85",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "viola-5ka-26:rules": {
       "url": "https://5ka-media.x5static.net/media/hosting/file/9c021981-f775-40a5-ae77-d28ea821730b.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "da4ea9a4b44617c352c9dc37e9d0a3f121ffec27d96fb27767e0bfea35e0579f",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "greenfield-club-26:rules": {
-      "url": "https://api.greenfield-club.ru/api/main/rules",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "332db5ef2aa44ed137de920ed84c40410e87fcdcab44d6ab242089481c829519",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "viola-5ka-26:results": {
-      "url": "https://actions.5ka.ru/viola",
+    "zollider-5ka-26:results": {
+      "url": "https://actions.5ka.ru/zollider",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "342089523d077e989a49c8ddb0d92ed9d49a2cda240d0a89338f75110af3f557",
-      "changedAt": "2026-12-24T19:02:07Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "dobry-edadeal-26:rules": {
-      "url": "https://promo.edadeal.com/dobry_new_year_rules",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "ede335f0b602d65aacb2ad89a879295ecced1bd077e8a562ccfa1c6b074a958e",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "c3921b1ef8d703efe44dfae279cc09306e0658779bf65424d13b8883bb360e65",
+      "changedAt": "2026-12-16T13:15:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "ferrero-newyear-26:results": {
       "url": "https://newyearmagic.ru/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "52223db6df515b4d710af9ea1ac3133b2380e3da92b2068ccf2c8d5fc886ed67",
-      "changedAt": "2026-12-28T13:22:20Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "greenfield-club-26:results": {
-      "url": "https://greenfield-club.ru/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "fb010f127e72949791ff6d446147d105d49f78720d3a3f332a0dfe946d484982",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "astoria-bk-26:rules": {
-      "url": "https://astoria.online/rules.pdf",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "abad6a1217c763c5dc631655d9aa1e885deb194e2c44df6eb28f04ca5c8736ca",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "eb8562079171230c476ae4a51b3d1f700efc16d84f664b8e7aa119d8526299dc",
+      "changedAt": "2026-12-29T02:04:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "dove-gifts-26:results": {
       "url": "https://promo-nado.ru/podarki-5ka",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "7011d5cdcf1e9762f23707c22e4f9e8084f83d0ce021a8698824e7f47ef8fbf3",
-      "changedAt": "2026-12-28T19:07:26Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "29ec5b7496b284930b29257c82d0fed65d7bdc8f7a37ba39e24f396e501ef50e",
+      "changedAt": "2026-12-29T02:04:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "viola-5ka-26:results": {
+      "url": "https://actions.5ka.ru/viola",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "342089523d077e989a49c8ddb0d92ed9d49a2cda240d0a89338f75110af3f557",
+      "changedAt": "2026-12-24T19:02:07Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "greenfield-club-26:rules": {
+      "url": "https://api.greenfield-club.ru/api/main/rules",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "332db5ef2aa44ed137de920ed84c40410e87fcdcab44d6ab242089481c829519",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "dobry-edadeal-26:rules": {
+      "url": "https://promo.edadeal.com/dobry_new_year_rules",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "ede335f0b602d65aacb2ad89a879295ecced1bd077e8a562ccfa1c6b074a958e",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "whiskas-5ka-newyear-26:results": {
       "url": "https://whiskas-newyear.x5.ru/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "cb468abe6942f7ff946a3c55b53e2004eca20b4808d527339918de1fddaa69e2",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "astoria-bk-26:rules": {
+      "url": "https://astoria.online/rules.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "abad6a1217c763c5dc631655d9aa1e885deb194e2c44df6eb28f04ca5c8736ca",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "mms-newyear-26:rules": {
       "url": "https://www.mms-promo.ru/files/files/files/rules.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "unavailable",
+      "digest": "",
+      "changedAt": "",
+      "lastSuccess": ""
+    },
+    "greenfield-club-26:results": {
+      "url": "https://greenfield-club.ru/",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "fb010f127e72949791ff6d446147d105d49f78720d3a3f332a0dfe946d484982",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "felix-lenta-26:results": {
+      "url": "https://lenta.com/landings/felix/",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "unavailable",
       "digest": "",
       "changedAt": "",
@@ -230,17 +239,8 @@
     "sochno-magnit-26:rules": {
       "url": "https://sm.cheqly.ru/media/documents/rules.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "blocked",
-      "digest": "",
-      "changedAt": "",
-      "lastSuccess": ""
-    },
-    "felix-lenta-26:results": {
-      "url": "https://lenta.com/landings/felix/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "unavailable",
       "digest": "",
       "changedAt": "",
       "lastSuccess": ""
@@ -248,7 +248,7 @@
     "mms-newyear-26:results": {
       "url": "https://www.mms-promo.ru/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "unavailable",
       "digest": "",
       "changedAt": "",
@@ -257,395 +257,395 @@
     "dobry-magnit-slopes-26:rules": {
       "url": "https://storage.yandexcloud.net/pictures-marketing/allProgramBanners/multon_slopes/rules.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "9a2e66144725b8e57a25ab725b1aa44b2c6f79839945d1f61769861add4626e2",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "ritter-sport-lenta-26:rules": {
       "url": "https://ritter-sport-promo.ru/docs/promo_rules.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "f0be90fac85a0e2dbc5d35c6a80b33ad506e3116c87d6e657c22e157f457e618",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "x5-lovi-moment-26:rules": {
       "url": "https://x5club.ru/api/secure/lk-loyalty/docs/file/ny_perek.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "401346409dbad46d354d27fc9e9aa1829dac5acfe63936a516191e71ea8317b7",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "gp-batteries-26:rules": {
-      "url": "https://promo-26.gpbatteries.ru/rules.pdf",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "16291c4e79f2b063a63e3457044e29a4d0fd51b0b9fb5d117c4ca92a1a991f5a",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "x5-lovi-moment-26:results": {
-      "url": "https://x5club.ru/perekpromo",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "7cbd698aa5aff2ec5284972de2e727876b8f660557c25717e5c19f6529933d11",
-      "changedAt": "2026-12-23T13:17:57Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "bristol-milka-26:rules": {
-      "url": "https://probnick.ru/wp-content/uploads/2026/12/rules_milka_bristol.pdf",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "11369accf1db0ff9e45e9aaf7c3b857a9bf8802f3971540ca3851ac55bb42430",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-4699eea5712a388319fb:rules": {
       "url": "https://5ka-media.x5static.net/media/hosting/file/5f622e6a-93ba-4985-912a-3adc22482e34.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "e93c304c1d0ead6968e4b0b846685b6e9bbbf710be87eb0e96359cca5596e3a9",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "gp-batteries-26:results": {
-      "url": "https://promo-26.gpbatteries.ru/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+    "gp-batteries-26:rules": {
+      "url": "https://promo-26.gpbatteries.ru/rules.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "848727187c67dad913cad37d1398cc7f25709e898f855155643af74875e156cf",
-      "changedAt": "2026-12-28T19:07:26Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "16291c4e79f2b063a63e3457044e29a4d0fd51b0b9fb5d117c4ca92a1a991f5a",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "bristol-milka-26:rules": {
+      "url": "https://probnick.ru/wp-content/uploads/2026/12/rules_milka_bristol.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "11369accf1db0ff9e45e9aaf7c3b857a9bf8802f3971540ca3851ac55bb42430",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "x5-lovi-moment-26:results": {
+      "url": "https://x5club.ru/perekpromo",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "7cbd698aa5aff2ec5284972de2e727876b8f660557c25717e5c19f6529933d11",
+      "changedAt": "2026-12-23T13:17:57Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-4699eea5712a388319fb:results": {
       "url": "https://actions.5ka.ru/noviygod",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "082039ff18e03d1b0c2ee384dce7dd6559a6e4a23e8624a339fba0859678f2ce",
       "changedAt": "2026-12-24T13:16:51Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "auto-0067cafd50ba610a7239:results": {
-      "url": "https://xn--80aaafhivvfv9adje1a9k.xn--p1ai/festival-chudesnykh-podarkov/",
+    "gp-batteries-26:results": {
+      "url": "https://promo-26.gpbatteries.ru/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "c66501b1d92d8e9c3b78c0826baa6873e1ddf20d38e5c349ef6f67434e2d2f22",
+      "digest": "8ec0cfb2ecdb1cf957a28f82e26184093373167d3a3b85f0cad24d4e7b3c0dc6",
+      "changedAt": "2026-12-29T02:04:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-8ad5cf4851478be2eb4c:rules": {
+      "url": "https://s.myspar.ru/upload/iblock/3d8/Pravila-provedeniya-reklamnoy-Aktsii-_IKRAY-po-_-krupnomu_.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "d4e1d2843ed045c2b3673367bfe6f68314ca93fbb9c035dd61cee5969f249af9",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "sochno-magnit-26:results": {
       "url": "https://sochnomolochno.ru/2027/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "unavailable",
       "digest": "0c5ed15132dbd439d7cbaeaba61b6058727a9ecd9bbe2c5ab4801c5d23962e7c",
       "changedAt": "2026-12-26T01:19:13Z",
       "lastSuccess": "2026-12-28T01:28:23Z"
     },
+    "auto-0067cafd50ba610a7239:results": {
+      "url": "https://xn--80aaafhivvfv9adje1a9k.xn--p1ai/festival-chudesnykh-podarkov/",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "c66501b1d92d8e9c3b78c0826baa6873e1ddf20d38e5c349ef6f67434e2d2f22",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
     "auto-94ba8fbf858b495a0128:rules": {
       "url": "https://xn--80aaadmznsmjog.xn--p1ai/media/documents/rules.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "f86ab7ca767dac4e1a7e074e45f0e84f617e9fa6ca04b9ded05983a24b8f760d",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-bd3f8b63a279be56cb0e:rules": {
-      "url": "https://xn--l1ahffoa.xn--p1ai/ruls_new_year",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "unavailable",
-      "digest": "3450a0f35ec0a28b5f93ea35f8ba8ec9dd52af1a472d389feea1bdd4362aea62",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T07:45:47Z"
-    },
-    "auto-8ad5cf4851478be2eb4c:rules": {
-      "url": "https://s.myspar.ru/upload/iblock/3d8/Pravila-provedeniya-reklamnoy-Aktsii-_IKRAY-po-_-krupnomu_.pdf",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "d4e1d2843ed045c2b3673367bfe6f68314ca93fbb9c035dd61cee5969f249af9",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-94ba8fbf858b495a0128:results": {
       "url": "https://xn--80aaadmznsmjog.xn--p1ai/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "8b3d354889f3f74819eeaed9d8fa2460536a662731adc97040377372aabafc52",
       "changedAt": "2026-12-27T18:58:27Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "auto-1666261a7fab2c5c98ea:results": {
-      "url": "https://afimall.ru/ny2027/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+    "auto-bd3f8b63a279be56cb0e:rules": {
+      "url": "https://xn--l1ahffoa.xn--p1ai/ruls_new_year",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "5530e2fe8767efb8bf9dda3c7eac7ec880d41333f213821a8dcd8c39a64bce53",
-      "changedAt": "2026-12-22T07:27:28Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "3450a0f35ec0a28b5f93ea35f8ba8ec9dd52af1a472d389feea1bdd4362aea62",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-bd3f8b63a279be56cb0e:results": {
+      "url": "https://xn--l1ahffoa.xn--p1ai/ruls_new_year",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "3450a0f35ec0a28b5f93ea35f8ba8ec9dd52af1a472d389feea1bdd4362aea62",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-335f4749917063dbd341:rules": {
       "url": "https://promo-nado.ru/uploads/docs/rules/missiya100-5ka-6ae798b70c54a.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "blocked",
       "digest": "",
       "changedAt": "",
       "lastSuccess": ""
     },
+    "auto-8ad5cf4851478be2eb4c:results": {
+      "url": "https://promo-myspar.ru/ikray-po-krupnomu",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "ca88a55cfd2e79b42107ef56c42827d21d7bd55473fe609019129f1799fd8a23",
+      "changedAt": "2026-12-26T13:02:31Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
     "auto-a82f0e0a25e3a7d25db0:rules": {
       "url": "https://7yamag.ru/pravilapromo",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "2796835ba20307a7ee06bdd1d3a8944885b7ac17de0caa822ee1f7e9e5a56c0a",
       "changedAt": "2026-12-24T19:02:07Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-bd3f8b63a279be56cb0e:results": {
-      "url": "https://xn--l1ahffoa.xn--p1ai/ruls_new_year",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "3450a0f35ec0a28b5f93ea35f8ba8ec9dd52af1a472d389feea1bdd4362aea62",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-dc490a5a1fce94af1b4b:rules": {
       "url": "https://s.myspar.ru/upload/iblock/14e/Pravila-provedeniya-reklamnoy-Aktsii-_V-lyubom-meste-veselee-vmeste_.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "3625544005874ed8bfd95bc0850a560058458a4511b2f17eb91e8b08be106a3d",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "auto-8ad5cf4851478be2eb4c:results": {
-      "url": "https://promo-myspar.ru/ikray-po-krupnomu",
+    "auto-1666261a7fab2c5c98ea:results": {
+      "url": "https://afimall.ru/ny2027/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "ca88a55cfd2e79b42107ef56c42827d21d7bd55473fe609019129f1799fd8a23",
-      "changedAt": "2026-12-26T13:02:31Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "5530e2fe8767efb8bf9dda3c7eac7ec880d41333f213821a8dcd8c39a64bce53",
+      "changedAt": "2026-12-22T07:27:28Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-335f4749917063dbd341:results": {
       "url": "https://promo-nado.ru/missiya100-5ka",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "b020f66e7ef73757f8ada2bb5688b35691fad5e74b96264cb0c9be31c615843e",
-      "changedAt": "2026-12-28T19:07:26Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-a82f0e0a25e3a7d25db0:results": {
-      "url": "https://7yamag.ru/promo",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "56b9ac39a10a956f159a5d77b398d4e20d0b6399f6051b28a79d561d8124b09b",
-      "changedAt": "2026-12-26T01:19:13Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "b5a399e2b8c2399908ce865a6e1fa69d00f6309e1d1735ecf6dfd586435a3c3c",
+      "changedAt": "2026-12-29T02:04:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-dc490a5a1fce94af1b4b:results": {
       "url": "https://promo-myspar.ru/mms-promo",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "7a6fdb7ca28f30dc3df4a1909aa4262e55acacc7c6288a18164c19238fdf4691",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "b554a543b5160ca95e94b4dbf1a0feca643ab66b611391ebf9de5a205171e419",
+      "changedAt": "2026-12-29T02:04:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-be0d6784dadf250e1699:rules": {
       "url": "https://s.myspar.ru/upload/iblock/148/Pravila-provedeniya-reklamnoy-Aktsii-_VSTRECHAYTES-CHASHCHE-V-NOVOM-GODU_.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "9b2042796b28088befcdbee0e20ac07003d8d13cb62208c4e086238787470c0f",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-a82f0e0a25e3a7d25db0:results": {
+      "url": "https://7yamag.ru/promo",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "56b9ac39a10a956f159a5d77b398d4e20d0b6399f6051b28a79d561d8124b09b",
+      "changedAt": "2026-12-26T01:19:13Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-be0d6784dadf250e1699:results": {
       "url": "https://promo-myspar.ru/dobrycola",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "4353f0934e2e051dec3f2e7b0913ad064c774c2191aa28079f2d2f7da4045027",
       "changedAt": "2026-12-24T13:16:51Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-def9e1c5a3e4abfe7311:results": {
-      "url": "https://ecopark.spb.ru/parnas/news/news/new-year-2027/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "9653f973998258271f87ca3466cdf54ecbef36b384e6c9e1c3cbf3cba5c98f15",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-6b23ebcd618cc6e415e1:rules": {
-      "url": "https://prosushi.ru/docs/usloviya_i_pravila_akcii_pokupai_prosushi_viigrivai_podarki.pdf",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "c67429a647d1bc57fda55e7facca421b34e9afc966444c6f238529f874e7698c",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-c833fe9dd5138584e4b5:rules": {
-      "url": "https://tcdekorator.ru/wp-content/uploads/2026/10/pravila_rozygrysh_2026-2027.pdf",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "4b61c7d882bbd4ae9db0f51ccd01b19628ff3f776f77adcc12cb7757c5642134",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-4aa8c876f4c020603713:rules": {
       "url": "https://s.myspar.ru/upload/iblock/92a/Pravila-provedeniya-reklamnoy-Aktsii-_Novyy-god-s-podarkami_.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "23a26e878bea0e4c6fa752ed2ef889bbdfd8082f0facd38b6336aabc285d15d5",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "auto-c833fe9dd5138584e4b5:results": {
-      "url": "https://tcdekorator.ru/r300/",
-      "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+    "auto-6b23ebcd618cc6e415e1:rules": {
+      "url": "https://prosushi.ru/docs/usloviya_i_pravila_akcii_pokupai_prosushi_viigrivai_podarki.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "c4e029a9b7a4c6af0774233dbb0c06e2054c7a8a76f06cf5cd67022778bf3add",
+      "digest": "c67429a647d1bc57fda55e7facca421b34e9afc966444c6f238529f874e7698c",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-def9e1c5a3e4abfe7311:results": {
+      "url": "https://ecopark.spb.ru/parnas/news/news/new-year-2027/",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "9653f973998258271f87ca3466cdf54ecbef36b384e6c9e1c3cbf3cba5c98f15",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-4aa8c876f4c020603713:results": {
       "url": "https://promo-myspar.ru/novyy-god-s-podarkami",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "a1b28a93db71149d017d2e2688fc123eacbc48b09730729255feb3870eaf3f99",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-56c9720bc1b0efb19c43:results": {
       "url": "https://www.podrygka.ru/actions/prize_dec26/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "624df769d05c5c133755fab2960211a0287256a3c4e8edf2a3bea7dc0b3c3b0d",
-      "changedAt": "2026-12-28T19:07:26Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "4bd11f18546e983ddc229f4b3b5f4e9d26f5d40c1abfa927385829b1b7e21759",
+      "changedAt": "2026-12-29T02:04:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-c833fe9dd5138584e4b5:rules": {
+      "url": "https://tcdekorator.ru/wp-content/uploads/2026/10/pravila_rozygrysh_2026-2027.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "4b61c7d882bbd4ae9db0f51ccd01b19628ff3f776f77adcc12cb7757c5642134",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-6b23ebcd618cc6e415e1:results": {
       "url": "https://winprize.prosushi.ru/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "cf189e339d9bf3da47464026ca13b97ff3c4f4d3b7659686bea5d887f88c3196",
-      "changedAt": "2026-12-28T19:07:26Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "5fb390ee0706ae3359d2f5a4b8e02d612c118bf0535514d4638640031c640c87",
+      "changedAt": "2026-12-29T02:04:14Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "auto-ae8854f9ed50cddda119:rules": {
-      "url": "https://fuji.ru/novokujbyshevsk/november-raffle-rules",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "08b4b7f69cf8eae3b491316d285ee6dcef064c9a937ff1a6d07bb14665f64d74",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-ae8854f9ed50cddda119:results": {
-      "url": "https://fuji.ru/novokujbyshevsk/november-raffle-rules",
+    "auto-c833fe9dd5138584e4b5:results": {
+      "url": "https://tcdekorator.ru/r300/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "08b4b7f69cf8eae3b491316d285ee6dcef064c9a937ff1a6d07bb14665f64d74",
+      "digest": "c4e029a9b7a4c6af0774233dbb0c06e2054c7a8a76f06cf5cd67022778bf3add",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
-    },
-    "auto-323d32807a00285b458b:rules": {
-      "url": "https://promo-seven.ru/rules",
-      "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
-      "status": "ok",
-      "digest": "63ef185cc3b54792c5ee8a8ddddc0d2aa4bf4f1858b66d587632a05b094c0d86",
-      "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-df2f7fc2979332c24ab1:rules": {
       "url": "https://epica2027.ru/docs/promo_rules.pdf",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "e6ef7c29f41246ecc6a26a8744d02a75a6d02b98eae77cc6fb38570fb280caba",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "auto-445e199b177c16d8c81f:rules": {
-      "url": "https://static.all.promo/content/Orient_rules_12.11.26.pdf",
+    "auto-ae8854f9ed50cddda119:rules": {
+      "url": "https://fuji.ru/novokujbyshevsk/november-raffle-rules",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "4a5d966533b7c91e13e83145dd718df19699b24e230d7406fffc64340c1e5701",
+      "digest": "08b4b7f69cf8eae3b491316d285ee6dcef064c9a937ff1a6d07bb14665f64d74",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
-    "auto-323d32807a00285b458b:results": {
-      "url": "https://promo-seven.ru/results",
+    "auto-ae8854f9ed50cddda119:results": {
+      "url": "https://fuji.ru/novokujbyshevsk/november-raffle-rules",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
-      "digest": "c5ff100a2234c1330f98a421fb149186e40e8ebb9a7760e7ecdc91ac83998a8f",
-      "changedAt": "2026-12-27T13:05:18Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "digest": "08b4b7f69cf8eae3b491316d285ee6dcef064c9a937ff1a6d07bb14665f64d74",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-323d32807a00285b458b:rules": {
+      "url": "https://promo-seven.ru/rules",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "63ef185cc3b54792c5ee8a8ddddc0d2aa4bf4f1858b66d587632a05b094c0d86",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-23c999e5b0cc19585a4e:rules": {
       "url": "https://x5club.ru/api/secure/lk-loyalty/docs/file/milka",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "419fbe4353b6e042a0b5c7b935e30eb1b3093137f3332100aa48416977288fc8",
       "changedAt": "",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-df2f7fc2979332c24ab1:results": {
       "url": "https://epica2027.ru/",
       "kind": "results",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "3374ee1e3188d049ebb98bebc34fab3903ea806f1955d1e8b3023b038bdb7b10",
       "changedAt": "2026-12-28T13:22:20Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-445e199b177c16d8c81f:rules": {
+      "url": "https://static.all.promo/content/Orient_rules_12.11.26.pdf",
+      "kind": "rules",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "4a5d966533b7c91e13e83145dd718df19699b24e230d7406fffc64340c1e5701",
+      "changedAt": "",
+      "lastSuccess": "2026-12-29T02:04:14Z"
+    },
+    "auto-323d32807a00285b458b:results": {
+      "url": "https://promo-seven.ru/results",
+      "kind": "results",
+      "checkedAt": "2026-12-29T02:04:14Z",
+      "status": "ok",
+      "digest": "c5ff100a2234c1330f98a421fb149186e40e8ebb9a7760e7ecdc91ac83998a8f",
+      "changedAt": "2026-12-27T13:05:18Z",
+      "lastSuccess": "2026-12-29T02:04:14Z"
     },
     "auto-a72bdc8b2bb1f68849a7:rules": {
       "url": "https://galamart.ru/pravila-provedeniia-aktsii-v-novyi-god-s-novym-avtomobilem/",
       "kind": "rules",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "digest": "e9aa121d4044c512a2d90c768236da5f8f2d05c9dd6b73a3b1400d830894717d",
       "changedAt": "2026-12-23T13:17:57Z",
-      "lastSuccess": "2026-12-28T19:07:26Z"
+      "lastSuccess": "2026-12-29T02:04:14Z"
     }
   },
   "shopping": {
     "bristol-milka-26": {
       "source": "https://probnick.ru/wp-content/uploads/2026/12/rules_milka_bristol.pdf",
-      "checkedAt": "2026-12-28T19:07:26Z",
+      "checkedAt": "2026-12-29T02:04:14Z",
       "status": "ok",
       "facts": {
         "minimumUnits": 1,
@@ -811,33 +811,12 @@
         "buyEnd": "2027-01-31"
       },
       "digest": "11369accf1db0ff9e45e9aaf7c3b857a9bf8802f3971540ca3851ac55bb42430",
-      "acceptedAt": "2026-12-28T19:07:26Z"
+      "acceptedAt": "2026-12-29T02:04:14Z"
     }
   },
   "discovery": {
-    "updated": "2026-12-28",
+    "updated": "2026-12-29",
     "items": [
-      {
-        "id": "auto-335f4749917063dbd341",
-        "title": "Миссия выполнима: чистота и аромат на 100%",
-        "store": "Пятёрочке",
-        "region": "",
-        "kind": "Чек",
-        "zone": "Europe/Moscow",
-        "site": "https://promo-nado.ru/missiya100-5ka",
-        "source": "https://promo-nado.ru/missiya100-5ka",
-        "checked": "2026-12-28",
-        "start": "2026-11-02",
-        "end": "2026-12-28",
-        "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
-        "point": "Автоматическое обнаружение; не проверено редактором.",
-        "stages": [],
-        "brand": "Арнест ЮниРусь",
-        "rules": "https://promo-nado.ru/uploads/docs/rules/missiya100-5ka-6ae798b70c54a.pdf",
-        "awards": "Сертификат на ремонт дома",
-        "registration": "https://promo-nado.ru/missiya100-5ka",
-        "results": "https://promo-nado.ru/missiya100-5ka"
-      },
       {
         "id": "auto-323d32807a00285b458b",
         "title": "Гонка за чеками!",
@@ -851,7 +830,7 @@
         "rules": "https://promo-seven.ru/rules",
         "registration": "https://promo-seven.ru/",
         "results": "https://promo-seven.ru/results",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-11-01",
         "end": "2026-12-30",
         "buyStart": "2026-11-01",
@@ -922,7 +901,7 @@
         "zone": "Europe/Moscow",
         "site": "https://promo-myspar.ru/dobrycola",
         "source": "https://promo-myspar.ru/dobrycola",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-11-30",
         "end": "2027-01-10",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -963,7 +942,7 @@
         "zone": "Europe/Moscow",
         "site": "https://promo-myspar.ru/novyy-god-s-podarkami",
         "source": "https://promo-myspar.ru/novyy-god-s-podarkami",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-03",
         "end": "2027-01-13",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -986,7 +965,7 @@
         "zone": "Europe/Moscow",
         "site": "https://winprize.prosushi.ru/",
         "source": "https://winprize.prosushi.ru/",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-11-01",
         "end": "2027-01-14",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1009,7 +988,7 @@
         "zone": "Europe/Moscow",
         "site": "https://epica2027.ru/",
         "source": "https://epica2027.ru/",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-01",
         "end": "2027-01-15",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1033,7 +1012,7 @@
         "zone": "Europe/Moscow",
         "site": "https://my-element.ru/",
         "source": "https://my-element.ru/",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-11-23",
         "end": "2027-01-17",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1055,7 +1034,7 @@
         "zone": "Europe/Moscow",
         "site": "https://galamart.ru/offers/2026_12_01_novogodnij_rozygrysh_prizov_v_galamart/",
         "source": "https://galamart.ru/offers/2026_12_01_novogodnij_rozygrysh_prizov_v_galamart/",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-01",
         "end": "2027-01-31",
         "summary": "Получите купон и зарегистрируйте чек. Выдачу купонов могут продлить при наличии остатков.",
@@ -1074,7 +1053,7 @@
         "brand": "Добрый",
         "site": "https://dobrycola-promo.ru/#:~:text=%D0%BA%D0%B0%D1%82%D0%B0%D0%B9%D1%82%D0%B5%20%D0%B2%20%D0%BD%D0%BE%D0%B2%D0%BE%D0%BC%20%D0%B3%D0%BE%D0%B4%D1%83",
         "source": "https://dobrycola-promo.ru/#:~:text=%D0%BA%D0%B0%D1%82%D0%B0%D0%B9%D1%82%D0%B5%20%D0%B2%20%D0%BD%D0%BE%D0%B2%D0%BE%D0%BC%20%D0%B3%D0%BE%D0%B4%D1%83",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "zone": "Europe/Moscow",
         "buyStart": "2026-11-02",
         "start": "2026-11-02",
@@ -1093,7 +1072,7 @@
         "brand": "Добрый",
         "site": "https://dobrycola-promo.ru/#:~:text=%D0%BC%D0%B5%D1%87%D1%82%D0%B0%D0%B9%D1%82%D0%B5%20%D0%B2%20%D0%BD%D0%BE%D0%B2%D0%BE%D0%BC%20%D0%B3%D0%BE%D0%B4%D1%83",
         "source": "https://dobrycola-promo.ru/#:~:text=%D0%BC%D0%B5%D1%87%D1%82%D0%B0%D0%B9%D1%82%D0%B5%20%D0%B2%20%D0%BD%D0%BE%D0%B2%D0%BE%D0%BC%20%D0%B3%D0%BE%D0%B4%D1%83",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "zone": "Europe/Moscow",
         "buyStart": "2026-11-02",
         "start": "2026-11-02",
@@ -1112,7 +1091,7 @@
         "brand": "Добрый",
         "site": "https://dobrycola-promo.ru/#:~:text=%D0%91%D1%83%D0%B4%D1%8C%D1%82%D0%B5%20%D0%B2%D0%BC%D0%B5%D1%81%D1%82%D0%B5%20%D0%B2%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%BC%20%D0%B3%D0%BE%D0%B4%D1%83",
         "source": "https://dobrycola-promo.ru/#:~:text=%D0%91%D1%83%D0%B4%D1%8C%D1%82%D0%B5%20%D0%B2%D0%BC%D0%B5%D1%81%D1%82%D0%B5%20%D0%B2%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%BC%20%D0%B3%D0%BE%D0%B4%D1%83",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "zone": "Europe/Moscow",
         "buyStart": "2026-11-09",
         "start": "2026-11-09",
@@ -1133,7 +1112,7 @@
         "zone": "Europe/Moscow",
         "site": "https://karofilm.ru/news/749",
         "source": "https://karofilm.ru/news/749",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-17",
         "end": "2027-01-10",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1149,7 +1128,7 @@
         "zone": "Europe/Moscow",
         "site": "https://actions.5ka.ru/noviygod",
         "source": "https://actions.5ka.ru/noviygod",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-01",
         "end": "2027-01-11",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1169,7 +1148,7 @@
         "zone": "Europe/Moscow",
         "site": "https://karofilm.ru/news/740",
         "source": "https://karofilm.ru/news/740",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-01",
         "end": "2027-01-15",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1188,7 +1167,7 @@
         "source": "https://x5club.ru/milka_newyear",
         "registration": "https://x5club.ru/milka_newyear",
         "rules": "https://x5club.ru/api/secure/lk-loyalty/docs/file/milka",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-01",
         "end": "2027-03-02",
         "buyStart": "2026-12-01",
@@ -1205,22 +1184,19 @@
         "name": "Арнест ЮниРусь",
         "status": "ok",
         "cursor": 0,
-        "count": 1,
-        "checkedAt": "2026-12-28T19:06:19Z",
+        "count": 0,
+        "checkedAt": "2026-12-29T02:03:16Z",
         "alreadyCurated": 1,
-        "candidates": 2,
-        "scanned": 2,
-        "errors": 0,
-        "rulesReason": "robots",
-        "rulesErrors": 1,
-        "reconfirmed": 1
+        "candidates": 1,
+        "scanned": 1,
+        "errors": 0
       },
       "fix-specials": {
         "name": "Fix Price",
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:19Z",
+        "checkedAt": "2026-12-29T02:03:16Z",
         "reason": "robots"
       },
       "dobry": {
@@ -1228,7 +1204,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:19Z",
+        "checkedAt": "2026-12-29T02:03:16Z",
         "alreadyCurated": 1,
         "candidates": 0,
         "scanned": 0,
@@ -1239,7 +1215,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 1,
-        "checkedAt": "2026-12-28T19:06:19Z",
+        "checkedAt": "2026-12-29T02:03:16Z",
         "alreadyCurated": 4,
         "candidates": 2,
         "scanned": 2,
@@ -1251,7 +1227,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:19Z",
+        "checkedAt": "2026-12-29T02:03:16Z",
         "reason": "robots"
       },
       "magnit": {
@@ -1259,7 +1235,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:19Z",
+        "checkedAt": "2026-12-29T02:03:16Z",
         "alreadyCurated": 0,
         "candidates": 2,
         "scanned": 2,
@@ -1270,7 +1246,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:20Z",
+        "checkedAt": "2026-12-29T02:03:17Z",
         "reason": "http-401"
       },
       "perekrestok": {
@@ -1278,7 +1254,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:21Z",
+        "checkedAt": "2026-12-29T02:03:19Z",
         "reason": "robots"
       },
       "spar": {
@@ -1286,7 +1262,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 2,
-        "checkedAt": "2026-12-28T19:06:22Z",
+        "checkedAt": "2026-12-29T02:03:19Z",
         "alreadyCurated": 0,
         "candidates": 6,
         "scanned": 6,
@@ -1296,21 +1272,20 @@
       "cg": {
         "name": "Черноголовка",
         "status": "ok",
-        "cursor": 5,
-        "count": 1,
-        "checkedAt": "2026-12-28T19:06:23Z",
+        "cursor": 0,
+        "count": 0,
+        "checkedAt": "2026-12-29T02:03:20Z",
         "alreadyCurated": 0,
         "candidates": 10,
         "scanned": 5,
-        "errors": 0,
-        "reconfirmed": 1
+        "errors": 0
       },
       "gala": {
         "name": "Галамарт",
         "status": "ok",
         "cursor": 0,
         "count": 1,
-        "checkedAt": "2026-12-28T19:06:24Z",
+        "checkedAt": "2026-12-29T02:03:20Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1322,7 +1297,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:29Z",
+        "checkedAt": "2026-12-29T02:03:22Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1333,7 +1308,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:29Z",
+        "checkedAt": "2026-12-29T02:03:26Z",
         "reason": "no-links"
       },
       "smile": {
@@ -1341,7 +1316,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:32Z",
+        "checkedAt": "2026-12-29T02:03:28Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1352,7 +1327,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 1,
-        "checkedAt": "2026-12-28T19:06:33Z",
+        "checkedAt": "2026-12-29T02:03:29Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1364,7 +1339,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 1,
-        "checkedAt": "2026-12-28T19:06:33Z",
+        "checkedAt": "2026-12-29T02:03:29Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1376,7 +1351,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:36Z",
+        "checkedAt": "2026-12-29T02:03:29Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1387,7 +1362,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 2,
-        "checkedAt": "2026-12-28T19:06:37Z",
+        "checkedAt": "2026-12-29T02:03:34Z",
         "alreadyCurated": 0,
         "candidates": 3,
         "scanned": 3,
@@ -1399,7 +1374,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:39Z",
+        "checkedAt": "2026-12-29T02:03:35Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1410,7 +1385,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:40Z",
+        "checkedAt": "2026-12-29T02:03:35Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1421,7 +1396,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:42Z",
+        "checkedAt": "2026-12-29T02:03:38Z",
         "reason": "http-401"
       },
       "lenta-felix": {
@@ -1429,7 +1404,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:43Z",
+        "checkedAt": "2026-12-29T02:03:38Z",
         "alreadyCurated": 1,
         "candidates": 0,
         "scanned": 0,
@@ -1440,7 +1415,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:43Z",
+        "checkedAt": "2026-12-29T02:03:38Z",
         "alreadyCurated": 1,
         "candidates": 0,
         "scanned": 0,
@@ -1451,7 +1426,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 1,
-        "checkedAt": "2026-12-28T19:06:43Z",
+        "checkedAt": "2026-12-29T02:03:38Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1463,7 +1438,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:45Z",
+        "checkedAt": "2026-12-29T02:03:39Z",
         "alreadyCurated": 1,
         "candidates": 0,
         "scanned": 0,
@@ -1474,7 +1449,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:45Z",
+        "checkedAt": "2026-12-29T02:03:39Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1485,7 +1460,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:47Z",
+        "checkedAt": "2026-12-29T02:03:42Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1496,7 +1471,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 1,
-        "checkedAt": "2026-12-28T19:06:48Z",
+        "checkedAt": "2026-12-29T02:03:43Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1508,7 +1483,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:52Z",
+        "checkedAt": "2026-12-29T02:03:47Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1519,7 +1494,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:54Z",
+        "checkedAt": "2026-12-29T02:03:48Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1532,7 +1507,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:55Z",
+        "checkedAt": "2026-12-29T02:03:49Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1543,9 +1518,9 @@
       "5ka-archive": {
         "name": "Пятёрочка",
         "status": "ok",
-        "cursor": 7,
+        "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:56Z",
+        "checkedAt": "2026-12-29T02:03:49Z",
         "alreadyCurated": 4,
         "candidates": 19,
         "scanned": 12,
@@ -1556,7 +1531,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 1,
-        "checkedAt": "2026-12-28T19:06:56Z",
+        "checkedAt": "2026-12-29T02:03:49Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1568,7 +1543,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:06:58Z",
+        "checkedAt": "2026-12-29T02:03:50Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1579,7 +1554,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:00Z",
+        "checkedAt": "2026-12-29T02:03:54Z",
         "reason": "robots"
       },
       "monarch-magnit": {
@@ -1587,7 +1562,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:00Z",
+        "checkedAt": "2026-12-29T02:03:54Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1600,7 +1575,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:00Z",
+        "checkedAt": "2026-12-29T02:03:54Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1611,7 +1586,7 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:02Z",
+        "checkedAt": "2026-12-29T02:03:55Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1624,7 +1599,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:02Z",
+        "checkedAt": "2026-12-29T02:03:55Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1635,7 +1610,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:03Z",
+        "checkedAt": "2026-12-29T02:03:55Z",
         "alreadyCurated": 1,
         "candidates": 0,
         "scanned": 0,
@@ -1646,7 +1621,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:03Z",
+        "checkedAt": "2026-12-29T02:03:55Z",
         "alreadyCurated": 1,
         "candidates": 0,
         "scanned": 0,
@@ -1655,20 +1630,22 @@
       "bristol-proactions": {
         "name": "Бристоль · поиск по витрине акций",
         "status": "ok",
-        "cursor": 0,
+        "cursor": 6,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:03Z",
+        "checkedAt": "2026-12-29T02:03:55Z",
         "alreadyCurated": 1,
         "candidates": 20,
         "scanned": 6,
-        "errors": 0
+        "errors": 0,
+        "rulesReason": "robots",
+        "rulesErrors": 1
       },
       "bristol-probnick": {
         "name": "Бристоль · резервная витрина",
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:03Z",
+        "checkedAt": "2026-12-29T02:03:56Z",
         "reason": "no-links"
       },
       "bristol-milka-rules": {
@@ -1676,7 +1653,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:03Z",
+        "checkedAt": "2026-12-29T02:03:57Z",
         "alreadyCurated": 0,
         "candidates": 1,
         "scanned": 1,
@@ -1687,7 +1664,7 @@
         "status": "ok",
         "cursor": 0,
         "count": 3,
-        "checkedAt": "2026-12-28T19:07:04Z",
+        "checkedAt": "2026-12-29T02:03:57Z",
         "candidates": 13,
         "scanned": 13,
         "verifiedSections": 3,
@@ -1699,11 +1676,11 @@
         "status": "unavailable",
         "cursor": 0,
         "count": 0,
-        "checkedAt": "2026-12-28T19:07:04Z",
+        "checkedAt": "2026-12-29T02:03:58Z",
         "reason": "robots"
       }
     },
-    "cached": 1,
+    "cached": 2,
     "tracked": [
       {
         "id": "auto-4699eea5712a388319fb",
@@ -1714,7 +1691,7 @@
         "zone": "Europe/Moscow",
         "site": "https://actions.5ka.ru/noviygod",
         "source": "https://actions.5ka.ru/noviygod",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-01",
         "end": "2027-01-11",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1918,7 +1895,7 @@
         "zone": "Europe/Moscow",
         "site": "https://promo-myspar.ru/dobrycola",
         "source": "https://promo-myspar.ru/dobrycola",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-11-30",
         "end": "2027-01-10",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1941,7 +1918,7 @@
         "zone": "Europe/Moscow",
         "site": "https://promo-myspar.ru/novyy-god-s-podarkami",
         "source": "https://promo-myspar.ru/novyy-god-s-podarkami",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-03",
         "end": "2027-01-13",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -1964,7 +1941,7 @@
         "zone": "Europe/Moscow",
         "site": "https://winprize.prosushi.ru/",
         "source": "https://winprize.prosushi.ru/",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-11-01",
         "end": "2027-01-14",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -2080,7 +2057,7 @@
         "zone": "Europe/Moscow",
         "site": "https://epica2027.ru/",
         "source": "https://epica2027.ru/",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-12-01",
         "end": "2027-01-15",
         "summary": "Период участия по данным организатора. Проверьте точное время и условия на сайте.",
@@ -2128,7 +2105,7 @@
         "rules": "https://promo-seven.ru/rules",
         "registration": "https://promo-seven.ru/",
         "results": "https://promo-seven.ru/results",
-        "checked": "2026-12-28",
+        "checked": "2026-12-29",
         "start": "2026-11-01",
         "end": "2026-12-30",
         "buyStart": "2026-11-01",
@@ -2171,7 +2148,7 @@
   },
   "savings": {
     "status": "ok",
-    "checkedAt": "2026-12-28T19:08:21Z",
+    "checkedAt": "2026-12-29T02:05:05Z",
     "sources": {
       "fix": "blocked",
       "magnit": "ok",
@@ -2186,47 +2163,47 @@
       {
         "url": "https://vkusvill.ru/promocodes/",
         "status": "ok",
-        "checkedAt": "2026-12-28T19:08:21Z",
+        "checkedAt": "2026-12-29T02:05:05Z",
         "facts": {
           "kind": "vv-first",
           "discount": 200,
           "basket": 1000,
           "code": "1раз"
         },
-        "verifiedAt": "2026-12-28T19:08:21Z"
+        "verifiedAt": "2026-12-29T02:05:05Z"
       },
       {
         "url": "https://online.metro-cc.ru/promo/promocode/",
         "status": "ok",
-        "checkedAt": "2026-12-28T19:08:21Z",
+        "checkedAt": "2026-12-29T02:05:05Z",
         "facts": {
           "kind": "metro-first",
           "code": "HAPPY",
           "percent": 15,
           "cap": 1000
         },
-        "verifiedAt": "2026-12-28T19:08:21Z"
+        "verifiedAt": "2026-12-29T02:05:05Z"
       },
       {
         "url": "https://fix-price.com/doc/pravila-provedeniya-akcii-promokod-edadil-na-300-rublei-s-01122026-po-31032027",
         "status": "blocked",
-        "checkedAt": "2026-12-28T19:08:21Z"
+        "checkedAt": "2026-12-29T02:05:05Z"
       },
       {
         "url": "https://fix-price.com/doc/pravila-provedeniya-akcii-promokod-edadil-na-400-rublei-s-01122026-po-31032027",
         "status": "blocked",
-        "checkedAt": "2026-12-28T19:08:21Z"
+        "checkedAt": "2026-12-29T02:05:05Z"
       },
       {
         "url": "https://magnit.ru/promo-product/2191340-detskie-igrushki?shopCode=992301",
         "status": "closed",
-        "checkedAt": "2026-12-28T19:08:21Z"
+        "checkedAt": "2026-12-29T02:05:05Z"
       },
       {
         "url": "https://magnit.ru/akcii_uslovia_2",
         "status": "ok",
-        "checkedAt": "2026-12-28T19:08:21Z",
-        "verifiedAt": "2026-12-28T19:08:21Z",
+        "checkedAt": "2026-12-29T02:05:05Z",
+        "verifiedAt": "2026-12-29T02:05:05Z",
         "facts": {
           "kind": "magnit-first",
           "code": "ДОСТАВКА25",
@@ -2239,8 +2216,8 @@
       {
         "url": "https://magnit.ru/akcii_uslovia_10",
         "status": "ok",
-        "checkedAt": "2026-12-28T19:08:21Z",
-        "verifiedAt": "2026-12-28T19:08:21Z",
+        "checkedAt": "2026-12-29T02:05:05Z",
+        "verifiedAt": "2026-12-29T02:05:05Z",
         "facts": {
           "kind": "magnit-first",
           "code": "ПРОСТО",
@@ -2256,8 +2233,8 @@
     "da": {
       "region": "Котельники",
       "status": "ok",
-      "checkedAt": "2026-12-28T19:08:21Z",
-      "verifiedAt": "2026-12-28T19:08:21Z",
+      "checkedAt": "2026-12-29T02:05:05Z",
+      "verifiedAt": "2026-12-29T02:05:05Z",
       "shops": [
         "Котельники, д. 2",
         "Полевой проезд, стр.1"
@@ -2277,8 +2254,8 @@
     "vvBulk": {
       "region": "Котельники",
       "status": "ok",
-      "checkedAt": "2026-12-28T19:08:21Z",
-      "verifiedAt": "2026-12-28T19:08:21Z",
+      "checkedAt": "2026-12-29T02:05:05Z",
+      "verifiedAt": "2026-12-29T02:05:05Z",
       "address": "Кузьминская, 17",
       "offers": [
         {
@@ -2318,6 +2295,18 @@
           "endAt": "2026-12-29T20:59:59Z"
         },
         {
+          "id": "127238",
+          "name": "Вареники \"Новогодний сюрприз\"",
+          "pack": "400 г",
+          "path": "/goods/vareniki-novogodniy-syurpriz-127238/",
+          "priceKop": 38100,
+          "wasKop": 46500,
+          "unit": "шт",
+          "minimum100": 200,
+          "onlineOnly": false,
+          "endAt": "2027-01-10T20:59:59Z"
+        },
+        {
           "id": "20593",
           "name": "Творог детский \"Черника\" 4,2%",
           "pack": "100 г",
@@ -2352,6 +2341,18 @@
           "minimum100": 300,
           "onlineOnly": false,
           "endAt": "2026-12-31T20:59:59Z"
+        },
+        {
+          "id": "125169",
+          "name": "Смесь пряностей для приготовления имбирных пряников",
+          "pack": "10 г",
+          "path": "/goods/smes-pryanostey-dlya-prigotovleniya-imbirnykh-pryanikov-125169/",
+          "priceKop": 5000,
+          "wasKop": 6300,
+          "unit": "шт",
+          "minimum100": 200,
+          "onlineOnly": false,
+          "endAt": "2027-01-10T20:59:59Z"
         },
         {
           "id": "79079",
@@ -2544,38 +2545,14 @@
           "minimum100": 200,
           "onlineOnly": true,
           "endAt": "2027-01-10T20:59:59Z"
-        },
-        {
-          "id": "55294",
-          "name": "Сок детский Сады Придонья яблоко прямого отжима осветленный с 4 месяцев 200 мл",
-          "pack": "200 мл",
-          "path": "/goods/sok-detskiy-sady-pridonya-yabloko-pryamogo-otzhima-osvetlennyy-s-4-mesyatsev-200-ml-55294/",
-          "priceKop": 4200,
-          "wasKop": 4700,
-          "unit": "шт",
-          "minimum100": 200,
-          "onlineOnly": true,
-          "endAt": "2027-01-10T20:59:59Z"
-        },
-        {
-          "id": "123061",
-          "name": "Фруктовый лед Бон Пари Арбузик 67 г",
-          "pack": "67 г",
-          "path": "/goods/fruktovyy-led-bon-pari-arbuzik-67-g-123061/",
-          "priceKop": 7400,
-          "wasKop": 7900,
-          "unit": "шт",
-          "minimum100": 200,
-          "onlineOnly": true,
-          "endAt": "2026-12-31T20:59:59Z"
         }
       ]
     },
     "chibbis": {
       "region": "Котельники",
       "status": "ok",
-      "checkedAt": "2026-12-28T19:08:21Z",
-      "verifiedAt": "2026-12-28T19:08:21Z",
+      "checkedAt": "2026-12-29T02:05:05Z",
+      "verifiedAt": "2026-12-29T02:05:05Z",
       "offers": [
         {
           "id": "tanuki",
@@ -2606,46 +2583,46 @@
     },
     "restaurants": {
       "region": "Котельники",
-      "checkedAt": "2026-12-28T19:09:26Z",
+      "checkedAt": "2026-12-29T02:05:42Z",
       "sources": {
         "niyama": {
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         "niyamaDelivery": {
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         "beliysad": {
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         "setsushi": {
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         "sushipati": {
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         "upsushi": {
-          "status": "unavailable",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "status": "ok",
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         "deluxe": {
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         "pirogi": {
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         }
       },
       "entries": [
         {
           "url": "https://niyama.ru/about/bonus-program/",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "niyama-pickup",
@@ -2653,12 +2630,12 @@
               "percent": 15
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://niyama.ru/promos/20_na_pervyy_zakaz_cherez_mobilnoe_prilozhenie/",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "niyama-first",
@@ -2667,12 +2644,12 @@
               "code": "SMART20"
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://beliysad.com/aktsii/besplatnaya-dostavka-edy-",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "sad-delivery",
@@ -2681,12 +2658,12 @@
               "min": 3000
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://beliysad.com/aktsii/skidka-v-den-rozhdeniya",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "sad-birthday",
@@ -2695,12 +2672,12 @@
               "maxPeople": 9
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://kotelniki.setsushi.ru/promos/16",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "first-gift",
@@ -2709,27 +2686,27 @@
               "code": "888"
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://kotelniki.setsushi.ru/promos/31",
           "status": "closed",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://kotelniki.setsushi.ru/promos/51",
           "status": "closed",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://sushipati.ru/actions/4328",
           "status": "review",
-          "checkedAt": "2026-12-28T19:09:26Z"
+          "checkedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://sushipati.ru/actions/3741",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "pati-hours",
@@ -2739,12 +2716,12 @@
               "until": "22:00"
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://upsushi.ru/kotelniki/landing/promotions",
-          "status": "unavailable",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "status": "ok",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "up-birthday",
@@ -2755,12 +2732,12 @@
               "after": 7
             }
           ],
-          "verifiedAt": "2026-12-28T13:23:47Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://deluxe.pizza/action/skidka-40",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "deluxe-second",
@@ -2771,12 +2748,12 @@
               "code": "222"
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         },
         {
           "url": "https://pirogi-osetinskie.ru/akczii/",
           "status": "ok",
-          "checkedAt": "2026-12-28T19:09:26Z",
+          "checkedAt": "2026-12-29T02:05:42Z",
           "facts": [
             {
               "type": "pirogi-bundle",
@@ -2784,7 +2761,7 @@
               "quantity": 5
             }
           ],
-          "verifiedAt": "2026-12-28T19:09:26Z"
+          "verifiedAt": "2026-12-29T02:05:42Z"
         }
       ]
     }
